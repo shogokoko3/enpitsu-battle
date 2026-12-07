@@ -229,22 +229,24 @@ input,textarea{-webkit-user-select:text;user-select:text}
   'use strict';
   // 面の種類: atk こうげき / crit かいしん / heal かいふく / guard まもり / miss ミス
   //           charge ためる(次の技2倍) / drain すいとり(与えた半分回復) / poison どく(3ターン6ずつ) / again もういっかい
+  // 大将以外は、鉛筆づくりと同じ決まり（rules.js）で作ってある。強さは balance.js で測った
+  // （物差しの鉛筆7本との平均勝率: カメ吉48・ツバメ号51 → ライバル順に 47・49・54・56・61、大将80）
   const PENCILS = [
     { id: 'tsubame', name: 'ツバメ号', color: '#2f6fd0', hp: 100, note: 'バランス型。外れが少ない',
       faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] },
-    { id: 'kame', name: 'カメ吉', color: '#2f9a58', hp: 100, note: '守り型。回復とまもりで粘る',
-      faces: [['atk', 20], ['heal', 30], ['guard', 0], ['atk', 30], ['heal', 20], ['atk', 20]] },
+    { id: 'kame', name: 'カメ吉', color: '#2f9a58', hp: 100, note: '守り型。ミスがなく、回復とまもりで粘る',
+      faces: [['atk', 20], ['heal', 30], ['guard', 0], ['atk', 30], ['heal', 20], ['atk', 30]] },
     { id: 'kaminari', name: 'カミナリ丸', color: '#e3a000', hp: 100, note: '一発屋。ミス2面、当たれば大きい',
-      faces: [['atk', 50], ['miss', 0], ['atk', 10], ['miss', 0], ['crit', 80], ['atk', 30]] },
-    { id: 'dokudami', name: 'ドクダミ', color: '#7b4bb3', hp: 100, note: 'どくでじわじわ削る',
-      faces: [['poison', 0], ['atk', 20], ['miss', 0], ['atk', 25], ['poison', 0], ['crit', 40]] },
+      faces: [['atk', 50], ['miss', 0], ['atk', 10], ['miss', 0], ['crit', 45], ['atk', 10]] },
+    { id: 'dokudami', name: 'ドクダミ', color: '#7b4bb3', hp: 100, cap: 'evolve', note: 'どくで削る。追いつめられると進化',
+      faces: [['poison', 0], ['atk', 20], ['miss', 0], ['atk', 30], ['poison', 0], ['crit', 45]] },
     { id: 'himawari', name: 'ヒマワリ', color: '#e8762b', hp: 100, note: 'すいとりで削りながら回復',
-      faces: [['drain', 20], ['heal', 25], ['atk', 20], ['drain', 30], ['miss', 0], ['crit', 40]] },
-    { id: 'hayabusa', name: 'ハヤブサ', color: '#1aa3a3', hp: 100, note: 'もういっかいで連続攻撃',
-      faces: [['atk', 15], ['again', 0], ['atk', 25], ['miss', 0], ['again', 0], ['crit', 40]] },
-    { id: 'oni', name: 'オニ丸', color: '#c8323a', hp: 100, note: 'ためてから大技',
-      faces: [['charge', 0], ['atk', 35], ['miss', 0], ['charge', 0], ['crit', 60], ['atk', 25]] },
-    { id: 'taisho', name: '大将', color: '#2b2b33', hp: 130, note: 'HP130。ミスがない',
+      faces: [['drain', 20], ['heal', 30], ['atk', 20], ['drain', 20], ['miss', 0], ['crit', 45]] },
+    { id: 'hayabusa', name: 'ハヤブサ', color: '#1aa3a3', hp: 100, cap: 'grow', note: 'もういっかいで連続攻撃。3回転がすと進化',
+      faces: [['atk', 20], ['again', 0], ['atk', 40], ['miss', 0], ['miss', 0], ['crit', 45]] },
+    { id: 'oni', name: 'オニ丸', color: '#c8323a', hp: 100, cap: 'evolve', note: 'ためてから大技。ミス3面が進化で化ける',
+      faces: [['charge', 0], ['atk', 40], ['miss', 0], ['miss', 0], ['crit', 60], ['miss', 0]] },
+    { id: 'taisho', name: '大将', color: '#2b2b33', hp: 130, boss: true, note: 'ボス。HP130でミスがない（決まりの外）',
       faces: [['atk', 30], ['guard', 0], ['crit', 50], ['heal', 25], ['atk', 40], ['charge', 0]] },
   ];
   const START = ['tsubame', 'kame'];
