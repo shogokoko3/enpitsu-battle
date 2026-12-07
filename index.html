@@ -3203,6 +3203,7 @@ $('quit').onclick = () => {
 
 // ---------- はじく操作 ----------
 const pts = [];
+const FLICK_REF = 0.93;   // 指の速さを強さに直す割合（机の拡大の大きさによらない）
 const canFlick = () => state === 'aim' && sides[turn] && sides[turn].human;
 cv.addEventListener('pointerdown', (e) => {
   if (!canFlick()) return;
@@ -3219,7 +3220,9 @@ const release = (e) => {
   const now = performance.now(); pts.push({ y: e.clientY, t: now });
   let a = pts[pts.length - 1];
   for (let k = pts.length - 1; k >= 0; k--) { a = pts[k]; if (now - pts[k].t > 90) break; }
-  const v = (a.y - e.clientY) / scale / Math.max(16, now - a.t); // 上向きの速さ（論理px/ms）
+  // 上向きの速さ。指の速さ（画面のpx/ms）だけで決める。机を大きく描く画面でも弱くならないように、
+  // はじめの版（机が枠の中にあったころ。ふつうのスマホで0.93倍）と同じ割合で直す
+  const v = (a.y - e.clientY) / FLICK_REF / Math.max(16, now - a.t);
   pen.drag = 0;
   if (v > 0.25) launch(Math.min(60, 2 + v * 11));
 };
