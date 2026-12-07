@@ -194,6 +194,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
   const H = 1 / 480;              // 物理の1歩
   const DAMP = { plain: 0.3, note: 1.1, ice: 0.06 };
 
+  // どの端末・サーバーでも同じ結果になる sin（Math.sin は機種で末尾の桁が変わることがある）。
+  // 使うのは -S/2〜S/2 だけなので、足し算とかけ算だけの級数で十分に正確
+  function dsin(x) {
+    const x2 = x * x;
+    return x * (1 - x2 / 6 * (1 - x2 / 20 * (1 - x2 / 42 * (1 - x2 / 72 * (1 - x2 / 110 * (1 - x2 / 156))))));
+  }
+
   function dampAt(stage, y) {
     for (const z of stage.zones || []) if (y <= z.y0 && y >= z.y1) return DAMP[z.type];
     return DAMP.plain;
@@ -207,7 +214,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   function tick(b, stage, ev) {
     const u = ((b.th % S) + S) % S, phi = u - S / 2;
     const d = dampAt(stage, b.y) * b.dampK;
-    b.w += (38 * Math.sin(phi) - d * b.w) * H;
+    b.w += (38 * dsin(phi) - d * b.w) * H;
     const prev = Math.floor(b.th / S);
     b.th += b.w * H;
     if (Math.floor(b.th / S) !== prev) { b.w *= 0.94; ev && ev.clack && ev.clack(b); }
@@ -460,6 +467,374 @@ input,textarea{-webkit-user-select:text;user-select:text}
 
 </script>
 <script>
+// えんぴつバトルの対戦の計算（画面・サーバー・再生で同じものを使う）
+// 画面の演出は fx（popup・say・tone など）に任せる。サーバーでは何もしない fx を渡す。
+// G = { sides, turn, rnd, th }  sides: 両者の状態 / turn: 番の側 / rnd: 共通の乱数 / th: 置いた鉛筆の向き
+(function (root) {
+  'use strict';
+  const RULES = (typeof require !== 'undefined' && typeof module !== 'undefined') ? require('./rules.js') : root.RULES;
+  const P = (typeof require !== 'undefined' && typeof module !== 'undefined') ? require('./phys.js') : root.PHYS;
+  const MAX_CHIPS = 6;
+  const SK = {
+    rotate: { name: 'まわす', cost: 1, desc: '面をずらす', when: 'pre' },
+    sharpen: { name: 'とがらす', cost: 2, desc: '攻撃+15', when: 'pre' },
+    fence: { name: 'さく', cost: 3, desc: '落ちない', when: 'pre' },
+    blow: { name: 'ふーっ', cost: 2, desc: '押して落とす', when: 'int' },
+    bang: { name: 'ドン', cost: 2, desc: 'たたいて止める', when: 'int' },
+  };
+  const label = ([k, v]) => ({ atk: 'こうげき ' + v, crit: 'かいしん ' + v, heal: 'かいふく ' + v, guard: 'まもり', miss: 'ミス',
+    charge: 'ためる', drain: 'すいとり ' + v, poison: 'どく', again: 'もういっかい',
+    equip: '装備', evo: '進化', growf: '成長', geart: '技', evot: 'しんか ' + v, growt: 'せいちょう',
+    shave: 'けずる', twin: '分身', lot: 'くじ', jet: '噴射', mag: '引く', curse: 'のろう', erase: '消す', mirror: '映す',
+    shavet: 'けずりカス+3', twint: '分身', lott: 'くじ', jett: 'ロケット', magt: 'じしゃく', curset: 'のろい', eraset: 'けしゴム', mirrort: 'かがみ' })[k] || k;
+  const noop = () => {};
+  // 何もしない演出（サーバー・再生用）
+  const QUIET = { popup: noop, say: noop, capFire: noop, stFire: noop, floatNum: noop, tone: noop, buzz: noop, shakeIt: noop, fanfare: noop,
+    later: noop, glow: noop, pencilChanged: noop, banner: noop, knock: noop, whoosh: noop, dust: noop };
+
+  // 対戦ごとに同じ並びの乱数（両方の画面とサーバーで同じ種から作る）
+  const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+  function mkSide(pencil, name, human, ai) {
+    return { pencil, base: pencil, cap: RULES.fixCap(pencil.cap || 'none'), on: false, lv: 0, item: null,
+      weak: false, jet: false, cursed: -1, mirror: false,
+      name, human, ai, hp: pencil.hp, max: pencil.hp, guard: false, charge: false, poison: 0,
+      chips: 1, sharpen: false, fence: false, usedInt: false };
+  }
+  // キャップの名前・しるし・色・小さな効果（装備キャップは選んだ剣・盾のもの）
+  function capDesc(s) {
+    const c = RULES.capOf(s.cap), e = s.cap === 'gear' && RULES.equipOf(s.item);
+    if (e) return { name: e.name, icon: e.icon, color: e.color, small: e.smallNote, tech: e.techNote, note: `${e.type}「${e.name}」 ${e.note}` };
+    return { name: c.name, icon: c.icon, color: c.color, small: s.cap === 'grow' ? `こうげき・かいしん +${5 * Math.max(1, s.lv)}` : c.small, tech: c.techNote, note: c.note };
+  }
+  // キャップの面を作り直す（起動・せいちょう）
+  function capRefresh(G, i, fx) {
+    const s = G.sides[i], old = s.pencil;
+    s.pencil = Object.assign({}, s.base, { faces: RULES.capFaces(s.base.faces, s.cap, s.lv, s.item), capOn: true, baseFaces: s.base.faces, lv: s.lv, item: s.item, cap: s.cap });
+    (fx || QUIET).pencilChanged(old, s.pencil);
+  }
+  // 起動の面（キャップごとに1つ）が出た → キャップが起動する。装備キャップは item（選んだ剣・盾）
+  function activate(G, i, item, fx) {
+    fx = fx || QUIET;
+    const s = G.sides[i], c = RULES.capOf(s.cap), word = RULES.TRIGGER_NAME[c.trigger];
+    s.on = true; s.lv = 1; s.item = item || null; capRefresh(G, i, fx);
+    const d = capDesc(s);
+    fx.capFire(i, word + '！'); fx.buzz(120);
+    fx.popup(s.item ? `装備！<small>${d.name}</small>` : `${word}！<small>${c.name}が起動</small>`, '#ffe066');
+    [392, 523, 659, 784, 1046].forEach((f, k) => fx.tone(f, 0.14, 'triangle', 0.1, 0, 0.1 + k * 0.07));
+    fx.say(s.item ? `${s.name}は${d.name}を装備！ 装備の面 → ${d.tech}／ほかの面 → ${d.small}`
+      : `${s.name}の${c.name}が起動！ ${word}の面 → ${c.techNote}／ほかの面 → ${c.small}`);
+  }
+
+  // 番のはじめ: 鉛筆の向き（共通の乱数）・けずりカス・ロケット・どく
+  function startTurn(G) {
+    const s = G.sides[G.turn];
+    G.th = ((G.rnd() * 6) | 0) * P.S;
+    s.chips = Math.min(MAX_CHIPS, s.chips + 1); s.sharpen = false; s.fence = false;
+    if (s.jet) { s.jet = false; s.fence = true; }   // ロケットキャップの技: この転がりは落ちない
+    let poison = null;
+    if (s.poison) { s.hp = Math.max(0, s.hp - 6); s.poison--; poison = { left: s.poison }; }
+    return { poison, dead: s.hp <= 0 };
+  }
+  // スキルの中身（けずりカスを払う）。body は転がっている鉛筆（割りこみのとき）
+  function canSkill(G, i, k, rolling) {
+    const s = G.sides[i], d = SK[k];
+    if (!s || !d || s.chips < d.cost) return false;
+    if (d.when === 'pre') return !rolling && G.turn === i && (k === 'rotate' || !s[k]);
+    return rolling && G.turn !== i && !s.usedInt;
+  }
+  function skill(G, i, k, body) {
+    const s = G.sides[i], d = SK[k];
+    s.chips -= d.cost;
+    if (k === 'rotate') G.th += P.S;
+    else if (k === 'sharpen') s.sharpen = true;
+    else if (k === 'fence') s.fence = true;
+    else if (k === 'blow') { s.usedInt = true; if (body) P.blow(body); }
+    else if (k === 'bang') { s.usedInt = true; if (body) P.bang(body); }
+  }
+  // はじいた → 転がる鉛筆を作る（じしゃくで弱い・さく）
+  function makeBody(G, w0, dampK) {
+    const ls = G.sides[G.turn];
+    let weak = false;
+    if (ls.weak) { ls.weak = false; w0 *= 0.75; weak = true; }
+    const body = P.body(w0, dampK, G.th);
+    body.fence = !!ls.fence;
+    if (G.sides[1 - G.turn]) G.sides[1 - G.turn].usedInt = false;
+    return { body, weak };
+  }
+  // 転がりを最後まで計算する（割りこみは ints = [{ s, at }]、at は何歩目のあとか）
+  function rollOut(body, stage, ints, onInt) {
+    let j = 0, t = 0;
+    for (; t < 480 * 60; t++) {
+      while (j < ints.length && ints[j].at === t) { if (onInt) onInt(ints[j], body); j++; }
+      const r = P.tick(body, stage);
+      if (r) return { r, th: body.th, y: body.y, ticks: t + 1 };
+    }
+    return { r: 'short', th: body.th, y: body.y, ticks: t };
+  }
+
+  // 止まった結果を対戦に当てる。返り値 { again, choose }
+  function resolve(G, kind, th, y, fx) {
+  fx = fx || QUIET;
+  const sides = G.sides, turn = G.turn;
+  let msg = '';
+  const say = (t) => { msg = t; fx.say(t); };
+  const sayMore = (t) => say(msg + t);
+  const me = sides[turn], foe = sides[1 - turn], p = me.pencil;
+  let again = false, shieldNote = '', choose = false;
+  const smOf = (x) => (x.on && x.item ? RULES.equipOf(x.item).small : {});
+  const capOn = (x, id) => x.on && x.cap === id;
+  // じしゃくキャップの小さな効果: 金色の線の少し手前でも2倍
+  let magNote = '';
+  if (kind === 'ok' && capOn(me, 'mag') && y < P.BONUS_Y + P.R) {
+    kind = 'bonus'; magNote = '（じしゃくキャップ：金色に引きよせて2倍）'; fx.capFire(turn, '磁 2倍');
+  }
+  const hurt = (target, idx, n) => {
+    const atkr = sides[1 - idx];
+    if (target.mirror) {   // かがみの技: そのまま返す
+      target.mirror = false; atkr.hp = Math.max(0, atkr.hp - n);
+      fx.later(() => fx.floatNum(1 - idx, '鏡 -' + n, '#ffb3a8'), 250); fx.capFire(idx, 'はね返し！');
+      shieldNote += `（${target.name}のかがみで ${n}ダメージをそのまま返した）`; return 0;
+    }
+    let d = n;
+    if (target.guard) {
+      d = Math.ceil(d / 2); fx.stFire(idx, 'guard', '🛡 まもり 半分', '#a8d4ff');
+      shieldNote += `（${target.name}のまもりで半分 ${n}→${d}）`; target.guard = false;
+    }
+    const tm = smOf(target);
+    if (tm.dmgCut) { const d0 = d; d = Math.max(1, d - tm.dmgCut); fx.capFire(idx, `守 −${d0 - d}`); shieldNote += `（${target.name}の${capDesc(target).name}で −${d0 - d}）`; }
+    target.hp = Math.max(0, target.hp - d); fx.floatNum(idx, '-' + d, '#ff8a80');
+    if (capOn(target, 'mirror') && d > 0) {
+      const r = Math.ceil(d / 10); atkr.hp = Math.max(0, atkr.hp - r);
+      fx.later(() => fx.floatNum(1 - idx, '鏡 -' + r, '#ffb3a8'), 250); fx.capFire(idx, `返 ${r}`);
+      shieldNote += `（${target.name}のかがみキャップで ${r}返した）`;
+    }
+    if (capOn(atkr, 'curse') && target.charge) { target.charge = false; fx.capFire(1 - idx, 'ため消し'); shieldNote += `（のろいキャップ：${target.name}の「ため」を消した）`; }
+    if (tm.thorns) {
+      const atkr = target === sides[0] ? 1 : 0;
+      sides[atkr].hp = Math.max(0, sides[atkr].hp - tm.thorns); fx.later(() => fx.floatNum(atkr, '棘 -' + tm.thorns, '#ffb3a8'), 250);
+      fx.capFire(idx, '棘！'); shieldNote += `（${target.name}の${capDesc(target).name}で 相手に${tm.thorns}ダメージ）`;
+    }
+    return d;
+  };
+  const heal = (x, idx, h) => { x.hp = Math.min(x.max, x.hp + h); fx.floatNum(idx, '+' + h, '#9ff0b8'); };
+  // どくをかける（けしゴムキャップは受けない）
+  const poisonTo = (x, idx) => {
+    if (capOn(x, 'erase')) { fx.capFire(idx, 'どく無効'); return false; }
+    x.poison = 3; return true;
+  };
+  if (kind === 'fall') { fx.popup('落ちた！', '#ffb3a8'); say('机から落ちた…'); fx.buzz(40); }
+  else if (kind === 'short') {
+    fx.popup('とどかず', '#ddd'); fx.tone(160, 0.25, 'sawtooth', 0.08, 110); say('白い線を越えなかった');
+    if (capOn(me, 'jet')) { const d = hurt(foe, 1 - turn, 10); fx.capFire(turn, '噴 10'); say(`とどかなかったけど、ロケットキャップで ${d}ダメージ` + shieldNote); }
+  }
+  else {
+    fx.glow();
+    const fi = (((Math.round(th / P.S)) % 6) + 6) % 6;
+    let f = p.faces[fi], cursedHit = false;
+    if (me.cursed === fi) { f = ['miss', 0]; me.cursed = -1; cursedHit = true; }
+    const k = f[0];
+    const capC = capDesc(me);
+    // キャップの小さな効果が付いた面か（起動前の面と比べる）
+    const smallOn = me.on && p.baseFaces && !RULES.isTrigger(p.baseFaces[fi][0]) && p.baseFaces[fi].join() !== f.join();
+    let mult = kind === 'bonus' ? 2 : 1;
+    if (me.charge && k !== 'charge' && !RULES.isTrigger(k)) { mult *= 2; me.charge = false; }
+    const isAtk = k === 'atk' || k === 'crit' || k === 'drain' || k === 'evot';
+    const sharp = me.sharpen && isAtk ? 15 : 0;
+    const v = (f[1] + sharp) * mult;
+    const smallTxt = me.cap === 'grow' ? `+${5 * me.lv}` : me.item ? `+${f[1] - p.baseFaces[fi][1]}` : capC.small;
+    const capNote = smallOn ? `（${capC.name}：${smallTxt}）` : '';
+    const tag = (sharp ? '<small>とがらす +15</small>' : '') + (smallOn ? `<small>${capC.icon} ${smallTxt}</small>` : '') + (mult > 1 ? `<small>×${mult}</small>` : '');
+    if (smallOn) fx.capFire(turn, smallTxt);
+    if (RULES.isTrigger(k)) {
+      if (me.cap !== 'gear') activate(G, turn, null, fx);
+      else choose = true;   // 装備キャップ: 剣・盾を選ぶ（人・相手・CPU の分け方は呼ぶ側）
+    } else if (k === 'geart') {
+      const e = RULES.equipOf(me.item), tc = e.tech, parts = [];
+      if (tc.guard) { me.guard = true; parts.push('まもり中'); }
+      if (tc.heal) { heal(me, turn, tc.heal * mult); parts.push(`${tc.heal * mult}回復`); }
+      if (tc.atk) { const d = hurt(foe, 1 - turn, (tc.atk + sharp) * mult); parts.push(`${d}ダメージ`); fx.shakeIt(); }
+      if (tc.drain) { const d = hurt(foe, 1 - turn, (tc.drain + sharp) * mult), h = Math.ceil(d / 2); heal(me, turn, h); parts.push(`${d}ダメージ・${h}回復`); fx.shakeIt(); }
+      if (tc.poison && poisonTo(foe, 1 - turn)) parts.push(`${foe.name}はどく`);
+      fx.popup(`${e.icon} ${e.name}の技！<small>${e.techNote}</small>` + (mult > 1 ? `<small>×${mult}</small>` : ''), '#ffe066');
+      fx.buzz(120); fx.tone(140, 0.25, 'sawtooth', 0.18, 50); fx.tone(990, 0.15, 'square', 0.08, 0, 0.05);
+      fx.capFire(turn, '技！');
+      say(`${me.name}の${e.name}の技：${parts.join('・')}` + shieldNote);
+    } else if (k === 'evot') {
+      const d = hurt(foe, 1 - turn, v);
+      fx.popup(`${capC.icon} ${label(f)}！ ${d}` + tag, '#ffe066');
+      fx.shakeIt(); fx.buzz(140); fx.tone(140, 0.25, 'sawtooth', 0.22, 50); fx.tone(990, 0.15, 'square', 0.08, 0, 0.05);
+      fx.capFire(turn, '技！');
+      say(`${me.name}のキャップの技「${label(f)}」` + shieldNote);
+    } else if (k === 'shavet') {
+      me.chips = Math.min(MAX_CHIPS, me.chips + 3); fx.capFire(turn, 'けずりカス +3');
+      fx.popup(`${capC.icon} けずる！<small>けずりカス +3</small>`, '#ffd28a'); fx.tone(1200, 0.15, 'triangle', 0.1, 1800);
+      say(`${me.name}のキャップの技：けずりカス +3（スキルが使える）`);
+    } else if (k === 'twint') {
+      again = true; me.charge = true; fx.capFire(turn, '分身！');
+      fx.popup(`${capC.icon} 分身！<small>もういっかい＋ためる</small>`, '#ffb3d9'); fx.tone(700, 0.1, 'square', 0.1, 1000); fx.tone(200, 0.4, 'sawtooth', 0.06, 600);
+      say(`${me.name}のキャップの技：もう一度転がせて、次の面は2倍`);
+    } else if (k === 'lott') {
+      const r = G.rnd(); fx.capFire(turn, 'くじ！');
+      if (r < 1 / 3) { const d = hurt(foe, 1 - turn, 60 * mult); fx.popup(`${capC.icon} 大当たり！ ${d}`, '#ffe066'); fx.shakeIt(); fx.buzz(140); fx.fanfare(); say(`くじ：大当たり！ こうげき60` + shieldNote); }
+      else if (r < 2 / 3) { heal(me, turn, 30 * mult); fx.popup(`${capC.icon} 中当たり！<small>かいふく${30 * mult}</small>`, '#9ff0b8'); fx.tone(660, 0.25, 'sine', 0.15, 990); say('くじ：中当たり！ かいふく30'); }
+      else { fx.popup(`${capC.icon} はずれ…`, '#ddd'); fx.tone(200, 0.3, 'square', 0.06, 120); say('くじ：はずれ…'); }
+    } else if (k === 'jett') {
+      me.jet = true; me.chips = Math.min(MAX_CHIPS, me.chips + 1); fx.capFire(turn, '噴射！');
+      fx.popup(`${capC.icon} 噴射！<small>次の転がりは落ちない</small>`, '#ffb07a'); fx.tone(300, 0.4, 'sawtooth', 0.08, 900);
+      say(`${me.name}のキャップの技：次の自分の転がりは「さく」付きで落ちない・けずりカス +1`);
+    } else if (k === 'magt') {
+      foe.weak = true; fx.capFire(turn, 'じしゃく！');
+      fx.popup(`${capC.icon} じしゃく！<small>${foe.name}の次の転がりが弱くなる</small>`, '#ff9a9a'); fx.tone(150, 0.5, 'sine', 0.15, 90);
+      say(`${me.name}のキャップの技：${foe.name}の次の転がりは、はじく力が弱くなる`);
+    } else if (k === 'curset') {
+      let best = -1, bv = -1;
+      foe.pencil.faces.forEach((g, j) => {
+        const val = ['atk', 'crit', 'drain', 'evot'].includes(g[0]) ? g[1] : g[0] === 'geart' || g[0] === 'lott' ? 40 : 0;
+        if (val > bv) { bv = val; best = j; }
+      });
+      foe.cursed = best; fx.capFire(turn, 'のろい！');
+      fx.popup(`${capC.icon} のろい！<small>${label(foe.pencil.faces[best])} がのろわれた</small>`, '#c9a8ff'); fx.tone(180, 0.6, 'triangle', 0.12, 90);
+      say(`${me.name}のキャップの技：${foe.name}の「${label(foe.pencil.faces[best])}」にのろい（次にその面が出たらミス）`);
+    } else if (k === 'eraset') {
+      const gone = [];
+      if (foe.guard) { foe.guard = false; gone.push('まもり'); }
+      if (foe.charge) { foe.charge = false; gone.push('ため'); }
+      if (foe.on) { const old = foe.pencil; foe.on = false; foe.lv = 0; foe.item = null; foe.pencil = foe.base; fx.pencilChanged(old, foe.base); gone.push('キャップの起動'); }
+      if (me.poison) { me.poison = 0; gone.push('自分のどく'); }
+      fx.capFire(turn, '消す！');
+      fx.popup(`${capC.icon} けしゴム！<small>${gone.length ? gone.join('・') + 'を消した' : '消すものがなかった'}</small>`, '#a8d8ff'); fx.tone(900, 0.2, 'triangle', 0.1, 400);
+      say(`${me.name}のキャップの技：` + (gone.length ? `${foe.name}の${gone.join('・')}を消した` : '消すものがなかった'));
+    } else if (k === 'mirrort') {
+      me.mirror = true; fx.capFire(turn, 'かがみ！');
+      fx.popup(`${capC.icon} かがみ！<small>次に受ける攻撃をはね返す</small>`, '#d8e4f0'); fx.tone(1320, 0.3, 'sine', 0.1, 1760);
+      say(`${me.name}のキャップの技：次に受ける攻撃を、そのまま相手に返す`);
+    } else if (k === 'growt') {
+      me.lv++; capRefresh(G, turn, fx);
+      fx.popup(`${capC.icon} せいちょう！<small>Lv${me.lv}：こうげき・かいしん +5</small>`, '#9ff0b8'); fx.tone(523, 0.12, 'triangle', 0.12, 0); fx.tone(784, 0.2, 'triangle', 0.12, 0, 0.1);
+      fx.capFire(turn, '技！');
+      say(`${me.name}のキャップの技「せいちょう」：こうげき・かいしんの面がさらに +5（Lv${me.lv}）`);
+    } else if (k === 'atk' || k === 'crit') {
+      const d = hurt(foe, 1 - turn, v);
+      fx.popup((k === 'crit' ? 'かいしん！ ' : '') + d + tag, k === 'crit' ? '#ffe066' : '#fff');
+      fx.shakeIt(); fx.buzz(k === 'crit' ? 140 : 50);
+      fx.tone(k === 'crit' ? 140 : 110, 0.25, 'sawtooth', 0.22, 50);
+      if (k === 'crit') { fx.tone(880, 0.12, 'square', 0.08, 0, 0); fx.tone(1320, 0.2, 'square', 0.08, 0, 0.1); }
+      say(`${me.name}の${label(f)}` + capNote + shieldNote);
+    } else if (k === 'drain') {
+      const d = hurt(foe, 1 - turn, v), h = Math.ceil(d / 2);
+      me.hp = Math.min(me.max, me.hp + h); fx.floatNum(turn, '+' + h, '#9ff0b8');
+      fx.popup('すいとり ' + d + tag, '#ffcf9e'); fx.shakeIt(); fx.tone(300, 0.3, 'sine', 0.18, 700);
+      say(`${d}ダメージ、${h}回復` + capNote + shieldNote);
+    } else if (k === 'heal') {
+      me.hp = Math.min(me.max, me.hp + v); fx.floatNum(turn, '+' + v, '#9ff0b8');
+      fx.popup('かいふく +' + v + tag, '#9ff0b8'); fx.tone(660, 0.25, 'sine', 0.15, 990); say(`${v}回復した`);
+    } else if (k === 'guard') {
+      const had = me.guard; me.guard = true; fx.popup('まもり', '#a8d4ff'); fx.tone(520, 0.2, 'triangle', 0.15, 520);
+      say(had ? `${me.name}はもう、まもり中（重ならない）` : `${me.name}はまもり中：次に受けるダメージが半分（1回で消える）`);
+    } else if (k === 'charge') {
+      me.charge = true; fx.popup('ためる', '#ffb07a'); fx.tone(200, 0.5, 'sawtooth', 0.08, 600); say('次の技が2倍になる');
+    } else if (k === 'poison') {
+      const had = foe.poison; fx.popup('どく！', '#d6b3ff'); fx.tone(240, 0.4, 'triangle', 0.12, 120);
+      if (!poisonTo(foe, 1 - turn)) say(`${foe.name}はけしゴムキャップで どくを受けない`);
+      else say(had ? `${foe.name}のどくが、あと3回にもどった` : `${foe.name}はどく：自分の番のはじめに6ダメージ（3回）`);
+    } else if (k === 'again') {
+      again = true; fx.popup('もういっかい！', '#8ff0f0'); fx.tone(700, 0.1, 'square', 0.1, 1000); say('もう一度転がせる');
+    } else if (capOn(me, 'lot') && G.rnd() < 0.5) {
+      const d = hurt(foe, 1 - turn, 20 * mult); fx.capFire(turn, 'くじ 当たり');
+      fx.popup(`${capC.icon} ミス…のはずが当たり！ ${d}`, '#ffe066'); fx.shakeIt(); say(`くじキャップ：ミスの面が当たって こうげき20` + shieldNote);
+    } else if (cursedHit) {
+      fx.popup('のろい…ミス', '#c9a8ff'); fx.tone(160, 0.4, 'triangle', 0.1, 90); say(`のろわれた面が出た… ミス（のろいは消えた）`);
+    } else { fx.popup('ミス', '#ddd'); fx.tone(200, 0.2, 'square', 0.06, 150); say('ミス…'); }
+    // スキル系キャップの小さな効果
+    if (capOn(me, 'shave') && k !== 'shavet') { me.chips = Math.min(MAX_CHIPS, me.chips + 1); fx.capFire(turn, 'けずりカス +1'); }
+    if (capOn(me, 'twin') && (k === 'charge' || k === 'again')) { heal(me, turn, 8); fx.capFire(turn, '回 +8'); sayMore('（ふたごキャップ：かいふく8）'); }
+    if (magNote) sayMore(magNote);
+    // 剣・盾の小さな効果（面が出たときの回復）
+    const mm = smOf(me), hEach = k !== 'geart' && !RULES.isTrigger(k) ? (mm.healEach || 0) + (isAtk && mm.healOnAtk ? mm.healOnAtk : 0) : 0;
+    if (hEach) {
+      heal(me, turn, hEach); fx.capFire(turn, `回 +${hEach}`);
+      sayMore(`（${capC.name}：かいふく +${hEach}）`);
+    }
+  }
+  me.sharpen = false; me.fence = false;
+  return { again, choose };
+  }
+
+  // ---------- 1つの対戦を、届いた手から組み立てる（サーバーの審判・つなぎ直し・Bot の記録） ----------
+  // 手: { k:'skill', s } 振る前のスキル / { k:'launch', w0, dk } / { k:'int', s, at } 割りこみ（転がす側が当てた歩数）
+  //     { k:'land', kind, th } 止まった結果（審判が計算して確かめる） / { k:'equip', id } 剣・盾
+  // 手を出すのはいつも「番の側」。割りこみだけは番でない側のスキルだが、転がす側の画面が当てた歩数を書く
+  const STAGE = { zones: [], rulers: [] };
+  function createMatch(pencils, seed, first) {
+    const M = { sides: [mkSide(pencils[0], '', false), mkSide(pencils[1], '', false)], turn: first, rnd: mulberry32(seed), th: 0,
+      phase: 'aim', launch: null, ints: [], winner: null, n: 0 };
+    afterTurnStart(M, startTurn(M));
+    return M;
+  }
+  function afterTurnStart(M, st) {
+    M.phase = 'aim'; M.launch = null; M.ints = [];
+    if (st.dead) M.winner = 1 - M.turn;
+  }
+  function finishTurn(M, again) {
+    const [a, b] = M.sides;
+    if (a.hp <= 0 || b.hp <= 0) { M.winner = a.hp > 0 ? 0 : b.hp > 0 ? 1 : 'draw'; M.phase = 'over'; return; }
+    if (!again) M.turn = 1 - M.turn;
+    afterTurnStart(M, startTurn(M));
+    if (M.winner !== null) M.phase = 'over';
+  }
+  const bad = (why) => { const e = new Error(why); e.bad = true; throw e; };
+  // 手を1つ当てる。seat: 手を出した側。正しくない手は bad で投げる
+  function apply(M, seat, d) {
+    if (M.winner !== null) bad('もう決着している');
+    if (!d || typeof d !== 'object') bad('形がちがう');
+    const isInt = d.k === 'int';
+    if (!isInt && seat !== M.turn) bad('番ではない');
+    if (d.k === 'skill') {
+      if (M.phase !== 'aim' || !SK[d.s] || SK[d.s].when !== 'pre' || !canSkill(M, seat, d.s, false)) bad('使えないスキル');
+      skill(M, seat, d.s, null);
+    } else if (d.k === 'launch') {
+      if (M.phase !== 'aim' || !(Number.isFinite(d.w0) && d.w0 > 0 && d.w0 <= 60) || !(Number.isFinite(d.dk) && d.dk >= 0.9 && d.dk <= 1.1)) bad('はじき方がちがう');
+      M.launch = { w0: d.w0, dk: d.dk, th: M.th, fence: !!M.sides[M.turn].fence, weak: M.sides[M.turn].weak };
+      makeBody(M, d.w0, d.dk);
+      M.ints = []; M.phase = 'rolling';
+    } else if (isInt) {
+      // 割りこみは、転がす側の画面が書く（番の側から届く）。中身は番でない側のスキル
+      if (seat !== M.turn || M.phase !== 'rolling') bad('割りこめない');
+      const who = 1 - M.turn, last = M.ints.length ? M.ints[M.ints.length - 1].at : 0;
+      if (!SK[d.s] || SK[d.s].when !== 'int' || !canSkill(M, who, d.s, true) || !Number.isInteger(d.at) || d.at < last || d.at > 480 * 60) bad('割りこめない');
+      skill(M, who, d.s, null);
+      M.ints.push({ s: d.s, at: d.at });
+    } else if (d.k === 'land') {
+      if (M.phase !== 'rolling') bad('転がっていない');
+      const res = simulateRoll(M);
+      if (res.r !== d.kind || (res.r !== 'fall' && res.th !== d.th)) bad('転がりの結果が合わない');
+      const out = resolve(M, res.r, res.th, res.y, QUIET);
+      if (out.choose) { M.phase = 'choose'; M.again = out.again; }
+      else finishTurn(M, out.again);
+    } else if (d.k === 'equip') {
+      if (M.phase !== 'choose' || !RULES.equipOf(d.id)) bad('装備を選べない');
+      activate(M, M.turn, d.id, QUIET);
+      finishTurn(M, M.again);
+    } else bad('知らない手');
+    M.n++;
+  }
+  // 今の転がり（はじき＋割りこみ）を、はじめから計算しなおす
+  function simulateRoll(M) {
+    const L = M.launch;
+    const body = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th);
+    body.fence = L.fence;
+    return rollOut(body, STAGE, M.ints, (it, b) => (it.s === 'blow' ? P.blow(b) : P.bang(b)));
+  }
+
+  const api = { MAX_CHIPS, SK, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
+    STAGE, createMatch, apply, simulateRoll, finishTurn };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ENGINE = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
 {
 const P = window.PHYS, D = window.DATA;
 const { S, R, START_Y, PASS_Y, EDGE_Y, BONUS_Y, H } = P;
@@ -497,18 +872,24 @@ const rivalPencil = (rv) => {
 const store = () => { try { localStorage.setItem('enpitsu-battle-v2', JSON.stringify(save)); } catch (e) {} };
 
 // ---------- オンライン（つなぐ・送る・受ける） ----------
-// 転がりは転がす側の画面が正。相手の画面は同じ転がりを映し、止まった結果（land）でそろえる。
-// くじ・はじめの面などの運は、対戦ごとにサーバーが配る種から作る共通の乱数（net.rng）を両方で使う。
+// 対戦の手（はじき・スキル・割りこみ・止まった結果・装備）は、いつも「転がす側」の画面が出す。
+// サーバーは同じ engine.js で手を当てて確かめ（審判）、勝敗とレートを決める。
+// 運（鉛筆の向き・くじ）は、対戦ごとにサーバーが配る種から作る共通の乱数で、両方の画面とサーバーがそろう。
+// 切れても30秒はサーバーが対戦を残し、つなぎ直すと手の記録から続きを組み立てる。
 const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://enpitsu-battle-api.tsmanager.workers.dev';
 if (!save.net) {
   const r = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join('');
   save.net = { id: (crypto.randomUUID ? crypto.randomUUID() : r(32)), secret: r(40), name: '' }; store();
 }
-const net = { ws: null, open: false, me: null, match: null, q: [], onMsg: null, lastOpp: 0, rng: null, cb: null, waitEquip: null, endMsg: null, paid: false };
-const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const net = { ws: null, open: false, me: null, match: null, bot: false, q: [], onMsg: null, rng: null, cb: null, waitEquip: null, endMsg: null, paid: false, retry: 0 };
 const grand = () => (mode === 'online' && net.rng ? net.rng() : Math.random());
 const netSend = (v) => { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(v)); };
-const gsend = (d) => { if (mode === 'online' && net.match) netSend({ t: 'g', d }); };
+// 対戦の手を送る。人どうしは自分が転がす番のときだけ。Bot 戦は両方の手を自分の画面が出す
+const canon = (d) => {
+  if (mode !== 'online' || !net.match) return;
+  if (net.bot) netSend({ t: 'g', d, as: turn === 0 ? net.match.seat : 1 - net.match.seat });
+  else if (turn === 0) netSend({ t: 'g', d });
+};
 function netConnect(cb) {
   if (net.ws && net.ws.readyState <= 1) { if (net.open) cb && cb(); else net.cb = cb; return; }
   let ws;
@@ -519,18 +900,30 @@ function netConnect(cb) {
   ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
   ws.onclose = () => {
     if (net.ws === ws) { net.ws = null; net.open = false; }
-    if (mode === 'online' && net.match && state !== 'end' && state !== 'menu') onlineLost();
+    if (mode === 'online' && net.match && state !== 'end' && state !== 'menu') onlineDropped();
     else if (net.onMsg) net.onMsg({ t: 'closed' });
   };
 }
 function netOn(m) {
-  if (m.t === 'g') { net.q.push(m.d); net.lastOpp = performance.now(); return; }
-  if (m.t === 'me') { net.me = m; if (!net.open) { net.open = true; const cb = net.cb; net.cb = null; cb && cb(); } }
+  if (m.t === 'g') { net.q.push(m.d); return; }
+  if (m.t === 'me') { net.me = m; if (!net.open) { net.open = true; net.retry = 0; const cb = net.cb; net.cb = null; cb && cb(); } }
   if (m.t === 'matched') return onlineStart(m);
-  if (m.t === 'end') { net.me = m; return onlineEnd(m); }
+  if (m.t === 'resume') return onlineResume(m);
+  if (m.t === 'end') {
+    net.me = m;
+    // ふつうの決着は、最後の一撃を画面で見せてから結果を出す（届いた手を当て終わるのを待つ）
+    if (m.reason === 'done' && !net.localEnd && net.match) {
+      net.endMsg = m; const my = bid;
+      setTimeout(() => { if (my === bid && !net.localEnd) onlineEnd(m); }, 9000);
+      return;
+    }
+    return onlineEnd(m);
+  }
+  if (m.t === 'opp_away') { if (state !== 'end') { banner('相手の通信が切れた'); say(`${net.match ? net.match.opp.name : '相手'}の通信が切れています。${m.sec}秒待ちます…`); } return; }
+  if (m.t === 'opp_back') { if (state !== 'end') { banner('相手がもどってきた'); say('相手がもどってきた'); } return; }
+  if (m.t === 'error' && net.match && mode === 'online') { say('通信：' + m.msg); }
   if (net.onMsg) net.onMsg(m);
 }
-
 // ---------- 画面 ----------
 // 机の大事な部分（机の端の少し上〜鉛筆の置き場の少し下）が、上下の表示に隠れずに入るよう、
 // 機種ごとに大きさ(scale)と位置を決める。余った分は机と床がそのまま広がる。
@@ -583,35 +976,17 @@ let sides = [], turn = 0, state = 'menu';
 let pen = null, acc = 0, slow = 1, zoom = 1;
 const dust = [];
 
-function mkSide(pencil, name, human, ai) {
-  return { pencil, base: pencil, cap: RULES.fixCap(pencil.cap || 'none'), on: false, lv: 0, item: null,
-    weak: false, jet: false, cursed: -1, mirror: false,
-    name, human, ai, hp: pencil.hp, max: pencil.hp, guard: false, charge: false, poison: 0,
-    chips: 1, sharpen: false, fence: false, usedInt: false };
-}
-// キャップの名前・しるし・色・小さな効果（装備キャップは選んだ剣・盾のもの）
-function capDesc(s) {
-  const c = RULES.capOf(s.cap), e = s.cap === 'gear' && RULES.equipOf(s.item);
-  if (e) return { name: e.name, icon: e.icon, color: e.color, small: e.smallNote, tech: e.techNote, note: `${e.type}「${e.name}」 ${e.note}` };
-  return { name: c.name, icon: c.icon, color: c.color, small: s.cap === 'grow' ? `こうげき・かいしん +${5 * Math.max(1, s.lv)}` : c.small, tech: c.techNote, note: c.note };
-}
-// キャップの面を作り直す（起動・せいちょう）
-function capRefresh(i) {
-  const s = sides[i], old = s.pencil;
-  s.pencil = Object.assign({}, s.base, { faces: RULES.capFaces(s.base.faces, s.cap, s.lv, s.item), capOn: true, baseFaces: s.base.faces, lv: s.lv, item: s.item, cap: s.cap });
-  if (pen && pen.side === old) pen.side = s.pencil;
-}
-// 起動の面（キャップごとに1つ）が出た → キャップが起動する。装備キャップは item（選んだ剣・盾）
-function activate(i, item) {
-  const s = sides[i], c = RULES.capOf(s.cap), word = RULES.TRIGGER_NAME[c.trigger];
-  s.on = true; s.lv = 1; s.item = item || null; capRefresh(i);
-  const d = capDesc(s);
-  capFire(i, word + '！'); buzz(120);
-  popup(s.item ? `装備！<small>${d.name}</small>` : `${word}！<small>${c.name}が起動</small>`, '#ffe066');
-  [392, 523, 659, 784, 1046].forEach((f, k) => tone(f, 0.14, 'triangle', 0.1, 0, 0.1 + k * 0.07));
-  say(s.item ? `${s.name}は${d.name}を装備！ 装備の面 → ${d.tech}／ほかの面 → ${d.small}`
-    : `${s.name}の${c.name}が起動！ ${word}の面 → ${c.techNote}／ほかの面 → ${c.small}`);
-}
+// 対戦の計算は engine.js（サーバーと同じもの）。ここは画面の演出をつなぐ
+const E = ENGINE;
+const G = { get sides() { return sides; }, get turn() { return turn; }, rnd: () => grand(), th: 0 };
+const FX = {
+  popup: (...a) => popup(...a), say: (t) => say(t), capFire: (...a) => capFire(...a), stFire: (...a) => stFire(...a), floatNum: (...a) => floatNum(...a),
+  tone: (...a) => tone(...a), buzz: (ms) => buzz(ms), shakeIt: () => shakeIt(), fanfare: () => fanfare(), later: (f, ms) => setTimeout(f, ms),
+  glow: () => { if (pen) pen.glow = 1; }, pencilChanged: (o, n) => { if (pen && pen.side === o) pen.side = n; },
+};
+const mkSide = E.mkSide, capDesc = E.capDesc;
+function capRefresh(i) { E.capRefresh(G, i, FX); }
+function activate(i, item) { E.activate(G, i, item, FX); }
 // CPU が選ぶ剣・盾（ライバルの好み → なければ HP で決める）
 function cpuEquip(i) {
   const s = sides[i];
@@ -798,7 +1173,7 @@ function drawDesk() {
 
 // ---------- 鉛筆の動き ----------
 function resetPencil(side) {
-  pen = { side, body: null, th: ((grand() * 6) | 0) * S, y: START_Y, drag: 0, falling: 0, hop: 0, glow: 0, shown: 0 };
+  pen = { side, body: null, th: G.th, y: START_Y, drag: 0, falling: 0, hop: 0, glow: 0, shown: 0, ticks: 0, ints: [], intsJ: 0 };
 }
 const ev = {
   clack(b) {
@@ -810,13 +1185,14 @@ const ev = {
 };
 function launch(w0, dampK) {
   audio();
-  const ls = sides[turn];
   if (dampK == null) dampK = 0.9 + Math.random() * 0.2;
-  if (turn === 0) gsend({ k: 'launch', w0, dk: dampK });
-  if (ls && ls.weak) { ls.weak = false; w0 *= 0.75; say('じしゃくに引っぱられて、転がりが弱い…'); hud(); }
-  pen.body = P.body(w0, dampK, pen.th);
-  pen.body.fence = !!sides[turn].fence;
-  if (sides[1 - turn]) sides[1 - turn].usedInt = false;
+  canon({ k: 'launch', w0, dk: dampK });
+  G.th = pen.th;
+  const weak = sides[turn].weak, fence = !!sides[turn].fence;
+  const mkb = E.makeBody(G, w0, dampK);
+  if (mkb.weak) { say('じしゃくに引っぱられて、転がりが弱い…'); hud(); }
+  pen.body = mkb.body; pen.ticks = 0; pen.ints = []; pen.intsJ = 0; pen.req = null; pen.waitLand = null;
+  pen.launchP = { w0, dk: dampK, th: G.th, fence, weak };
   pen.cpuTrigY = PASS_Y + R * (1 + Math.random() * 5); pen.cpuChecked = false;
   pen.drag = 0; acc = 0; state = 'rolling';
   tone(220, 0.08, 'triangle', 0.2, 440);
@@ -829,7 +1205,7 @@ function step(dt) {
   while (dust.length && dust[0].life <= 0) dust.shift();
   if (state !== 'rolling') { slow += (1 - slow) * 0.1; zoom += (1 - zoom) * 0.08; return; }
   const b = pen.body;
-  const remoteRoll = mode === 'online' && turn === 1;
+  const remoteRoll = mode === 'online' && turn === 1 && !net.bot;
   if (pen.waitLand && !pen.falling) return;   // 相手の転がり: 止まった結果が届くまで待つ
   if (pen.falling) {
     pen.falling += dt; b.th += b.w * dt * TS * 0.5; b.y -= R * b.w * dt * TS * 0.5;
@@ -844,11 +1220,16 @@ function step(dt) {
   zoom += ((near ? 1.15 : 1) - zoom) * 0.08;
   acc += dt * TS * slow;
   let res = null;
-  while (acc >= H && !res) { acc -= H; res = P.tick(b, desk, ev); }
+  while (acc >= H && !res) {
+    acc -= H;
+    // 届いている割りこみ（転がす側が決めた歩数）を、その歩数で当てる
+    while (pen.intsJ < pen.ints.length && pen.ints[pen.intsJ].at <= pen.ticks) { intOn(pen.ints[pen.intsJ], b); pen.intsJ++; }
+    res = P.tick(b, desk, ev); pen.ticks++;
+  }
   pen.th = b.th; pen.y = b.y;
   if (!res && !pen.cpuChecked && b.y < pen.cpuTrigY) { pen.cpuChecked = true; cpuInterrupt(); }
-  if (res && remoteRoll) { pen.waitLand = res; return; }
-  if (res && mode === 'online') gsend({ k: 'land', kind: res, th: b.th, y: b.y });
+  if (res && remoteRoll && !net.bot) { pen.waitLand = res; return; }
+  if (res) canon({ k: 'land', kind: res, th: b.th });
   if (res === 'fall') { pen.falling = 0.0001; tone(520, 0.7, 'triangle', 0.15, 80); renderSkills(); return; }
   if (res) finish(res);
 }
@@ -924,186 +1305,15 @@ function hud() {
 // ---------- 結果 ----------
 function finish(kind) {
   state = 'result';
-  const me = sides[turn], foe = sides[1 - turn], p = me.pencil;
-  let again = false, shieldNote = '', choose = false;
-  const smOf = (x) => (x.on && x.item ? RULES.equipOf(x.item).small : {});
-  const capOn = (x, id) => x.on && x.cap === id;
-  // じしゃくキャップの小さな効果: 金色の線の少し手前でも2倍
-  let magNote = '';
-  if (kind === 'ok' && capOn(me, 'mag') && pen.body && pen.body.y < P.BONUS_Y + R) {
-    kind = 'bonus'; magNote = '（じしゃくキャップ：金色に引きよせて2倍）'; capFire(turn, '磁 2倍');
+  const me = sides[turn];
+  const out = E.resolve(G, kind, pen.th, pen.body ? pen.body.y : START_Y, FX);
+  const again = out.again;
+  let choose = false;
+  if (out.choose) {   // 装備キャップ: 人は選ぶ・相手は待つ・CPU は好みで
+    if (me.human) { choose = true; popup('装備！<small>剣か盾をえらぶ</small>', '#ffe066'); say('装備の面！ 剣か盾をえらぶ'); }
+    else if (me.remote) { choose = 'remote'; popup('装備！<small>相手がえらんでいる</small>', '#ffe066'); say(`装備の面！ ${me.name}が剣か盾をえらんでいる…`); }
+    else { const id = cpuEquip(turn); canon({ k: 'equip', id }); activate(turn, id); }
   }
-  const hurt = (target, idx, n) => {
-    const atkr = sides[1 - idx];
-    if (target.mirror) {   // かがみの技: そのまま返す
-      target.mirror = false; atkr.hp = Math.max(0, atkr.hp - n);
-      setTimeout(() => floatNum(1 - idx, '鏡 -' + n, '#ffb3a8'), 250); capFire(idx, 'はね返し！');
-      shieldNote += `（${target.name}のかがみで ${n}ダメージをそのまま返した）`; return 0;
-    }
-    let d = n;
-    if (target.guard) {
-      d = Math.ceil(d / 2); stFire(idx, 'guard', '🛡 まもり 半分', '#a8d4ff');
-      shieldNote += `（${target.name}のまもりで半分 ${n}→${d}）`; target.guard = false;
-    }
-    const tm = smOf(target);
-    if (tm.dmgCut) { const d0 = d; d = Math.max(1, d - tm.dmgCut); capFire(idx, `守 −${d0 - d}`); shieldNote += `（${target.name}の${capDesc(target).name}で −${d0 - d}）`; }
-    target.hp = Math.max(0, target.hp - d); floatNum(idx, '-' + d, '#ff8a80');
-    if (capOn(target, 'mirror') && d > 0) {
-      const r = Math.ceil(d / 10); atkr.hp = Math.max(0, atkr.hp - r);
-      setTimeout(() => floatNum(1 - idx, '鏡 -' + r, '#ffb3a8'), 250); capFire(idx, `返 ${r}`);
-      shieldNote += `（${target.name}のかがみキャップで ${r}返した）`;
-    }
-    if (capOn(atkr, 'curse') && target.charge) { target.charge = false; capFire(1 - idx, 'ため消し'); shieldNote += `（のろいキャップ：${target.name}の「ため」を消した）`; }
-    if (tm.thorns) {
-      const atkr = target === sides[0] ? 1 : 0;
-      sides[atkr].hp = Math.max(0, sides[atkr].hp - tm.thorns); setTimeout(() => floatNum(atkr, '棘 -' + tm.thorns, '#ffb3a8'), 250);
-      capFire(idx, '棘！'); shieldNote += `（${target.name}の${capDesc(target).name}で 相手に${tm.thorns}ダメージ）`;
-    }
-    return d;
-  };
-  const heal = (x, idx, h) => { x.hp = Math.min(x.max, x.hp + h); floatNum(idx, '+' + h, '#9ff0b8'); };
-  // どくをかける（けしゴムキャップは受けない）
-  const poisonTo = (x, idx) => {
-    if (capOn(x, 'erase')) { capFire(idx, 'どく無効'); return false; }
-    x.poison = 3; return true;
-  };
-  if (kind === 'fall') { popup('落ちた！', '#ffb3a8'); say('机から落ちた…'); buzz(40); }
-  else if (kind === 'short') {
-    popup('とどかず', '#ddd'); tone(160, 0.25, 'sawtooth', 0.08, 110); say('白い線を越えなかった');
-    if (capOn(me, 'jet')) { const d = hurt(foe, 1 - turn, 10); capFire(turn, '噴 10'); say(`とどかなかったけど、ロケットキャップで ${d}ダメージ` + shieldNote); }
-  }
-  else {
-    pen.glow = 1;
-    const fi = (((Math.round(pen.th / S)) % 6) + 6) % 6;
-    let f = p.faces[fi], cursedHit = false;
-    if (me.cursed === fi) { f = ['miss', 0]; me.cursed = -1; cursedHit = true; }
-    const k = f[0];
-    const capC = capDesc(me);
-    // キャップの小さな効果が付いた面か（起動前の面と比べる）
-    const smallOn = me.on && p.baseFaces && !RULES.isTrigger(p.baseFaces[fi][0]) && p.baseFaces[fi].join() !== f.join();
-    let mult = kind === 'bonus' ? 2 : 1;
-    if (me.charge && k !== 'charge' && !RULES.isTrigger(k)) { mult *= 2; me.charge = false; }
-    const isAtk = k === 'atk' || k === 'crit' || k === 'drain' || k === 'evot';
-    const sharp = me.sharpen && isAtk ? 15 : 0;
-    const v = (f[1] + sharp) * mult;
-    const smallTxt = me.cap === 'grow' ? `+${5 * me.lv}` : me.item ? `+${f[1] - p.baseFaces[fi][1]}` : capC.small;
-    const capNote = smallOn ? `（${capC.name}：${smallTxt}）` : '';
-    const tag = (sharp ? '<small>とがらす +15</small>' : '') + (smallOn ? `<small>${capC.icon} ${smallTxt}</small>` : '') + (mult > 1 ? `<small>×${mult}</small>` : '');
-    if (smallOn) capFire(turn, smallTxt);
-    if (RULES.isTrigger(k)) {
-      if (me.cap !== 'gear') activate(turn);
-      else if (me.human) { choose = true; popup('装備！<small>剣か盾をえらぶ</small>', '#ffe066'); say('装備の面！ 剣か盾をえらぶ'); }
-      else if (me.remote) { choose = 'remote'; popup('装備！<small>相手がえらんでいる</small>', '#ffe066'); say(`装備の面！ ${me.name}が剣か盾をえらんでいる…`); }
-      else activate(turn, cpuEquip(turn));
-    } else if (k === 'geart') {
-      const e = RULES.equipOf(me.item), tc = e.tech, parts = [];
-      if (tc.guard) { me.guard = true; parts.push('まもり中'); }
-      if (tc.heal) { heal(me, turn, tc.heal * mult); parts.push(`${tc.heal * mult}回復`); }
-      if (tc.atk) { const d = hurt(foe, 1 - turn, (tc.atk + sharp) * mult); parts.push(`${d}ダメージ`); shakeIt(); }
-      if (tc.drain) { const d = hurt(foe, 1 - turn, (tc.drain + sharp) * mult), h = Math.ceil(d / 2); heal(me, turn, h); parts.push(`${d}ダメージ・${h}回復`); shakeIt(); }
-      if (tc.poison && poisonTo(foe, 1 - turn)) parts.push(`${foe.name}はどく`);
-      popup(`${e.icon} ${e.name}の技！<small>${e.techNote}</small>` + (mult > 1 ? `<small>×${mult}</small>` : ''), '#ffe066');
-      buzz(120); tone(140, 0.25, 'sawtooth', 0.18, 50); tone(990, 0.15, 'square', 0.08, 0, 0.05);
-      capFire(turn, '技！');
-      say(`${me.name}の${e.name}の技：${parts.join('・')}` + shieldNote);
-    } else if (k === 'evot') {
-      const d = hurt(foe, 1 - turn, v);
-      popup(`${capC.icon} ${label(f)}！ ${d}` + tag, '#ffe066');
-      shakeIt(); buzz(140); tone(140, 0.25, 'sawtooth', 0.22, 50); tone(990, 0.15, 'square', 0.08, 0, 0.05);
-      capFire(turn, '技！');
-      say(`${me.name}のキャップの技「${label(f)}」` + shieldNote);
-    } else if (k === 'shavet') {
-      me.chips = Math.min(MAX_CHIPS, me.chips + 3); capFire(turn, 'けずりカス +3');
-      popup(`${capC.icon} けずる！<small>けずりカス +3</small>`, '#ffd28a'); tone(1200, 0.15, 'triangle', 0.1, 1800);
-      say(`${me.name}のキャップの技：けずりカス +3（スキルが使える）`);
-    } else if (k === 'twint') {
-      again = true; me.charge = true; capFire(turn, '分身！');
-      popup(`${capC.icon} 分身！<small>もういっかい＋ためる</small>`, '#ffb3d9'); tone(700, 0.1, 'square', 0.1, 1000); tone(200, 0.4, 'sawtooth', 0.06, 600);
-      say(`${me.name}のキャップの技：もう一度転がせて、次の面は2倍`);
-    } else if (k === 'lott') {
-      const r = grand(); capFire(turn, 'くじ！');
-      if (r < 1 / 3) { const d = hurt(foe, 1 - turn, 60 * mult); popup(`${capC.icon} 大当たり！ ${d}`, '#ffe066'); shakeIt(); buzz(140); fanfare(); say(`くじ：大当たり！ こうげき60` + shieldNote); }
-      else if (r < 2 / 3) { heal(me, turn, 30 * mult); popup(`${capC.icon} 中当たり！<small>かいふく${30 * mult}</small>`, '#9ff0b8'); tone(660, 0.25, 'sine', 0.15, 990); say('くじ：中当たり！ かいふく30'); }
-      else { popup(`${capC.icon} はずれ…`, '#ddd'); tone(200, 0.3, 'square', 0.06, 120); say('くじ：はずれ…'); }
-    } else if (k === 'jett') {
-      me.jet = true; me.chips = Math.min(MAX_CHIPS, me.chips + 1); capFire(turn, '噴射！');
-      popup(`${capC.icon} 噴射！<small>次の転がりは落ちない</small>`, '#ffb07a'); tone(300, 0.4, 'sawtooth', 0.08, 900);
-      say(`${me.name}のキャップの技：次の自分の転がりは「さく」付きで落ちない・けずりカス +1`);
-    } else if (k === 'magt') {
-      foe.weak = true; capFire(turn, 'じしゃく！');
-      popup(`${capC.icon} じしゃく！<small>${foe.name}の次の転がりが弱くなる</small>`, '#ff9a9a'); tone(150, 0.5, 'sine', 0.15, 90);
-      say(`${me.name}のキャップの技：${foe.name}の次の転がりは、はじく力が弱くなる`);
-    } else if (k === 'curset') {
-      let best = -1, bv = -1;
-      foe.pencil.faces.forEach((g, j) => {
-        const val = ['atk', 'crit', 'drain', 'evot'].includes(g[0]) ? g[1] : g[0] === 'geart' || g[0] === 'lott' ? 40 : 0;
-        if (val > bv) { bv = val; best = j; }
-      });
-      foe.cursed = best; capFire(turn, 'のろい！');
-      popup(`${capC.icon} のろい！<small>${label(foe.pencil.faces[best])} がのろわれた</small>`, '#c9a8ff'); tone(180, 0.6, 'triangle', 0.12, 90);
-      say(`${me.name}のキャップの技：${foe.name}の「${label(foe.pencil.faces[best])}」にのろい（次にその面が出たらミス）`);
-    } else if (k === 'eraset') {
-      const gone = [];
-      if (foe.guard) { foe.guard = false; gone.push('まもり'); }
-      if (foe.charge) { foe.charge = false; gone.push('ため'); }
-      if (foe.on) { const old = foe.pencil; foe.on = false; foe.lv = 0; foe.item = null; foe.pencil = foe.base; if (pen && pen.side === old) pen.side = foe.base; gone.push('キャップの起動'); }
-      if (me.poison) { me.poison = 0; gone.push('自分のどく'); }
-      capFire(turn, '消す！');
-      popup(`${capC.icon} けしゴム！<small>${gone.length ? gone.join('・') + 'を消した' : '消すものがなかった'}</small>`, '#a8d8ff'); tone(900, 0.2, 'triangle', 0.1, 400);
-      say(`${me.name}のキャップの技：` + (gone.length ? `${foe.name}の${gone.join('・')}を消した` : '消すものがなかった'));
-    } else if (k === 'mirrort') {
-      me.mirror = true; capFire(turn, 'かがみ！');
-      popup(`${capC.icon} かがみ！<small>次に受ける攻撃をはね返す</small>`, '#d8e4f0'); tone(1320, 0.3, 'sine', 0.1, 1760);
-      say(`${me.name}のキャップの技：次に受ける攻撃を、そのまま相手に返す`);
-    } else if (k === 'growt') {
-      me.lv++; capRefresh(turn);
-      popup(`${capC.icon} せいちょう！<small>Lv${me.lv}：こうげき・かいしん +5</small>`, '#9ff0b8'); tone(523, 0.12, 'triangle', 0.12, 0); tone(784, 0.2, 'triangle', 0.12, 0, 0.1);
-      capFire(turn, '技！');
-      say(`${me.name}のキャップの技「せいちょう」：こうげき・かいしんの面がさらに +5（Lv${me.lv}）`);
-    } else if (k === 'atk' || k === 'crit') {
-      const d = hurt(foe, 1 - turn, v);
-      popup((k === 'crit' ? 'かいしん！ ' : '') + d + tag, k === 'crit' ? '#ffe066' : '#fff');
-      shakeIt(); buzz(k === 'crit' ? 140 : 50);
-      tone(k === 'crit' ? 140 : 110, 0.25, 'sawtooth', 0.22, 50);
-      if (k === 'crit') { tone(880, 0.12, 'square', 0.08, 0, 0); tone(1320, 0.2, 'square', 0.08, 0, 0.1); }
-      say(`${me.name}の${label(f)}` + capNote + shieldNote);
-    } else if (k === 'drain') {
-      const d = hurt(foe, 1 - turn, v), h = Math.ceil(d / 2);
-      me.hp = Math.min(me.max, me.hp + h); floatNum(turn, '+' + h, '#9ff0b8');
-      popup('すいとり ' + d + tag, '#ffcf9e'); shakeIt(); tone(300, 0.3, 'sine', 0.18, 700);
-      say(`${d}ダメージ、${h}回復` + capNote + shieldNote);
-    } else if (k === 'heal') {
-      me.hp = Math.min(me.max, me.hp + v); floatNum(turn, '+' + v, '#9ff0b8');
-      popup('かいふく +' + v + tag, '#9ff0b8'); tone(660, 0.25, 'sine', 0.15, 990); say(`${v}回復した`);
-    } else if (k === 'guard') {
-      const had = me.guard; me.guard = true; popup('まもり', '#a8d4ff'); tone(520, 0.2, 'triangle', 0.15, 520);
-      say(had ? `${me.name}はもう、まもり中（重ならない）` : `${me.name}はまもり中：次に受けるダメージが半分（1回で消える）`);
-    } else if (k === 'charge') {
-      me.charge = true; popup('ためる', '#ffb07a'); tone(200, 0.5, 'sawtooth', 0.08, 600); say('次の技が2倍になる');
-    } else if (k === 'poison') {
-      const had = foe.poison; popup('どく！', '#d6b3ff'); tone(240, 0.4, 'triangle', 0.12, 120);
-      if (!poisonTo(foe, 1 - turn)) say(`${foe.name}はけしゴムキャップで どくを受けない`);
-      else say(had ? `${foe.name}のどくが、あと3回にもどった` : `${foe.name}はどく：自分の番のはじめに6ダメージ（3回）`);
-    } else if (k === 'again') {
-      again = true; popup('もういっかい！', '#8ff0f0'); tone(700, 0.1, 'square', 0.1, 1000); say('もう一度転がせる');
-    } else if (capOn(me, 'lot') && grand() < 0.5) {
-      const d = hurt(foe, 1 - turn, 20 * mult); capFire(turn, 'くじ 当たり');
-      popup(`${capC.icon} ミス…のはずが当たり！ ${d}`, '#ffe066'); shakeIt(); say(`くじキャップ：ミスの面が当たって こうげき20` + shieldNote);
-    } else if (cursedHit) {
-      popup('のろい…ミス', '#c9a8ff'); tone(160, 0.4, 'triangle', 0.1, 90); say(`のろわれた面が出た… ミス（のろいは消えた）`);
-    } else { popup('ミス', '#ddd'); tone(200, 0.2, 'square', 0.06, 150); say('ミス…'); }
-    // スキル系キャップの小さな効果
-    if (capOn(me, 'shave') && k !== 'shavet') { me.chips = Math.min(MAX_CHIPS, me.chips + 1); capFire(turn, 'けずりカス +1'); }
-    if (capOn(me, 'twin') && (k === 'charge' || k === 'again')) { heal(me, turn, 8); capFire(turn, '回 +8'); say($('msg').textContent + '（ふたごキャップ：かいふく8）'); }
-    if (magNote) say($('msg').textContent + magNote);
-    // 剣・盾の小さな効果（面が出たときの回復）
-    const mm = smOf(me), hEach = k !== 'geart' && !RULES.isTrigger(k) ? (mm.healEach || 0) + (isAtk && mm.healOnAtk ? mm.healOnAtk : 0) : 0;
-    if (hEach) {
-      heal(me, turn, hEach); capFire(turn, `回 +${hEach}`);
-      say($('msg').textContent + `（${capC.name}：かいふく +${hEach}）`);
-    }
-  }
-  me.sharpen = false; me.fence = false;
   hud(); renderSkills();
   const my = bid, next = () => {
     if (my !== bid) return;
@@ -1115,28 +1325,28 @@ function finish(kind) {
     const ti = turn;
     state = 'choose';
     net.waitEquip = (id) => { if (my !== bid) return; state = 'result'; activate(ti, id); hud(); setTimeout(next, 1500); };
+    net.again = again;
     return;
   }
   if (choose) {   // 人の装備: 選んでから次へ
     const ti = turn;
     state = 'choose';
-    return setTimeout(() => { if (my === bid) chooseEquip(ti, (id) => { gsend({ k: 'equip', id }); state = 'result'; activate(ti, id); hud(); setTimeout(next, 1500); }); }, 700);
+    return setTimeout(() => { if (my === bid) chooseEquip(ti, (id) => { canon({ k: 'equip', id }); state = 'result'; activate(ti, id); hud(); setTimeout(next, 1500); }); }, 700);
   }
   setTimeout(next, 1450);
 }
 
 function beginTurn() {
   const s = sides[turn];
+  const st = E.startTurn(G);   // 鉛筆の向き・けずりカス・ロケット・どく
   resetPencil(s.pencil);
-  s.chips = Math.min(MAX_CHIPS, s.chips + 1); s.sharpen = false; s.fence = false;
-  if (s.jet) { s.jet = false; s.fence = true; }   // ロケットキャップの技: この転がりは落ちない
   let poisonMsg = '';
-  if (s.poison) {
-    s.hp = Math.max(0, s.hp - 6); s.poison--; tone(240, 0.2, 'triangle', 0.1, 160);
+  if (st.poison) {
+    tone(240, 0.2, 'triangle', 0.1, 160);
     hud(); stFire(turn, 'poison', '☠ どく -6', '#d6b3ff');
-    poisonMsg = s.poison ? `どくで6ダメージ（あと${s.poison}回）　` : 'どくで6ダメージ（どくが消えた）　';
+    poisonMsg = st.poison.left ? `どくで6ダメージ（あと${st.poison.left}回）　` : 'どくで6ダメージ（どくが消えた）　';
     say(poisonMsg);
-    if (s.hp <= 0) { hud(); const my = bid; return setTimeout(() => { if (my === bid) end(); }, 700); }
+    if (st.dead) { hud(); const my = bid; return setTimeout(() => { if (my === bid) end(); }, 700); }
   }
   state = 'aim'; hud(); renderSkills();
   banner(s.name + 'の番');
@@ -1193,17 +1403,17 @@ function menu() {
 const meText = () => {
   const m = net.me;
   if (!m) return 'つないでいます…';
-  return `${m.name}　レート ${m.rating}` + (m.rank ? `（${m.rank}位・${m.wins}勝${m.losses}敗）` : '（レート戦はまだ）');
+  return `${m.name}　レート ${m.rating}` + (m.rank ? `（${m.rank}位・${m.wins}勝${m.losses}敗${m.streak > 1 ? '・' + m.streak + '連勝中' : ''}）` : '（レート戦はまだ）');
 };
 function online() {
-  mode = 'online';
+  mode = 'online'; net.match = null;
   const el = sheet(`<h2>オンライン対戦</h2><p class="onme" id="onMe">${meText()}</p>
     <label class="nm">なまえ <input id="onName" maxlength="10" placeholder="ななしの鉛筆"></label>
     <div class="list"><button class="btn" id="onQ" disabled>だれかと対戦（レート戦）</button>
     <button class="btn sub" id="onR" disabled>あいことばで対戦（レートは動かない）</button>
     <button class="btn sub" id="onRank">ランキング</button>
     <button class="btn sub" id="back">もどる</button></div>
-    <p class="gnote">勝つとメダル +40・負けても +10。とちゅうでやめると負け。<br>大将はオンラインでは使えない</p>`);
+    <p class="gnote">勝つとメダル +40・負けても +10。とちゅうでやめると負け。通信が切れても30秒以内ならつなぎ直せる<br>相手が見つからないときは、レート1750までは練習相手（CPU）と対戦する。大将はオンラインでは使えない</p>`);
   const nm = el.querySelector('#onName'); nm.value = save.net.name || '';
   nm.onchange = () => { save.net.name = nm.value.trim().slice(0, 10); store(); netSend({ t: 'name', name: save.net.name }); };
   const ready = () => { el.querySelector('#onMe').textContent = meText(); el.querySelector('#onQ').disabled = false; el.querySelector('#onR').disabled = false; };
@@ -1217,15 +1427,21 @@ function online() {
   el.querySelector('#onRank').onclick = ranking;
   el.querySelector('#back').onclick = menu;
 }
+const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // 0/O・1/I/L を除く
 function onlineCode() {
-  const el = sheet(`<h2>あいことばで対戦</h2><p>同じ数字（4〜6けた）を2人で入れると対戦できる。レートは動かない</p>
-    <input id="code" class="codein" inputmode="numeric" maxlength="6" placeholder="1234">
-    <div class="list"><button class="btn" id="go">この数字で対戦</button><button class="btn sub" id="mk">数字をつくる</button><button class="btn sub" id="back">もどる</button></div><p class="gnote" id="cmsg"></p>`);
+  const el = sheet(`<h2>あいことばで対戦</h2><p>同じあいことば（英数字6文字）を2人で入れると対戦できる。レートは動かない</p>
+    <input id="code" class="codein" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="ABC234">
+    <div class="list"><button class="btn" id="go">このあいことばで対戦</button><button class="btn sub" id="mk">あいことばをつくる</button><button class="btn sub" id="back">もどる</button></div><p class="gnote" id="cmsg"></p>`);
   const inp = el.querySelector('#code');
-  el.querySelector('#mk').onclick = () => { inp.value = String(1000 + Math.floor(Math.random() * 9000)); };
+  inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+  el.querySelector('#mk').onclick = () => {
+    const r = crypto.getRandomValues(new Uint8Array(6));
+    inp.value = Array.from(r, (b) => CODE_ABC[b % CODE_ABC.length]).join('');
+    el.querySelector('#cmsg').textContent = 'このあいことばを相手に伝えて、同じものを入れてもらう';
+  };
   el.querySelector('#go').onclick = () => {
-    const v = inp.value.replace(/[^0-9]/g, '');
-    if (v.length < 4) { el.querySelector('#cmsg').textContent = '数字を4〜6けた入れてください'; return; }
+    const v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (v.length !== 6) { el.querySelector('#cmsg').textContent = 'あいことばは英数字6文字'; return; }
     net.seek = { t: 'room', code: v }; pick(0, []);
   };
   el.querySelector('#back').onclick = online;
@@ -1234,94 +1450,182 @@ function onlineCode() {
 function onlineSeek(p) {
   const pencil = D.PENCILS.some((x) => x.id === p.id) ? { id: p.id } : { id: p.id, name: p.name, color: p.color, cap: p.cap, faces: p.faces };
   const room = net.seek && net.seek.t === 'room';
-  const el = sheet(`<h2>${room ? 'あいことば ' + net.seek.code : '相手をさがしています'}</h2><p id="wmsg">${room ? '同じ数字を入れた相手を待っています…' : 'だれかが来るのを待っています…'}</p><div class="spin"></div>
+  const el = sheet(`<h2>${room ? 'あいことば ' + net.seek.code : '相手をさがしています'}</h2><p id="wmsg">${room ? '同じあいことばを入れた相手を待っています…' : 'だれかが来るのを待っています…'}</p><div class="spin"></div>
     <div class="list"><button class="btn sub" id="cancel">やめる</button></div>`);
   net.onMsg = (m) => {
+    if (m.t === 'waiting' && m.note) el.querySelector('#wmsg').textContent = m.note;
     if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
   };
   el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); online(); };
   netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencil }, room ? { code: net.seek.code } : {})));
 }
+// 練習相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
+function botAi(b) {
+  const k = Math.max(0, Math.min(1, (b.rating - 1200) / 600));
+  return { skill: 0.32 - 0.2 * k, greed: 0.25 + 0.3 * k, meddle: 0.3 + 0.4 * k, aimOk: P.aim(E.STAGE, 'ok'), aimBonus: P.aim(E.STAGE, 'bonus') };
+}
+function onlineSides(m) {
+  const a = E.mkSide(m.me.pencil, m.me.name, true), b = E.mkSide(m.opp.pencil, m.opp.name + (m.bot ? '（練習相手）' : ''), false, m.bot ? botAi(m.opp) : undefined);
+  if (!m.bot) b.remote = true;
+  return [a, b];
+}
+function onlineReset(m) {
+  net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed);
+  net.endMsg = null; net.paid = false; net.waitEquip = null; net.localEnd = false; net.again = false;
+  mode = 'online'; net.onMsg = null; desk = { zones: [], rulers: [] };
+  save.net.live = Date.now(); store();   // 開きなおしたときに続きを探す印
+}
 function onlineStart(m) {
-  net.match = m; net.q = []; net.rng = mulberry32(m.seed); net.lastOpp = performance.now();
-  net.endMsg = null; net.paid = false; net.claimed = false; net.waitEquip = null; net.localEnd = false;
-  mode = 'online'; net.onMsg = null;
+  onlineReset(m);
   tone(880, 0.12, 'triangle', 0.12, 1320); buzz(80);
   start([m.me.pencil, m.opp.pencil]);
-  banner(`${m.opp.name}（レート ${m.opp.rating}）と対戦！`);
+  banner(`${m.opp.name}${m.bot ? '（練習相手）' : ''}（レート ${m.opp.rating}）と対戦！`);
 }
-// 相手の操作を、こちらの進みに合わせて当てる（まだ早いものは待たせる）
+// 相手の手を、こちらの進みに合わせて当てる（まだ早いものは待たせる）
 function netPump() {
   while (net.q.length) {
     const d = net.q[0], remoteAim = state === 'aim' && turn === 1;
-    if (d.k === 'skill' && SK[d.s] && SK[d.s].when === 'pre') { if (!remoteAim) break; applySkill(1, d.s); }
-    else if (d.k === 'skill' && SK[d.s]) {
-      // 自分が転がしている最中の邪魔。止まったあとに着いたら当てずに返す
-      if (state === 'rolling' && turn === 0 && pen && pen.body && !pen.falling) { applySkill(1, d.s); gsend({ k: 'sync', b: snapBody(pen.body) }); }
-      else gsend({ k: 'refund', s: d.s });
-    } else if (d.k === 'refund' && SK[d.s]) { sides[0].chips = Math.min(MAX_CHIPS, sides[0].chips + SK[d.s].cost); hud(); renderSkills(); }
-    else if (d.k === 'launch') { if (!remoteAim) break; launch(d.w0, d.dk); }
-    else if (d.k === 'sync') {
-      if (state === 'rolling' && turn === 1 && pen && pen.body && !pen.falling) { Object.assign(pen.body, d.b, { crossed: d.b.crossed.slice() }); pen.waitLand = null; pen.th = pen.body.th; pen.y = pen.body.y; }
-    } else if (d.k === 'land') {
+    if (d.k === 'skill' && SK[d.s]) { if (!remoteAim) break; applySkill(1, d.s); }
+    else if (d.k === 'req' && SK[d.s]) {
+      // 自分が転がしている最中に、相手が割りこんだ。今の歩数で当てて、歩数を返す（止まったあとなら返す）
+      if (state === 'rolling' && turn === 0 && pen && pen.body && !pen.falling && E.canSkill(G, 1, d.s, true)) applySkill(1, d.s);
+      else netSend({ t: 'g', d: { k: 'late', s: d.s } });
+    } else if (d.k === 'int' && SK[d.s]) {
+      // 相手の画面が決めた歩数。手元で先に当てた分を、その歩数で当てなおす
+      if (state === 'rolling' && turn === 1 && pen && pen.launchP) { pen.ints.push({ s: d.s, at: d.at }); pen.req = null; reRoll(); }
+    } else if (d.k === 'late' && SK[d.s]) {
+      if (pen && pen.req === d.s) { const me = sides[0]; me.chips = Math.min(MAX_CHIPS, me.chips + SK[d.s].cost); me.usedInt = false; pen.req = null; if (state === 'rolling' && turn === 1) reRoll(); hud(); renderSkills(); say('割りこみが間に合わなかった（けずりカスはもどった）'); }
+    } else if (d.k === 'launch') { if (!remoteAim) break; launch(d.w0, d.dk); }
+    else if (d.k === 'land') {
       if (!(state === 'rolling' && turn === 1 && pen && pen.body)) break;
-      const b = pen.body; b.th = d.th; b.y = d.y; pen.th = d.th; pen.y = d.y; pen.waitLand = null;
-      if (d.kind === 'fall') { pen.falling = 0.0001; tone(520, 0.7, 'triangle', 0.15, 80); renderSkills(); }
-      else finish(d.kind);
+      if (pen.req) { const me = sides[0]; me.chips = Math.min(MAX_CHIPS, me.chips + SK[pen.req].cost); me.usedInt = false; pen.req = null; }
+      // 同じ計算で止まりかたを出す（転がりは端末によらず同じになる）
+      const L = pen.launchP, b0 = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th); b0.fence = L.fence;
+      const r = E.rollOut(b0, desk, pen.ints, intOn);
+      const kind = r.r === d.kind ? r.r : d.kind, th = r.r === d.kind ? r.th : d.th;
+      const b = pen.body; b.th = th; b.y = r.y; pen.th = th; pen.y = r.y; pen.waitLand = null;
+      if (kind === 'fall') { b.w = Math.abs(b.w) || 3; pen.falling = 0.0001; tone(520, 0.7, 'triangle', 0.15, 80); renderSkills(); }
+      else finish(kind);
     } else if (d.k === 'equip') { if (state !== 'choose' || !net.waitEquip) break; const f = net.waitEquip; net.waitEquip = null; f(d.id); }
     net.q.shift();
   }
-  // 相手が長く動かないときは、勝ちを求める（サーバーが確かめる）
-  const since = performance.now() - Math.max(net.lastOpp, net.turnAt || 0);
-  if (turn === 0 && state === 'aim' && !pen.drag && performance.now() - (net.turnAt || 0) > 40000) {
+  // 自分の番が長いと負けになる（60秒。サーバーが決める）
+  if (turn === 0 && state === 'aim' && pen && !pen.drag && performance.now() - (net.turnAt || 0) > 40000 && !net.bot) {
     const left = Math.max(0, Math.ceil((60000 - (performance.now() - net.turnAt)) / 1000));
     if (left !== net.warned) { net.warned = left; say(`はやく はじいて！ あと${left}秒で負けになる`); }
   }
-  if (!net.claimed && turn === 1 && (state === 'aim' || state === 'choose') && since > 62000) { net.claimed = true; netSend({ t: 'claim' }); say('相手が動かないので、勝ちにしてもらっています…'); }
 }
-const snapBody = (b) => ({ th: b.th, w: b.w, y: b.y, crossed: b.crossed.slice(), fence: !!b.fence, dampK: b.dampK });
-const onlineReason = (m) => ({ left: m.winner ? '相手が抜けた' : '', idle: m.winner ? '相手が動かなかった' : '時間切れ', resign: m.winner ? '相手がやめた' : 'とちゅうでやめた',
-  mismatch: '両方の結果が合わなかった', noreport: '相手の結果が届かなかった' })[m.reason] || '';
+// 相手の転がりを、はじめから今の歩数まで計算しなおす（割りこみの歩数が届いたとき）
+function reRoll() {
+  const L = pen.launchP, b = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th); b.fence = L.fence;
+  const ints = pen.ints.slice().sort((x, y) => x.at - y.at); pen.ints = ints;
+  let j = 0, res = null;
+  for (let t = 0; t < pen.ticks; t++) {
+    while (j < ints.length && ints[j].at <= t) { intOn(ints[j], b); j++; }
+    res = P.tick(b, desk); if (res) break;
+  }
+  pen.body = b; pen.intsJ = j; pen.th = b.th; pen.y = b.y;
+  pen.waitLand = res || null;
+}
+const onlineReason = (m) => ({ left: m.winner ? '相手が抜けた' : '通信が切れたまま戻れなかった', idle: m.winner ? '相手が時間切れ' : '時間切れ', resign: m.winner ? '相手がやめた' : 'とちゅうでやめた',
+  invalid: '記録が合わなかった' })[m.reason] || '';
 function onlineSheet(win) {
   const m = net.endMsg, mt = net.match || net.lastMatch || {};
   let rate = 'レートを計算中…';
-  if (m) rate = m.rated ? `レート ${m.rating}（${m.delta >= 0 ? '+' : ''}${m.delta}）${m.rank ? '・' + m.rank + '位' : ''}` : (mt.rated ? `${onlineReason(m)}ので、レートは動かない` : 'あいことば対戦なので、レートは動かない');
-  const why = m && m.reason !== 'done' && m.reason !== 'mismatch' && m.reason !== 'noreport' ? `<p>${onlineReason(m)}</p>` : '';
-  const el = sheet(`<h1>${win ? 'かち！' : 'まけ…'}</h1><p>${mt.opp ? 'vs ' + mt.opp.name : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet">🪙 メダル +${win ? 40 : 10}（いま ${save.medals}）</p>
+  if (m) rate = m.rated ? `レート ${m.rating}（${m.delta >= 0 ? '+' : ''}${m.delta}）${m.bonus ? '・連勝 +' + m.bonus : ''}${m.rank ? '・' + m.rank + '位' : ''}`
+    : (mt.rated ? `${onlineReason(m) || 'この対戦は数えない'}ので、レートは動かない` : mt.bot ? 'レート1750からは練習相手でレートは動かない' : 'あいことば対戦なので、レートは動かない');
+  const why = m && m.reason && m.reason !== 'done' ? `<p>${onlineReason(m)}</p>` : '';
+  const title = win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…';
+  const el = sheet(`<h1>${title}</h1><p>${mt.opp ? 'vs ' + mt.opp.name + (mt.bot ? '（練習相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet">🪙 メダル +${win ? 40 : 10}（いま ${save.medals}）</p>
     <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="rk">ランキング</button><button class="btn sub" id="back">メニュー</button></div>`);
   el.querySelector('#again').onclick = online;
   el.querySelector('#rk').onclick = ranking;
   el.querySelector('#back').onclick = menu;
 }
-function payOnline(win) { if (net.paid) return; net.paid = true; save.medals += win ? 40 : 10; store(); }
-// こちらの画面で決着した
+function payOnline(win) { save.net.live = 0; if (net.paid) { store(); return; } net.paid = true; save.medals += win ? 40 : 10; store(); }
+// こちらの画面で決着した（勝敗とレートはサーバーが同じ計算で決めて知らせてくる）
 function onlineLocalEnd() {
   if (net.localEnd) return;
+  if (net.endMsg) { const m = net.endMsg; net.lastMatch = net.match; net.match = null; net.q = []; net.endMsg = m; }
   net.localEnd = true; state = 'end'; hud(); $('quit').classList.add('hidden');
-  const win = sides[0].hp > 0 && sides[1].hp <= 0;
-  netSend({ t: 'result', win });
-  net.lastMatch = net.match; net.localWin = win;
+  const win = sides[0].hp > 0 && sides[1].hp <= 0 ? true : sides[0].hp <= 0 && sides[1].hp > 0 ? false : null;
+  net.lastMatch = net.match || net.lastMatch; net.localWin = win;
   payOnline(win);
-  popup(win ? 'かち！' : 'まけ…', win ? '#ffe066' : '#ccc');
+  popup(win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…', win ? '#ffe066' : '#ccc');
   if (win) fanfare(); else tone(300, 0.5, 'triangle', 0.12, 120);
   const my = bid;
   setTimeout(() => { if (my === bid && mode === 'online') onlineSheet(win); }, 1300);
 }
-// サーバーが決着を知らせてきた（レートの結果・相手が抜けた・やめた）
+// サーバーが決着を知らせてきた（レートの結果・相手が抜けた・やめた・時間切れ）
 function onlineEnd(m) {
   net.endMsg = m; net.lastMatch = net.match || net.lastMatch; net.match = null; net.q = [];
   if (net.localEnd) { if ($('sheet').querySelector('#rk')) onlineSheet(net.localWin); return; }
   net.localEnd = true; bid++; state = 'end'; hud(); $('quit').classList.add('hidden');
-  const win = !!m.winner;
+  const win = m.winner;
+  net.localWin = win;
   payOnline(win);
-  popup(win ? 'かち！' : 'まけ…', win ? '#ffe066' : '#ccc');
+  popup(win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…', win ? '#ffe066' : '#ccc');
   if (win) fanfare(); else tone(300, 0.5, 'triangle', 0.12, 120);
   setTimeout(() => { if (mode === 'online' && state === 'end') onlineSheet(win); }, 900);
 }
-function onlineLost() {
-  net.lastMatch = net.match; net.match = null; bid++; state = 'end'; $('quit').classList.add('hidden');
-  const el = sheet(`<h2>つながりが切れた</h2><p>対戦はとちゅうで終わった（負けになる）</p><div class="list"><button class="btn" id="back">オンライン対戦へ</button></div>`);
-  el.querySelector('#back').onclick = online;
+// 通信が切れた: 30秒のあいだ、つなぎ直す
+function onlineDropped() {
+  if (net.retrying) return;
+  net.retrying = true; net.retryAt = performance.now();
+  say('通信が切れた… つなぎ直しています'); banner('つなぎ直しています');
+  const tryOnce = () => {
+    if (!net.match || state === 'end' || mode !== 'online') { net.retrying = false; return; }
+    if (performance.now() - net.retryAt > 32000) {
+      net.retrying = false; net.lastMatch = net.match; net.match = null; bid++; state = 'end'; $('quit').classList.add('hidden');
+      save.net.live = 0; store();
+      const el = sheet(`<h2>つながりが切れた</h2><p>30秒のあいだに戻れなかったので、対戦は負けになった</p><div class="list"><button class="btn" id="back">オンライン対戦へ</button></div>`);
+      el.querySelector('#back').onclick = online;
+      return;
+    }
+    netConnect(() => { net.retrying = false; });
+    setTimeout(() => { if (net.retrying) tryOnce(); }, 2500);
+  };
+  tryOnce();
+}
+// つなぎ直した（または開きなおした）: 手の記録から、今の対戦を組み立てなおす
+function onlineResume(m) {
+  net.retrying = false;
+  onlineReset(m);
+  const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat);
+  for (const e of m.log) E.apply(M, e.seat, e.d);
+  const mine = M.sides[seat], his = M.sides[1 - seat], fresh = onlineSides(m);
+  for (const k of ['name', 'human', 'ai', 'remote']) { mine[k] = fresh[0][k]; his[k] = fresh[1][k]; }
+  audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
+  sides = [mine, his]; turn = M.turn === seat ? 0 : 1; net.rng = M.rnd; G.th = M.th;
+  resetPencil(sides[turn].pencil);
+  hud(); renderSkills(); banner('つなぎ直した');
+  net.turnAt = performance.now();
+  if (M.phase === 'rolling') {
+    // 転がっている途中だった: 同じ計算で最後まで進める
+    const L = M.launch;
+    pen.launchP = { w0: L.w0, dk: L.dk, th: L.th, fence: L.fence, weak: L.weak };
+    pen.ints = M.ints.slice(); state = 'rolling';
+    const b0 = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th); b0.fence = L.fence;
+    const r = E.rollOut(b0, desk, pen.ints, intOn);
+    pen.body = b0; pen.th = b0.th; pen.y = b0.y; pen.ticks = r.ticks; pen.intsJ = pen.ints.length;
+    if (turn === 0) { canon({ k: 'land', kind: r.r, th: r.th }); setTimeout(() => finish(r.r), 300); }
+    else pen.waitLand = r.r;
+  } else if (M.phase === 'choose') {
+    state = 'choose';
+    const my = bid, next = () => { if (my !== bid) return; if (sides.some((s) => s.hp <= 0)) return end(); if (!M.again) turn = 1 - turn; beginTurn(); };
+    if (turn === 0) chooseEquip(0, (id) => { canon({ k: 'equip', id }); state = 'result'; activate(0, id); hud(); setTimeout(next, 1500); });
+    else net.waitEquip = (id) => { if (my !== bid) return; state = 'result'; activate(1, id); hud(); setTimeout(next, 1500); };
+  } else {
+    state = 'aim';
+    say(turn === 0 ? 'えんぴつを上にはじく' : `${sides[1].name}がねらっている…`);
+    if (!sides[turn].human && !sides[turn].remote) beginTurnCpu();
+  }
+}
+function beginTurnCpu() {
+  const s = sides[turn], greedy = Math.random() < s.ai.greed, base = greedy ? s.ai.aimBonus : s.ai.aimOk, myi = turn, my = bid;
+  setTimeout(() => { if (state === 'aim' && turn === myi) cpuPre(myi, greedy); }, 500);
+  const g = (Math.random() + Math.random() + Math.random() - 1.5) * 2;
+  setTimeout(() => { if (my === bid && state === 'aim' && sides[turn] === s) launch(base * (1 + g * s.ai.skill)); }, 1100);
 }
 async function ranking() {
   const el = sheet(`<h2>ランキング</h2><p class="onme" id="rkMe">読みこみ中…</p><div class="rk" id="rk"></div><button class="btn sub" id="back">もどる</button>`);
@@ -1341,7 +1645,6 @@ async function ranking() {
     }
   } catch (e) { el.querySelector('#rkMe').textContent = 'サーバーにつながりません'; }
 }
-
 // ---------- キャップガチャ ----------
 function rollCap() {
   const pool = RULES.CAPS.filter((c) => c.id !== 'none' && c.rarity);
@@ -1473,8 +1776,7 @@ function start(chosen) {
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
   if (mode === 'online') {
     desk = { zones: [], rulers: [] };
-    sides = [mkSide(chosen[0], net.match.me.name, true), mkSide(chosen[1], net.match.opp.name, false)];
-    sides[1].remote = true;
+    sides = onlineSides(net.match);
   } else if (mode === 'two') {
     desk = { zones: [], rulers: [] };
     sides = [mkSide(chosen[0], 'プレイヤー1', true), mkSide(chosen[1], 'プレイヤー2', true)];
@@ -1561,36 +1863,43 @@ function end() {
 function fanfare() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'square', 0.1, 0, i * 0.12)); }
 
 // ---------- スキル（けずりカスを使う） ----------
-const SK = {
-  rotate: { name: 'まわす', cost: 1, desc: '面をずらす', when: 'pre' },
-  sharpen: { name: 'とがらす', cost: 2, desc: '攻撃+15', when: 'pre' },
-  fence: { name: 'さく', cost: 3, desc: '落ちない', when: 'pre' },
-  blow: { name: 'ふーっ', cost: 2, desc: '押して落とす', when: 'int' },
-  bang: { name: 'ドン', cost: 2, desc: 'たたいて止める', when: 'int' },
-};
-const MAX_CHIPS = 6;
+const SK = E.SK, MAX_CHIPS = E.MAX_CHIPS;
 function canUse(i, k) {
   const s = sides[i], d = SK[k];
   if (!s || !s.human || paused || s.chips < d.cost) return false;
   if (d.when === 'pre') return state === 'aim' && turn === i && !(pen && pen.drag) && (k === 'rotate' || !s[k]);
-  return state === 'rolling' && turn !== i && !s.usedInt && pen && pen.body && !pen.falling;
+  return state === 'rolling' && turn !== i && !s.usedInt && pen && pen.body && !pen.falling && !pen.waitLand;
 }
+// 割りこみ（ふーっ/ドン）。転がす側の画面が「何歩目で当てたか」を決めて記録する
 function applySkill(i, k) {
   const s = sides[i], d = SK[k];
-  if (i === 0) gsend({ k: 'skill', s: k });
-  s.chips -= d.cost;
-  if (k === 'rotate') { pen.th += S; knock(0.5); }
-  else if (k === 'sharpen') { s.sharpen = true; tone(1200, 0.15, 'triangle', 0.1, 1800); banner(`${s.name}：とがらす（攻撃+15）`); }
-  else if (k === 'fence') { s.fence = true; knock(0.6); knock(0.6); banner(`${s.name}：さく（この1回は落ちない）`); }
+  if (d.when === 'pre') { canon({ k: 'skill', s: k }); G.th = pen.th; E.skill(G, i, k, null); pen.th = G.th; }
+  else if (mode === 'online' && !net.bot && i === 0) {
+    // オンラインで相手が転がしている: 手元で先に当てて見せ、相手の画面に当ててもらう（歩数は相手が決める）
+    E.skill(G, i, k, pen.body); pen.req = k; netSend({ t: 'g', d: { k: 'req', s: k } });
+  } else {
+    // 自分が転がす側（またはひとり用・Bot 戦）: 今の歩数で当てる
+    E.skill(G, i, k, null);
+    const it = { s: k, at: pen.ticks }; pen.ints.splice(pen.intsJ, 0, it);
+    canon({ k: 'int', s: k, at: pen.ticks });
+  }
+  intFx(i, k);
+  hud(); renderSkills();
+}
+function intOn(it, b) { if (it.s === 'blow') P.blow(b); else P.bang(b); }
+function intFx(i, k) {
+  const s = sides[i];
+  if (k === 'rotate') knock(0.5);
+  else if (k === 'sharpen') { tone(1200, 0.15, 'triangle', 0.1, 1800); banner(`${s.name}：とがらす（攻撃+15）`); }
+  else if (k === 'fence') { knock(0.6); knock(0.6); banner(`${s.name}：さく（この1回は落ちない）`); }
   else if (k === 'blow') {
-    s.usedInt = true; P.blow(pen.body); whoosh();
+    whoosh();
     for (let n = 0; n < 14; n++) dust.push({ x: W / 2 + (Math.random() - 0.5) * LEN, y: pen.y + 30 + Math.random() * 20, vx: (Math.random() - 0.5) * 20, vy: -120 - Math.random() * 80, life: 0.6 });
     banner(`${s.name}：ふーっ！`);
   } else if (k === 'bang') {
-    s.usedInt = true; P.bang(pen.body); pen.hop = 1; shakeIt(); buzz(60);
+    pen.hop = 1; shakeIt(); buzz(60);
     tone(70, 0.25, 'sine', 0.35, 40); knock(0.8); banner(`${s.name}：ドン！`);
   }
-  hud(); renderSkills();
 }
 function useSkill(i, k) { if (canUse(i, k)) { audio(); applySkill(i, k); } }
 function whoosh() {
@@ -1872,6 +2181,10 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 fit(); menu(); requestAnimationFrame(frame);
+// オンライン対戦の途中で閉じた・開きなおした → つないで続きをもらう（サーバーに対戦が残っていれば resume が届く）
+if (save.net.live && Date.now() - save.net.live < 15 * 60 * 1000) {
+  netConnect(() => setTimeout(() => { if (!net.match) { save.net.live = 0; store(); } }, 3000));
+}
 }
 </script>
 </body>
