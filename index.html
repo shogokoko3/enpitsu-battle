@@ -515,6 +515,14 @@ body.two .hud:not(.turn){opacity:.8}
 .rescard{background:#fff7e6!important;color:#3a2a1a!important}
 .rescard p{color:#3a2a1a!important}.rescard .mgain{color:#c2410c!important}.rescard .mgain small{color:#7a6450!important}
 /* r9 */
+input::placeholder{color:#b3a596!important;font-weight:600!important}
+.btn:disabled{opacity:.6!important;filter:none!important;background:#4a3a2c!important;color:#cbbba8!important;border:2px dashed rgba(255,233,176,.35)!important}
+.mkbar{box-shadow:0 10px 12px -4px rgba(20,12,5,.85)}
+.cone p{word-break:keep-all;overflow-wrap:anywhere}
+.pname input{border-style:solid!important}
+body.two .hud.pl0{box-shadow:inset 0 0 0 3px #2f6fd0!important;border-radius:12px}
+body.two .hud.pl1{box-shadow:inset 0 0 0 3px #d9412f!important;border-radius:12px}
+body.two .hud.turn.pl0,body.two .hud.turn.pl1{outline:3px solid rgba(255,224,102,.8);outline-offset:1px}
 .banner{background:rgba(28,16,6,.94)!important;font-size:24px!important;padding:10px 0!important;box-shadow:0 2px 0 #ffe066,0 -2px 0 #ffe066}
 .legend>div span{white-space:normal!important;min-width:0}
 .legend>div span:last-child{grid-column:1/-1}
@@ -744,19 +752,19 @@ body.busy .skills .sk small{color:#bfb0a0!important}
     { id: 'evolve', name: 'しんかキャップ', kind: '進化', rarity: 1, cost: 1, icon: '🔥', color: '#e0503c', trigger: 'evo', tech: ['evot', 40],
       techNote: 'しんか40：こうげき40', small: 'ミスの面が こうげき20 に' },
     { id: 'grow', name: 'せいちょうキャップ', kind: '成長', rarity: 1, cost: 0, icon: '🌱', color: '#3aa35c', trigger: 'growf', tech: ['growt', 5],
-      techNote: 'せいちょう：出るたび こうげき・かいしん +5（重なる）', small: 'こうげき・かいしんの面が せいちょう1回ごとに +5' },
+      techNote: 'せいちょう：出るたび こうげき・かいしん +5（重なる）', small: 'こうげき・かいしんが どんどん +5' },
     { id: 'shave', name: 'えんぴつけずりキャップ', kind: 'スキル', rarity: 2, cost: 0, icon: '✏️', color: '#c98a2e', trigger: 'shave', tech: ['shavet', 3],
-      techNote: 'けずりカス +3', small: '面が出るたび けずりカス +1' },
-    { id: 'twin', name: 'ふたごキャップ', kind: 'スキル', rarity: 2, cost: 0, icon: '👯', color: '#d0559a', trigger: 'twin', tech: ['twint', 0],
-      techNote: 'もういっかい＋ためる（次の面が2倍）', small: 'ためる・もういっかいの面で かいふく8' },
+      techNote: 'けずりカス +3', small: 'けずりカス +1' },
+    { id: 'twin', name: 'ふたごキャップ', kind: 'スキル', rarity: 2, cost: 0, icon: '♊', color: '#d0559a', trigger: 'twin', tech: ['twint', 0],
+      techNote: 'もういっかい＋ためる（次の面が2倍）', small: 'ためる・もういっかいが出たら かいふく8' },
     { id: 'lot', name: 'くじキャップ', kind: '運', rarity: 2, cost: 0, icon: '🎲', color: '#e3a000', trigger: 'lot', tech: ['lott', 0],
-      techNote: 'くじ：出るたび こうげき60／かいふく30／ミス のどれか', small: 'ミスの面が 半分の確率で こうげき20' },
+      techNote: 'くじ：出るたび こうげき60／かいふく30／ミス のどれか', small: 'ミスが 半分の確率で こうげき20' },
     { id: 'jet', name: 'ロケットキャップ', kind: '転がり', rarity: 2, cost: 0, icon: '🚀', color: '#e8762b', trigger: 'jet', tech: ['jett', 0],
-      techNote: '次の自分の転がりは 落ちない（さく）＋けずりカス +1', small: '白い線にとどかなくても こうげき10' },
+      techNote: '次の自分の転がりは 落ちない（さく）＋けずりカス +1', small: '線にとどかなくても こうげき10' },
     { id: 'mag', name: 'じしゃくキャップ', kind: '転がり', rarity: 3, cost: 0, icon: '🧲', color: '#c8323a', trigger: 'mag', tech: ['magt', 0],
-      techNote: '相手の次の転がりを 弱くする', small: '金色の線の少し手前でも 2倍になる' },
+      techNote: '相手の次の転がりを 弱くする', small: 'ギリギリが 少し広くなる' },
     { id: 'curse', name: 'のろいキャップ', kind: '相手', rarity: 3, cost: 0, icon: '💀', color: '#5b3a8a', trigger: 'curse', tech: ['curset', 0],
-      techNote: '相手の一番強い面に のろい（次にその面が出たら ミス）', small: 'こうげきが当たると 相手の「ためる（次の面が2倍）」を消す' },
+      techNote: '相手の一番強い面に のろい（次にその面が出たら ミス）', small: 'こうげきが当たると 相手の「ためる」を消す' },
     { id: 'erase', name: 'けしゴムキャップ', kind: '相手', rarity: 3, cost: 0, icon: '🧽', color: '#5a9ec9', trigger: 'erase', tech: ['eraset', 0],
       techNote: '相手のまもり・ためる・キャップのパワーアップと、自分のどくを消す', small: '自分は どくを受けない' },
     { id: 'mirror', name: 'かがみキャップ', kind: '相手', rarity: 3, cost: 0, icon: '🪞', color: '#7a8aa0', trigger: 'mirror', tech: ['mirrort', 0],
@@ -1683,6 +1691,7 @@ function hud() {
     const el = $('hud' + i);
     const pct = Math.max(0, s.hp / s.max * 100);
     el.classList.toggle('turn', i === turn && state !== 'end');
+    el.classList.toggle('pl0', mode === 'two' && i === 0); el.classList.toggle('pl1', mode === 'two' && i === 1);
     const keep = [...el.querySelectorAll('.dmg')]; // 飛んでいる数字は消さない
     el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${mode === 'two' ? (i === 0 ? '1P' : '2P') : faceOf(s.name)}</span><span class="nm"></span><span class="st"></span>` +
       `<span class="bar"><span class="fill" style="width:${pct}%;background:${pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)'}"></span></span><span class="hp">${s.hp}</span>`;
@@ -2198,7 +2207,7 @@ function capLine(c, big) {
   d.innerHTML = '<p class="c1"><span class="tg"></span><span class="ar">→</span><span class="ef"></span></p><p class="c2"></p>';
   d.querySelector('.tg').textContent = `「${t}」が出たら`;
   d.querySelector('.ef').textContent = CAP_SHORT[c.id] || c.techNote;
-  d.querySelector('.c2').innerHTML = '<span class="om">ふだんも</span>'; d.querySelector('.c2').append(c.small);
+  d.querySelector('.c2').innerHTML = '<span class="om">いつも</span>'; d.querySelector('.c2').append(c.small);
   return d;
 }
 function confetti(el) {
@@ -2595,7 +2604,7 @@ function makerList() {
   const list = save.custom || [];
   const el = sheet(`<h2>鉛筆をつくる</h2><p class="lead">6つの面を選んで、じぶんだけの鉛筆を作ろう！</p>
     <button class="btn" id="mkNew">＋ あたらしく作る</button><div class="list" id="lst"></div>
-    <p class="ruleex">💡 れい：<span class="rf crit">かいしん45</span> を入れたい → <span class="rf miss">ミス</span> を1つ入れてね</p>
+    <p class="ruleex">💡 強い面（<span class="rf crit">かいしん45</span> など）を入れたいときは、<span class="rf miss">ミス</span> の面を入れて ポイントをかせごう</p>
     <details class="rules"><summary>くわしい決まり</summary><p>${RULE_TEXT}</p></details>
     <button class="btn sub" id="back">もどる</button>`);
   for (const p of list) {
