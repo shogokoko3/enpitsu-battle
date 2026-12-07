@@ -608,6 +608,21 @@ body.two .hud.turn.pl0,body.two .hud.turn.pl1{outline:3px solid rgba(255,224,102
 body.busy .skills .sk{background:#4a3a2c!important;color:#a8998a!important;box-shadow:none!important;pointer-events:none}
 body.busy .skills .sk small{color:#bfb0a0!important}
 .cone .c2 .om{display:inline-block;background:#e8dccb;color:#5a4636;border-radius:6px;padding:0 6px;margin-right:4px;font-weight:900}
+
+/* r14 */
+.capb .cost .capoff{background:#ffd23f!important;color:#3a2716!important;border:0!important;border-radius:999px!important;padding:7px 14px!important;font-size:14px!important;box-shadow:0 3px 0 #b8860b}
+.capb .cost small{font-size:12px!important}
+.fc{display:flex;align-items:center;justify-content:center;gap:2px}
+.fc .ai{width:13px;height:13px;flex:none;margin:0}
+.fc .ai svg{width:13px;height:13px}
+.fc span{overflow:hidden;text-overflow:ellipsis}
+.morep{margin-top:4px}
+#mkNew small.nleft{display:block;font-size:12px;font-weight:800;opacity:.8;margin-top:2px}
+.mksave{background:#2a190b!important;box-shadow:0 -6px 12px rgba(0,0,0,.35);border-top:2px solid rgba(255,224,102,.25);bottom:calc(-1 * (var(--sb) + 20px))!important}
+.mknext{display:block!important;width:100%!important;text-decoration:none!important;background:#6b4a2b!important;border:2px solid rgba(255,224,102,.5)!important;border-radius:16px!important;min-height:52px!important;font-size:16px!important;color:#ffe066!important;padding:10px!important;margin-top:16px}
+.mkstep .rule{font-size:15px!important;color:#fff3d6!important;background:rgba(0,0,0,.3);border-radius:12px;padding:8px 10px;line-height:1.5}
+.pop{background:#2a1708!important;border:3px solid #ffe066;box-shadow:0 6px 18px rgba(0,0,0,.5);max-width:420px;margin:0 auto}
+.sheet.ov{background:rgba(20,12,5,.84)!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -808,7 +823,7 @@ body.busy .skills .sk small{color:#bfb0a0!important}
     { id: 'shave', name: 'えんぴつけずりキャップ', kind: 'スキル', rarity: 2, cost: 0, icon: '', color: '#c98a2e', trigger: 'shave', tech: ['shavet', 3],
       techNote: 'けずりカス +3', small: 'けずりカス +1' },
     { id: 'twin', name: 'ふたごキャップ', kind: 'スキル', rarity: 2, cost: 0, icon: '', color: '#d0559a', trigger: 'twin', tech: ['twint', 0],
-      techNote: 'もういっかい＋ためる（次の面が2倍）', small: 'ためる・もういっかいが出たら かいふく8' },
+      techNote: 'もういっかい＋ためる（次の面が2倍）', small: 'もういっかい・ためる（次が2倍）が出たら かいふく8' },
     { id: 'lot', name: 'くじキャップ', kind: '運', rarity: 2, cost: 0, icon: '', color: '#e3a000', trigger: 'lot', tech: ['lott', 0],
       techNote: 'くじ：出るたび こうげき60／かいふく30／ミス のどれか', small: 'ミスが 半分の確率で こうげき20' },
     { id: 'jet', name: 'ロケットキャップ', kind: '転がり', rarity: 2, cost: 0, icon: '', color: '#e8762b', trigger: 'jet', tech: ['jett', 0],
@@ -816,7 +831,7 @@ body.busy .skills .sk small{color:#bfb0a0!important}
     { id: 'mag', name: 'じしゃくキャップ', kind: '転がり', rarity: 3, cost: 0, icon: '', color: '#c8323a', trigger: 'mag', tech: ['magt', 0],
       techNote: '相手の次の転がりを 弱くする', small: 'ギリギリが 少し広くなる' },
     { id: 'curse', name: 'のろいキャップ', kind: '相手', rarity: 3, cost: 0, icon: '', color: '#5b3a8a', trigger: 'curse', tech: ['curset', 0],
-      techNote: '相手の一番強い面に のろい（次にその面が出たら ミス）', small: 'こうげきが当たると 相手の「ためる」を消す' },
+      techNote: '相手の一番強い面に のろい（次にその面が出たら ミス）', small: 'こうげきが当たると 相手の「次は2倍」を消す' },
     { id: 'erase', name: 'けしゴムキャップ', kind: '相手', rarity: 3, cost: 0, icon: '', color: '#5a9ec9', trigger: 'erase', tech: ['eraset', 0],
       techNote: '相手のまもり・ためる・キャップのパワーアップと、自分のどくを消す', small: '自分は どくを受けない' },
     { id: 'mirror', name: 'かがみキャップ', kind: '相手', rarity: 3, cost: 0, icon: '', color: '#7a8aa0', trigger: 'mirror', tech: ['mirrort', 0],
@@ -1071,7 +1086,7 @@ body.busy .skills .sk small{color:#bfb0a0!important}
     if (capOn(x, 'erase')) { fx.capFire(idx, 'どく無効'); return false; }
     x.poison = 3; return true;
   };
-  if (kind === 'fall') { fx.popup('落ちた！', '#ff5a4a'); say('けずりカスが3こ たまったら「さく」で 落ちない'); fx.buzz(40); }
+  if (kind === 'fall') { fx.popup('落ちた！<small>ミス・ダメージなし</small>', '#ff5a4a'); say('けずりカスが3こ たまったら「さく」で 落ちない'); fx.buzz(40); }
   else if (kind === 'short') {
     fx.popup('とどかず', '#ddd'); fx.tone(160, 0.25, 'sawtooth', 0.08, 110); say('白い線を越えなかった');
     if (capOn(me, 'jet')) { const d = hurt(foe, 1 - turn, 10); fx.capFire(turn, '噴 10'); say(`とどかなかったけど、ロケットキャップで ${d}ダメージ` + shieldNote); }
@@ -1321,6 +1336,8 @@ body.busy .skills .sk small{color:#bfb0a0!important}
     party: '<path d="M8 58l12-36 22 22z"/><path d="M28 18c4-8 2-12 2-12M40 26c8-4 14 0 14 0M36 12l4-6M50 16l6-2M46 34l8 2" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>',
     tap: '<path d="M26 30V10a5 5 0 0 1 10 0v16l12 3c4 1 6 4 5 8l-3 15c-1 4-4 6-8 6H30c-3 0-5-1-7-4l-9-12c-2-3-1-6 2-7 2-1 5 0 7 2l3 3z"/>',
     star: '<path d="M32 4l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 24l20-2z"/>',
+    heart: '<path d="M32 56C14 42 6 32 6 21a13 13 0 0 1 26-5 13 13 0 0 1 26 5c0 11-8 21-26 35z"/>',
+    loop: '<path d="M32 10a22 22 0 1 0 21 28h-9a14 14 0 1 1-3-17l-7 7h20V8l-6 6a22 22 0 0 0-16-4z"/>',
     poison: '<path d="M32 6C24 20 14 28 14 40a18 18 0 0 0 36 0C50 28 40 20 32 6z"/><circle cx="26" cy="40" r="4" fill="#fff"/><circle cx="36" cy="46" r="3" fill="#fff"/>',
     note: '<rect x="12" y="6" width="40" height="52" rx="5"/><path d="M20 20h24M20 30h24M20 40h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
     bird: '<path d="M4 26c10-2 18 2 24 8 4-10 12-16 24-18-4 4-6 8-6 12 6 0 10 2 14 6-6 0-10 2-14 6-4 8-14 14-26 12 4-2 6-6 6-10-8 0-14-4-22-16z"/><circle cx="46" cy="28" r="2.4" fill="#fff"/>',
@@ -1600,9 +1617,10 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
     if (h > 0.3) {
       // となりの面も読めるように、つぶれすぎない・濃い縁どり
       g.save(); g.translate((x0 + x1) / 2, (s.yA + s.yB) / 2); if (h < 0.8) g.scale(1, Math.max(0.8, Math.min(1, h * 1.4)));
-      g.fillStyle = `rgba(255,255,255,${0.75 + 0.25 * s.c})`;
-      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.lineJoin = 'round';
-      g.font = '800 16px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const mid = s.c > 0.9;
+      g.fillStyle = mid ? '#fff' : 'rgba(255,255,255,.6)';
+      g.strokeStyle = mid ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.25)'; g.lineWidth = mid ? 4 : 2.5; g.lineJoin = 'round';
+      g.font = mid ? '900 19px "M PLUS Rounded 1c", sans-serif' : '800 13px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       const ff = p.faces[s.j];
       const cs = typeof sides !== 'undefined' && sides && sides.find((x) => x && x.pencil === p && x.cursed === s.j);
       if (cs) { g.fillStyle = 'rgba(120,60,200,.55)'; g.fillRect(-(x1 - x0) / 2, -R / 2, x1 - x0, R); g.fillStyle = '#f0e0ff'; }
@@ -2035,7 +2053,10 @@ function faceChips(faces) {
   for (const f of faces) {
     const c = document.createElement('span'); c.className = 'fc';
     const trig = RULES.isTrigger(f[0]);
-    c.textContent = (trig ? '★' : '') + label(f); c.style.background = trig ? '#5a4636' : (FACE_COL[f[0]] || '#6b5a48');
+    const FI = { atk: 'sword', crit: 'star', heal: 'heart', guard: 'shield', drain: 'vamp', poison: 'poison', charge: 'bolt', again: 'loop', miss: 'none' };
+    const ic = trig ? f[0] : FI[f[0]];
+    c.innerHTML = (ic && ic !== 'none' ? AI(ic, '#fff') : '') + '<span></span>'; c.lastChild.textContent = label(f);
+    c.style.background = trig ? '#5a4636' : (FACE_COL[f[0]] || '#6b5a48');
     const mean = trig ? 'キャップの面：出るとキャップがパワーアップ' : FACE_MEAN[f[0]];
     if (mean) c.onclick = (e) => { e.stopPropagation(); toast(`${label(f)}：${mean}`); };
     d.appendChild(c);
@@ -2552,6 +2573,14 @@ function pick(who, chosen) {
     };
     el.querySelector('#lst').appendChild(r);
   }
+  const rows = [...el.querySelectorAll('#lst .row')], SHOW = 3;
+  if (rows.length > SHOW + 1) {
+    rows.slice(SHOW).forEach((r) => r.classList.add('hidden'));
+    const mb = document.createElement('button'); mb.className = 'btn sub morep';
+    mb.textContent = `ほかの鉛筆も見る（あと${rows.length - SHOW}本）▼`;
+    mb.onclick = () => { rows.forEach((r) => r.classList.remove('hidden')); mb.remove(); };
+    el.querySelector('#lst').appendChild(mb);
+  }
   el.querySelector('#back').onclick = mode === 'online' ? online : mode === 'two' ? menu : rivals;
 }
 
@@ -2623,7 +2652,7 @@ function end() {
   setTimeout(() => {
     if (my !== bid) return;
     const fu = faceURL(rival.name, win ? 'sad' : 'happy');
-    const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${win ? 'かち！' : 'まけ…'}</h1>${fu ? `<div class="resface ${win ? 'win' : 'lose'}"><img src="${fu}" alt=""><span class="bub"><small>${esc(rival.name)}</small>${win ? 'くやしい〜！ つぎは負けないぞ' : 'やったー！ もう1回やる？'}</span></div>` : ''}<div class="rescard"><p>vs ${lap === 2 ? '2周目 ' : ''}${rival.name}（${byId(rival.pencil).name}${lap === 2 ? '＋' + RULES.capOf(rival.cap2).name : ''}）</p><p class="mgain"><i class="coin"></i> +<span class="cnt" data-n="${gain}">${gain}</span><small>いま ${save.medals}</small></p></div>${win ? '' : `<p class="tip">${AI('bulb', '#ffe066')}${TIPS[(Math.random() * TIPS.length) | 0]}</p>`}<div id="gotBox"></div>
+    const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${win ? 'かち！' : 'まけ…'}</h1>${fu ? `<div class="resface ${win ? 'win' : 'lose'}"><img src="${fu}" alt=""><span class="bub"><small>${esc(rival.name)}</small>${win ? 'くやしい〜！ つぎは負けないぞ' : 'いい勝負だった！ またやろうね'}</span></div>` : ''}<div class="rescard"><p>vs ${lap === 2 ? '2周目 ' : ''}${rival.name}（${byId(rival.pencil).name}${lap === 2 ? '＋' + RULES.capOf(rival.cap2).name : ''}）</p><p class="mgain"><i class="coin"></i> +<span class="cnt" data-n="${gain}">${gain}</span><small>いま ${save.medals}</small></p></div>${win ? '' : `<p class="tip">${AI('bulb', '#ffe066')}${TIPS[(Math.random() * TIPS.length) | 0]}</p>`}<div id="gotBox"></div>
       <div class="list"><button class="btn" id="again">${win ? '次の相手へ' : 'もういちど'}</button><button class="btn sub" id="back">メニュー</button></div>`);
     if (got) {
       const g = document.createElement('div'); g.className = 'get';
@@ -2782,11 +2811,8 @@ function makerList() {
     if (!ok) r.querySelector('.pn').textContent = '決まりに合わないので、直すまで使えません';
     el.querySelector('#lst').appendChild(r);
   }
-  for (let k = list.length; k < Math.min(MAX_CUSTOM, list.length + 1); k++) {
-    const e = document.createElement('button'); e.className = 'mkempty'; e.innerHTML = `<b>＋</b>あと ${MAX_CUSTOM - list.length}本 つくれる`;
-    e.onclick = () => editPencil(null); el.querySelector('#lst').appendChild(e);
-  }
   const nb = el.querySelector('#mkNew');
+  nb.innerHTML = `＋ あたらしく作る<small class="nleft">あと ${MAX_CUSTOM - list.length}本 つくれる</small>`;
   if (list.length >= MAX_CUSTOM) { nb.disabled = true; nb.textContent = `作れるのは${MAX_CUSTOM}本まで`; }
   nb.onclick = () => editPencil(null);
   el.querySelector('#back').onclick = menu;
@@ -2853,7 +2879,7 @@ function editPencil(orig) {
       const ic = b.querySelector('.ic'); if (c.id === 'none') { ic.innerHTML = ART.mark('none', '#fff'); ic.style.background = '#9a8f84'; } else { ic.innerHTML = ART.cap(c.id, c.color); ic.classList.add('capart'); }
       b.querySelector('b').textContent = c.name;
       if (c.trigger) b.querySelector('small').replaceWith(capLine(c)); else b.querySelector('small').textContent = 'なにも付けない';
-      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">タップで<br>つける</span>') + (c.cost ? `<small>● ${c.cost} 使う</small>` : '');
+      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>● ${c.cost}</small>` : '');
       if (!hasCap(c.id)) continue;   // ガチャで手に入れるまで使えない（下にまとめて出す）
       if (c.id === 'gear' && p.cap === 'gear') {   // 選べる剣・盾の一覧
         b.querySelector('small').textContent = c.note + '　' + RULES.EQUIP.map((e) => `【${e.type}】${e.name}：${e.note}`).join('　');
