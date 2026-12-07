@@ -124,6 +124,17 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .sheet .capb{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;padding:6px 10px;text-align:left;cursor:pointer;min-height:44px}
 .sheet .capb.on{outline:3px solid var(--gold)}
 .sheet .capb.lock{opacity:.55;filter:grayscale(.7)}
+.onme{font-weight:800}
+.nm{display:flex;align-items:center;gap:8px;font-weight:800;width:100%}
+.nm input,.codein{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:0;background:var(--paper);color:var(--ink);min-width:0}
+.codein{width:100%;text-align:center;font-size:26px;letter-spacing:8px;font-weight:900}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,255,255,.2);border-top-color:var(--gold);animation:spin 1s linear infinite;margin:8px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rk{display:flex;flex-direction:column;gap:4px;width:100%}
+.rkr{display:grid;grid-template-columns:34px 1fr auto auto;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 10px}
+.rkr .no{font-weight:900;text-align:center}.rkr .rt{font-weight:900}.rkr small{opacity:.7;font-size:11px}
+.rkr.top1{background:#ffe066}.rkr.top2{background:#e3e7ee}.rkr.top3{background:#f0c9a0}
+.rkr.me{outline:3px solid #2f6fd0}
 .gtop{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0}
 .gtop .medal{font-size:22px;font-weight:900;color:var(--gold)}
 .gtop small,.gnote{font-size:11px;opacity:.85;text-align:center}
@@ -485,6 +496,41 @@ const rivalPencil = (rv) => {
 };
 const store = () => { try { localStorage.setItem('enpitsu-battle-v2', JSON.stringify(save)); } catch (e) {} };
 
+// ---------- オンライン（つなぐ・送る・受ける） ----------
+// 転がりは転がす側の画面が正。相手の画面は同じ転がりを映し、止まった結果（land）でそろえる。
+// くじ・はじめの面などの運は、対戦ごとにサーバーが配る種から作る共通の乱数（net.rng）を両方で使う。
+const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://enpitsu-battle-api.tsmanager.workers.dev';
+if (!save.net) {
+  const r = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join('');
+  save.net = { id: (crypto.randomUUID ? crypto.randomUUID() : r(32)), secret: r(40), name: '' }; store();
+}
+const net = { ws: null, open: false, me: null, match: null, q: [], onMsg: null, lastOpp: 0, rng: null, cb: null, waitEquip: null, endMsg: null, paid: false };
+const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const grand = () => (mode === 'online' && net.rng ? net.rng() : Math.random());
+const netSend = (v) => { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(v)); };
+const gsend = (d) => { if (mode === 'online' && net.match) netSend({ t: 'g', d }); };
+function netConnect(cb) {
+  if (net.ws && net.ws.readyState <= 1) { if (net.open) cb && cb(); else net.cb = cb; return; }
+  let ws;
+  try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
+  net.ws = ws; net.open = false; net.cb = cb;
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', id: save.net.id, secret: save.net.secret, name: save.net.name }));
+  ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
+  ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
+  ws.onclose = () => {
+    if (net.ws === ws) { net.ws = null; net.open = false; }
+    if (mode === 'online' && net.match && state !== 'end' && state !== 'menu') onlineLost();
+    else if (net.onMsg) net.onMsg({ t: 'closed' });
+  };
+}
+function netOn(m) {
+  if (m.t === 'g') { net.q.push(m.d); net.lastOpp = performance.now(); return; }
+  if (m.t === 'me') { net.me = m; if (!net.open) { net.open = true; const cb = net.cb; net.cb = null; cb && cb(); } }
+  if (m.t === 'matched') return onlineStart(m);
+  if (m.t === 'end') { net.me = m; return onlineEnd(m); }
+  if (net.onMsg) net.onMsg(m);
+}
+
 // ---------- 画面 ----------
 // 机の大事な部分（机の端の少し上〜鉛筆の置き場の少し下）が、上下の表示に隠れずに入るよう、
 // 機種ごとに大きさ(scale)と位置を決める。余った分は机と床がそのまま広がる。
@@ -752,7 +798,7 @@ function drawDesk() {
 
 // ---------- 鉛筆の動き ----------
 function resetPencil(side) {
-  pen = { side, body: null, th: ((Math.random() * 6) | 0) * S, y: START_Y, drag: 0, falling: 0, hop: 0, glow: 0, shown: 0 };
+  pen = { side, body: null, th: ((grand() * 6) | 0) * S, y: START_Y, drag: 0, falling: 0, hop: 0, glow: 0, shown: 0 };
 }
 const ev = {
   clack(b) {
@@ -762,11 +808,13 @@ const ev = {
   },
   bump(b) { pen.hop = 1; knock(0.6); tone(180, 0.08, 'triangle', 0.15, 120); buzz(20); },
 };
-function launch(w0) {
+function launch(w0, dampK) {
   audio();
   const ls = sides[turn];
+  if (dampK == null) dampK = 0.9 + Math.random() * 0.2;
+  if (turn === 0) gsend({ k: 'launch', w0, dk: dampK });
   if (ls && ls.weak) { ls.weak = false; w0 *= 0.75; say('じしゃくに引っぱられて、転がりが弱い…'); hud(); }
-  pen.body = P.body(w0, 0.9 + Math.random() * 0.2, pen.th);
+  pen.body = P.body(w0, dampK, pen.th);
   pen.body.fence = !!sides[turn].fence;
   if (sides[1 - turn]) sides[1 - turn].usedInt = false;
   pen.cpuTrigY = PASS_Y + R * (1 + Math.random() * 5); pen.cpuChecked = false;
@@ -781,6 +829,8 @@ function step(dt) {
   while (dust.length && dust[0].life <= 0) dust.shift();
   if (state !== 'rolling') { slow += (1 - slow) * 0.1; zoom += (1 - zoom) * 0.08; return; }
   const b = pen.body;
+  const remoteRoll = mode === 'online' && turn === 1;
+  if (pen.waitLand && !pen.falling) return;   // 相手の転がり: 止まった結果が届くまで待つ
   if (pen.falling) {
     pen.falling += dt; b.th += b.w * dt * TS * 0.5; b.y -= R * b.w * dt * TS * 0.5;
     pen.th = b.th; pen.y = b.y;
@@ -797,6 +847,8 @@ function step(dt) {
   while (acc >= H && !res) { acc -= H; res = P.tick(b, desk, ev); }
   pen.th = b.th; pen.y = b.y;
   if (!res && !pen.cpuChecked && b.y < pen.cpuTrigY) { pen.cpuChecked = true; cpuInterrupt(); }
+  if (res && remoteRoll) { pen.waitLand = res; return; }
+  if (res && mode === 'online') gsend({ k: 'land', kind: res, th: b.th, y: b.y });
   if (res === 'fall') { pen.falling = 0.0001; tone(520, 0.7, 'triangle', 0.15, 80); renderSkills(); return; }
   if (res) finish(res);
 }
@@ -941,6 +993,7 @@ function finish(kind) {
     if (RULES.isTrigger(k)) {
       if (me.cap !== 'gear') activate(turn);
       else if (me.human) { choose = true; popup('装備！<small>剣か盾をえらぶ</small>', '#ffe066'); say('装備の面！ 剣か盾をえらぶ'); }
+      else if (me.remote) { choose = 'remote'; popup('装備！<small>相手がえらんでいる</small>', '#ffe066'); say(`装備の面！ ${me.name}が剣か盾をえらんでいる…`); }
       else activate(turn, cpuEquip(turn));
     } else if (k === 'geart') {
       const e = RULES.equipOf(me.item), tc = e.tech, parts = [];
@@ -968,7 +1021,7 @@ function finish(kind) {
       popup(`${capC.icon} 分身！<small>もういっかい＋ためる</small>`, '#ffb3d9'); tone(700, 0.1, 'square', 0.1, 1000); tone(200, 0.4, 'sawtooth', 0.06, 600);
       say(`${me.name}のキャップの技：もう一度転がせて、次の面は2倍`);
     } else if (k === 'lott') {
-      const r = Math.random(); capFire(turn, 'くじ！');
+      const r = grand(); capFire(turn, 'くじ！');
       if (r < 1 / 3) { const d = hurt(foe, 1 - turn, 60 * mult); popup(`${capC.icon} 大当たり！ ${d}`, '#ffe066'); shakeIt(); buzz(140); fanfare(); say(`くじ：大当たり！ こうげき60` + shieldNote); }
       else if (r < 2 / 3) { heal(me, turn, 30 * mult); popup(`${capC.icon} 中当たり！<small>かいふく${30 * mult}</small>`, '#9ff0b8'); tone(660, 0.25, 'sine', 0.15, 990); say('くじ：中当たり！ かいふく30'); }
       else { popup(`${capC.icon} はずれ…`, '#ddd'); tone(200, 0.3, 'square', 0.06, 120); say('くじ：はずれ…'); }
@@ -1033,7 +1086,7 @@ function finish(kind) {
       else say(had ? `${foe.name}のどくが、あと3回にもどった` : `${foe.name}はどく：自分の番のはじめに6ダメージ（3回）`);
     } else if (k === 'again') {
       again = true; popup('もういっかい！', '#8ff0f0'); tone(700, 0.1, 'square', 0.1, 1000); say('もう一度転がせる');
-    } else if (capOn(me, 'lot') && Math.random() < 0.5) {
+    } else if (capOn(me, 'lot') && grand() < 0.5) {
       const d = hurt(foe, 1 - turn, 20 * mult); capFire(turn, 'くじ 当たり');
       popup(`${capC.icon} ミス…のはずが当たり！ ${d}`, '#ffe066'); shakeIt(); say(`くじキャップ：ミスの面が当たって こうげき20` + shieldNote);
     } else if (cursedHit) {
@@ -1058,10 +1111,16 @@ function finish(kind) {
     if (!again) turn = 1 - turn;
     beginTurn();
   };
+  if (choose === 'remote') {   // オンラインの相手の装備: 選んだものが届いてから次へ
+    const ti = turn;
+    state = 'choose';
+    net.waitEquip = (id) => { if (my !== bid) return; state = 'result'; activate(ti, id); hud(); setTimeout(next, 1500); };
+    return;
+  }
   if (choose) {   // 人の装備: 選んでから次へ
     const ti = turn;
     state = 'choose';
-    return setTimeout(() => { if (my === bid) chooseEquip(ti, (id) => { state = 'result'; activate(ti, id); hud(); setTimeout(next, 1500); }); }, 700);
+    return setTimeout(() => { if (my === bid) chooseEquip(ti, (id) => { gsend({ k: 'equip', id }); state = 'result'; activate(ti, id); hud(); setTimeout(next, 1500); }); }, 700);
   }
   setTimeout(next, 1450);
 }
@@ -1081,6 +1140,8 @@ function beginTurn() {
   }
   state = 'aim'; hud(); renderSkills();
   banner(s.name + 'の番');
+  net.turnAt = performance.now(); net.warned = 0;
+  if (s.remote) { say(poisonMsg + `${s.name}がねらっている…`); return; }
   if (!s.human) {
     say(`${poisonMsg}${s.name}がねらっている…`);
     const greedy = Math.random() < s.ai.greed;
@@ -1114,6 +1175,7 @@ function menu() {
   desk = { zones: [], rulers: [] }; pen = null;
   const el = sheet(`<h1>えんぴつバトル</h1><p>はじいて、転がして、出た面で戦う。</p>
     <div class="list" style="margin-top:8px"><button class="btn" id="mRival">ライバルと勝負</button>
+    <button class="btn sub" id="mOnline">オンライン対戦・ランキング</button>
     <button class="btn sub" id="mTwo">ふたりで勝負（1台で交代）</button>
     <button class="btn sub" id="mMake">鉛筆をつくる</button>
     <button class="btn sub" id="mGacha">キャップガチャ　🪙${save.medals}</button>
@@ -1123,6 +1185,161 @@ function menu() {
   el.querySelector('#mBook').onclick = book;
   el.querySelector('#mMake').onclick = makerList;
   el.querySelector('#mGacha').onclick = () => { audio(); gacha(); };
+  el.querySelector('#mOnline').onclick = () => { audio(); online(); };
+  net.onMsg = null;
+}
+
+// ---------- オンライン対戦の画面 ----------
+const meText = () => {
+  const m = net.me;
+  if (!m) return 'つないでいます…';
+  return `${m.name}　レート ${m.rating}` + (m.rank ? `（${m.rank}位・${m.wins}勝${m.losses}敗）` : '（レート戦はまだ）');
+};
+function online() {
+  mode = 'online';
+  const el = sheet(`<h2>オンライン対戦</h2><p class="onme" id="onMe">${meText()}</p>
+    <label class="nm">なまえ <input id="onName" maxlength="10" placeholder="ななしの鉛筆"></label>
+    <div class="list"><button class="btn" id="onQ" disabled>だれかと対戦（レート戦）</button>
+    <button class="btn sub" id="onR" disabled>あいことばで対戦（レートは動かない）</button>
+    <button class="btn sub" id="onRank">ランキング</button>
+    <button class="btn sub" id="back">もどる</button></div>
+    <p class="gnote">勝つとメダル +40・負けても +10。とちゅうでやめると負け。<br>大将はオンラインでは使えない</p>`);
+  const nm = el.querySelector('#onName'); nm.value = save.net.name || '';
+  nm.onchange = () => { save.net.name = nm.value.trim().slice(0, 10); store(); netSend({ t: 'name', name: save.net.name }); };
+  const ready = () => { el.querySelector('#onMe').textContent = meText(); el.querySelector('#onQ').disabled = false; el.querySelector('#onR').disabled = false; };
+  net.onMsg = (m) => {
+    if (m.t === 'me') el.querySelector('#onMe').textContent = meText();
+    if (m.t === 'error' || m.t === 'closed') el.querySelector('#onMe').textContent = m.msg || 'つながりが切れました。もどって入りなおしてください';
+  };
+  netConnect(ready);
+  el.querySelector('#onQ').onclick = () => { net.seek = { t: 'queue' }; pick(0, []); };
+  el.querySelector('#onR').onclick = onlineCode;
+  el.querySelector('#onRank').onclick = ranking;
+  el.querySelector('#back').onclick = menu;
+}
+function onlineCode() {
+  const el = sheet(`<h2>あいことばで対戦</h2><p>同じ数字（4〜6けた）を2人で入れると対戦できる。レートは動かない</p>
+    <input id="code" class="codein" inputmode="numeric" maxlength="6" placeholder="1234">
+    <div class="list"><button class="btn" id="go">この数字で対戦</button><button class="btn sub" id="mk">数字をつくる</button><button class="btn sub" id="back">もどる</button></div><p class="gnote" id="cmsg"></p>`);
+  const inp = el.querySelector('#code');
+  el.querySelector('#mk').onclick = () => { inp.value = String(1000 + Math.floor(Math.random() * 9000)); };
+  el.querySelector('#go').onclick = () => {
+    const v = inp.value.replace(/[^0-9]/g, '');
+    if (v.length < 4) { el.querySelector('#cmsg').textContent = '数字を4〜6けた入れてください'; return; }
+    net.seek = { t: 'room', code: v }; pick(0, []);
+  };
+  el.querySelector('#back').onclick = online;
+}
+// 鉛筆を決めたら、相手をさがす
+function onlineSeek(p) {
+  const pencil = D.PENCILS.some((x) => x.id === p.id) ? { id: p.id } : { id: p.id, name: p.name, color: p.color, cap: p.cap, faces: p.faces };
+  const room = net.seek && net.seek.t === 'room';
+  const el = sheet(`<h2>${room ? 'あいことば ' + net.seek.code : '相手をさがしています'}</h2><p id="wmsg">${room ? '同じ数字を入れた相手を待っています…' : 'だれかが来るのを待っています…'}</p><div class="spin"></div>
+    <div class="list"><button class="btn sub" id="cancel">やめる</button></div>`);
+  net.onMsg = (m) => {
+    if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
+  };
+  el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); online(); };
+  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencil }, room ? { code: net.seek.code } : {})));
+}
+function onlineStart(m) {
+  net.match = m; net.q = []; net.rng = mulberry32(m.seed); net.lastOpp = performance.now();
+  net.endMsg = null; net.paid = false; net.claimed = false; net.waitEquip = null; net.localEnd = false;
+  mode = 'online'; net.onMsg = null;
+  tone(880, 0.12, 'triangle', 0.12, 1320); buzz(80);
+  start([m.me.pencil, m.opp.pencil]);
+  banner(`${m.opp.name}（レート ${m.opp.rating}）と対戦！`);
+}
+// 相手の操作を、こちらの進みに合わせて当てる（まだ早いものは待たせる）
+function netPump() {
+  while (net.q.length) {
+    const d = net.q[0], remoteAim = state === 'aim' && turn === 1;
+    if (d.k === 'skill' && SK[d.s] && SK[d.s].when === 'pre') { if (!remoteAim) break; applySkill(1, d.s); }
+    else if (d.k === 'skill' && SK[d.s]) {
+      // 自分が転がしている最中の邪魔。止まったあとに着いたら当てずに返す
+      if (state === 'rolling' && turn === 0 && pen && pen.body && !pen.falling) { applySkill(1, d.s); gsend({ k: 'sync', b: snapBody(pen.body) }); }
+      else gsend({ k: 'refund', s: d.s });
+    } else if (d.k === 'refund' && SK[d.s]) { sides[0].chips = Math.min(MAX_CHIPS, sides[0].chips + SK[d.s].cost); hud(); renderSkills(); }
+    else if (d.k === 'launch') { if (!remoteAim) break; launch(d.w0, d.dk); }
+    else if (d.k === 'sync') {
+      if (state === 'rolling' && turn === 1 && pen && pen.body && !pen.falling) { Object.assign(pen.body, d.b, { crossed: d.b.crossed.slice() }); pen.waitLand = null; pen.th = pen.body.th; pen.y = pen.body.y; }
+    } else if (d.k === 'land') {
+      if (!(state === 'rolling' && turn === 1 && pen && pen.body)) break;
+      const b = pen.body; b.th = d.th; b.y = d.y; pen.th = d.th; pen.y = d.y; pen.waitLand = null;
+      if (d.kind === 'fall') { pen.falling = 0.0001; tone(520, 0.7, 'triangle', 0.15, 80); renderSkills(); }
+      else finish(d.kind);
+    } else if (d.k === 'equip') { if (state !== 'choose' || !net.waitEquip) break; const f = net.waitEquip; net.waitEquip = null; f(d.id); }
+    net.q.shift();
+  }
+  // 相手が長く動かないときは、勝ちを求める（サーバーが確かめる）
+  const since = performance.now() - Math.max(net.lastOpp, net.turnAt || 0);
+  if (turn === 0 && state === 'aim' && !pen.drag && performance.now() - (net.turnAt || 0) > 40000) {
+    const left = Math.max(0, Math.ceil((60000 - (performance.now() - net.turnAt)) / 1000));
+    if (left !== net.warned) { net.warned = left; say(`はやく はじいて！ あと${left}秒で負けになる`); }
+  }
+  if (!net.claimed && turn === 1 && (state === 'aim' || state === 'choose') && since > 62000) { net.claimed = true; netSend({ t: 'claim' }); say('相手が動かないので、勝ちにしてもらっています…'); }
+}
+const snapBody = (b) => ({ th: b.th, w: b.w, y: b.y, crossed: b.crossed.slice(), fence: !!b.fence, dampK: b.dampK });
+const onlineReason = (m) => ({ left: m.winner ? '相手が抜けた' : '', idle: m.winner ? '相手が動かなかった' : '時間切れ', resign: m.winner ? '相手がやめた' : 'とちゅうでやめた',
+  mismatch: '両方の結果が合わなかった', noreport: '相手の結果が届かなかった' })[m.reason] || '';
+function onlineSheet(win) {
+  const m = net.endMsg, mt = net.match || net.lastMatch || {};
+  let rate = 'レートを計算中…';
+  if (m) rate = m.rated ? `レート ${m.rating}（${m.delta >= 0 ? '+' : ''}${m.delta}）${m.rank ? '・' + m.rank + '位' : ''}` : (mt.rated ? `${onlineReason(m)}ので、レートは動かない` : 'あいことば対戦なので、レートは動かない');
+  const why = m && m.reason !== 'done' && m.reason !== 'mismatch' && m.reason !== 'noreport' ? `<p>${onlineReason(m)}</p>` : '';
+  const el = sheet(`<h1>${win ? 'かち！' : 'まけ…'}</h1><p>${mt.opp ? 'vs ' + mt.opp.name : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet">🪙 メダル +${win ? 40 : 10}（いま ${save.medals}）</p>
+    <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="rk">ランキング</button><button class="btn sub" id="back">メニュー</button></div>`);
+  el.querySelector('#again').onclick = online;
+  el.querySelector('#rk').onclick = ranking;
+  el.querySelector('#back').onclick = menu;
+}
+function payOnline(win) { if (net.paid) return; net.paid = true; save.medals += win ? 40 : 10; store(); }
+// こちらの画面で決着した
+function onlineLocalEnd() {
+  if (net.localEnd) return;
+  net.localEnd = true; state = 'end'; hud(); $('quit').classList.add('hidden');
+  const win = sides[0].hp > 0 && sides[1].hp <= 0;
+  netSend({ t: 'result', win });
+  net.lastMatch = net.match; net.localWin = win;
+  payOnline(win);
+  popup(win ? 'かち！' : 'まけ…', win ? '#ffe066' : '#ccc');
+  if (win) fanfare(); else tone(300, 0.5, 'triangle', 0.12, 120);
+  const my = bid;
+  setTimeout(() => { if (my === bid && mode === 'online') onlineSheet(win); }, 1300);
+}
+// サーバーが決着を知らせてきた（レートの結果・相手が抜けた・やめた）
+function onlineEnd(m) {
+  net.endMsg = m; net.lastMatch = net.match || net.lastMatch; net.match = null; net.q = [];
+  if (net.localEnd) { if ($('sheet').querySelector('#rk')) onlineSheet(net.localWin); return; }
+  net.localEnd = true; bid++; state = 'end'; hud(); $('quit').classList.add('hidden');
+  const win = !!m.winner;
+  payOnline(win);
+  popup(win ? 'かち！' : 'まけ…', win ? '#ffe066' : '#ccc');
+  if (win) fanfare(); else tone(300, 0.5, 'triangle', 0.12, 120);
+  setTimeout(() => { if (mode === 'online' && state === 'end') onlineSheet(win); }, 900);
+}
+function onlineLost() {
+  net.lastMatch = net.match; net.match = null; bid++; state = 'end'; $('quit').classList.add('hidden');
+  const el = sheet(`<h2>つながりが切れた</h2><p>対戦はとちゅうで終わった（負けになる）</p><div class="list"><button class="btn" id="back">オンライン対戦へ</button></div>`);
+  el.querySelector('#back').onclick = online;
+}
+async function ranking() {
+  const el = sheet(`<h2>ランキング</h2><p class="onme" id="rkMe">読みこみ中…</p><div class="rk" id="rk"></div><button class="btn sub" id="back">もどる</button>`);
+  el.querySelector('#back').onclick = online;
+  try {
+    const r = await fetch(API + '/api/ranking?id=' + encodeURIComponent(save.net.id)).then((x) => x.json());
+    const me = r.me;
+    el.querySelector('#rkMe').textContent = me && me.rank ? `あなた：${me.rank}位 / ${r.total}人　レート ${me.rating}（${me.wins}勝${me.losses}敗）` : `レート戦をすると、のる（いま ${r.total}人）`;
+    const box = el.querySelector('#rk');
+    if (!r.top.length) box.innerHTML = '<p class="gnote">まだだれもいない</p>';
+    for (const p of r.top) {
+      const d = document.createElement('div'); d.className = 'rkr' + (p.me ? ' me' : '') + (p.rank <= 3 ? ' top' + p.rank : '');
+      d.innerHTML = '<span class="no"></span><b></b><span class="rt"></span><small></small>';
+      d.querySelector('.no').textContent = p.rank; d.querySelector('b').textContent = p.name;
+      d.querySelector('.rt').textContent = p.rating; d.querySelector('small').textContent = `${p.wins}勝${p.losses}敗`;
+      box.appendChild(d);
+    }
+  } catch (e) { el.querySelector('#rkMe').textContent = 'サーバーにつながりません'; }
 }
 
 // ---------- キャップガチャ ----------
@@ -1225,12 +1442,14 @@ function rivals() {
 }
 
 function pick(who, chosen) {
-  const title = mode === 'two' ? `${who === 0 ? 'プレイヤー1（下）' : 'プレイヤー2（上）'}の鉛筆` : `${lap === 2 ? '2周目 ' : ''}${rival.name}との勝負に使う鉛筆`;
+  const title = mode === 'online' ? 'オンライン対戦に使う鉛筆' : mode === 'two' ? `${who === 0 ? 'プレイヤー1（下）' : 'プレイヤー2（上）'}の鉛筆` : `${lap === 2 ? '2周目 ' : ''}${rival.name}との勝負に使う鉛筆`;
   const el = sheet(`<h2>${title}</h2><div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
   for (const p of D.PENCILS) {
+    if (mode === 'online' && p.boss) continue;
     const owned = save.owned.includes(p.id);
     const r = pencilRow(p, owned);
     r.onclick = () => {
+      if (mode === 'online') return onlineSeek(p);
       const c = chosen.concat([p]);
       if (mode === 'two' && who === 0) return pick(1, c);
       start(c);
@@ -1240,18 +1459,23 @@ function pick(who, chosen) {
   for (const p of (save.custom || []).filter((x) => RULES.check(x.faces, x.cap).ok)) {
     const r = pencilRow(p, true, 'じぶん作');
     r.onclick = () => {
+      if (mode === 'online') return onlineSeek(p);
       const c = chosen.concat([p]);
       if (mode === 'two' && who === 0) return pick(1, c);
       start(c);
     };
     el.querySelector('#lst').appendChild(r);
   }
-  el.querySelector('#back').onclick = mode === 'two' ? menu : rivals;
+  el.querySelector('#back').onclick = mode === 'online' ? online : mode === 'two' ? menu : rivals;
 }
 
 function start(chosen) {
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
-  if (mode === 'two') {
+  if (mode === 'online') {
+    desk = { zones: [], rulers: [] };
+    sides = [mkSide(chosen[0], net.match.me.name, true), mkSide(chosen[1], net.match.opp.name, false)];
+    sides[1].remote = true;
+  } else if (mode === 'two') {
     desk = { zones: [], rulers: [] };
     sides = [mkSide(chosen[0], 'プレイヤー1', true), mkSide(chosen[1], 'プレイヤー2', true)];
   } else {
@@ -1259,7 +1483,7 @@ function start(chosen) {
     const ai = { skill: rival.skill, greed: rival.greed, meddle: Math.min(0.85, 0.15 + rival.greed), aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
     sides = [mkSide(chosen[0], 'あなた', true), mkSide(rivalPencil(rival), rival.name, false, ai)];
   }
-  turn = 0; state = 'aim'; hud(); renderSkills(); fit();
+  turn = mode === 'online' ? (net.match.first ? 0 : 1) : 0; state = 'aim'; hud(); renderSkills(); fit();
   const withCap = sides.filter((x) => x.cap !== 'none');
   if (!withCap.length) return beginTurn();
   // キャップがあるときは、はじめに何が自動で起きるかを見せる
@@ -1280,6 +1504,7 @@ function start(chosen) {
 }
 
 function end() {
+  if (mode === 'online') return onlineLocalEnd();
   state = 'end'; hud(); $('quit').classList.add('hidden');
   const win = sides[1].hp <= 0 && sides[0].hp > 0;
   if (mode === 'two') {
@@ -1352,6 +1577,7 @@ function canUse(i, k) {
 }
 function applySkill(i, k) {
   const s = sides[i], d = SK[k];
+  if (i === 0) gsend({ k: 'skill', s: k });
   s.chips -= d.cost;
   if (k === 'rotate') { pen.th += S; knock(0.5); }
   else if (k === 'sharpen') { s.sharpen = true; tone(1200, 0.15, 'triangle', 0.1, 1800); banner(`${s.name}：とがらす（攻撃+15）`); }
@@ -1408,7 +1634,7 @@ function cpuPre(i, greedy) {
 // CPU: 相手が転がしている最中に、先読みして邪魔する
 function cpuInterrupt() {
   const i = 1 - turn, s = sides[i];
-  if (!s || s.human || s.usedInt || !pen.body || pen.falling) return;
+  if (!s || s.human || s.remote || s.usedInt || !pen.body || pen.falling) return;
   if (Math.random() > s.ai.meddle) return;
   const b = pen.body, now = P.predict(b, desk);
   if (now === 'short' || now === 'fall') return;
@@ -1582,6 +1808,12 @@ function drawPreview(t) {
 let paused = false, bid = 0;   // bid: 対戦の番号。やめたあとに古い予約が動かないように
 $('quit').onclick = () => {
   if (state === 'menu' || state === 'end') return;
+  if (mode === 'online') {   // オンラインは止められない。やめると負け
+    const el = sheet(`<h2>対戦をやめる？</h2><p>やめると負けになる${net.match && net.match.rated ? '（レートが下がる）' : ''}</p><div class="list"><button class="btn" id="resume">つづける</button><button class="btn sub" id="giveup">やめる（負け）</button></div>`);
+    el.querySelector('#resume').onclick = hideSheet;
+    el.querySelector('#giveup').onclick = () => { netSend({ t: 'resign' }); hideSheet(); };
+    return;
+  }
   paused = true;
   const el = sheet(`<h2>ちょっと休けい</h2><div class="list"><button class="btn" id="resume">つづける</button><button class="btn sub" id="giveup">やめてメニューへ</button></div>`);
   el.querySelector('#resume').onclick = () => { paused = false; hideSheet(); };
@@ -1617,6 +1849,7 @@ cv.addEventListener('pointercancel', () => { if (pen) pen.drag = 0; });
 let last = performance.now();
 function frame(t) {
   const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  if (mode === 'online' && net.match) netPump();
   if (pen && !paused) step(dt);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY);
