@@ -653,6 +653,16 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
 .skills .sk .need{top:-15px!important;right:50%!important;transform:translateX(50%);white-space:nowrap;font-size:10.5px!important;box-shadow:0 2px 0 rgba(0,0,0,.3)}
 .fc span{font-size:11.5px}
 .sheet .lead,.sheet .ruleex,.capb small,.gtx,.cone p{word-break:keep-all;overflow-wrap:anywhere}
+
+/* r17 */
+.mksave{padding-bottom:calc(var(--sb) + 40px)!important;margin-bottom:calc(-1 * (var(--sb) + 20px))!important}
+.skills .sk small.needt{color:#d9412f!important;font-weight:900}
+.onote b{display:block;font-size:14px;color:#ffe066;margin-bottom:4px}
+.onote span{display:block;font-size:13px;line-height:1.6}
+.pnote{margin-top:14px!important}
+body.two .hud.pl1{background:linear-gradient(90deg,rgba(217,65,47,.28),rgba(217,65,47,.1))!important}
+body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,111,208,.1))!important}
+.fc .ai,.fc .ai svg{width:13px!important;height:13px!important}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1648,9 +1658,10 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
       // となりの面も読めるように、つぶれすぎない・濃い縁どり
       g.save(); g.translate((x0 + x1) / 2, (s.yA + s.yB) / 2); if (h < 0.8) g.scale(1, Math.max(0.8, Math.min(1, h * 1.4)));
       const mid = s.c > 0.9;
-      g.fillStyle = mid ? '#fff' : 'rgba(255,255,255,.6)';
-      g.strokeStyle = mid ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.25)'; g.lineWidth = mid ? 4 : 2.5; g.lineJoin = 'round';
-      g.font = mid ? '900 19px "M PLUS Rounded 1c", sans-serif' : '800 13px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (!mid && h < 0.62) { g.restore(); continue; }
+      g.fillStyle = mid ? '#fff' : 'rgba(255,255,255,.92)';
+      g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = mid ? 4 : 3; g.lineJoin = 'round';
+      g.font = mid ? '900 19px "M PLUS Rounded 1c", sans-serif' : '900 14px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       const ff = p.faces[s.j];
       const cs = typeof sides !== 'undefined' && sides && sides.find((x) => x && x.pencil === p && x.cursed === s.j);
       if (cs) { g.fillStyle = 'rgba(120,60,200,.55)'; g.fillRect(-(x1 - x0) / 2, -R / 2, x1 - x0, R); g.fillStyle = '#f0e0ff'; }
@@ -2085,7 +2096,7 @@ function faceChips(faces) {
   for (const f of faces) {
     const c = document.createElement('span'); c.className = 'fc';
     const trig = RULES.isTrigger(f[0]);
-    const FI = { atk: 'sword', crit: 'star', heal: 'heart', guard: 'shield', drain: 'vamp', poison: 'poison', charge: 'bolt', again: 'loop', miss: 'none' };
+    const FI = { atk: 'spark', crit: 'star', heal: 'heart', guard: 'shield', drain: 'vamp', poison: 'poison', charge: 'bolt', again: 'loop', miss: 'none' };
     const tc = trig && (RULES.CAPS || []).find((c) => c.trigger === f[0]);
     const ic = trig ? (tc ? tc.id : 'star') : FI[f[0]];
     const SH = { guard: 'まもり', poison: 'どく', charge: 'ためる', again: 'もう1回', miss: 'ミス' };
@@ -2167,7 +2178,7 @@ function online() {
     <button class="btn sub" id="onR" disabled><i class="bk" style="background:#5a6270">${ART.menu('key')}</i>あいことばで友だちと対戦</button>
     <button class="btn sub" id="onRank"><i class="bk" style="background:#e3a000">${ART.menu('rank')}</i>ランキング</button>
     <button class="btn sub" id="back">もどる</button></div>
-    <p class="gnote">勝つとメダル +40・負けても +10<br>とちゅうでやめると負け／相手がいないときはれんしゅう相手（CPU）と対戦</p>`);
+    <p class="gnote onote"><b>とちゅうでやめると 負けになるよ</b><span>勝つとメダル +40・負けても +10</span><span>相手がいないときは CPU と対戦</span></p>`);
   const nm = el.querySelector('#onName'); nm.value = save.net.name || '';
   nm.onchange = () => { save.net.name = nm.value.trim().slice(0, 10); store(); netSend({ t: 'name', name: save.net.name }); };
   const ready = () => { el.querySelector('#onMe').innerHTML = meText(); el.querySelector('#onQ').disabled = false; el.querySelector('#onR').disabled = false; };
@@ -2460,7 +2471,7 @@ function gacha(result) {
     <button class="btn sub" id="back">もどる</button>`);
   el.querySelector('#gpeekw').onclick = capBook;
   el.querySelector('#gknob').onclick = () => { const b = el.querySelector('#spin'); if (!b.disabled) b.click(); };
-  const dome = el.querySelector('#gdome'), bc = ['#7ab8e8', '#c48af0', '#ffcf3a', '#f19aa6', '#7fd38f'];
+  const dome = el.querySelector('#gdome'), bc = ['#7ab8e8', '#7ab8e8', '#c48af0', '#7ab8e8', '#c48af0', '#ffcf3a'];
   [[8, 104], [46, 112], [86, 108], [126, 110], [150, 96], [24, 72], [66, 76], [106, 70], [140, 58], [44, 40], [92, 36], [8, 30]].forEach(([x, y], k) => {
     const b = document.createElement('i'); b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.setProperty('--c', bc[k % bc.length]); b.style.animationDelay = (k * 0.07) + 's'; dome.appendChild(b);
   });
@@ -2578,7 +2589,7 @@ function pick(who, chosen) {
       (who === 0 ? '<p class="lead">1台を2人でこうたいして使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">${PDOT(0)} ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかうえんぴつをタップしてね</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか など', 'キャップの面。出るとキャップが強くなる']];
-  const legend = `<details class="legend"><summary>？ 面のいみ（色の札をタップしても見られる）</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
+  const legend = `<details class="legend"><summary>？ 面のいみ</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
   const el = sheet(`<h2>${title}</h2>${lead}${legend}<div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
   const quickP = mode === 'rival' && D.PENCILS.find((x) => x.id === save.owned[save.owned.length - 1]);
   if (mode === 'two') {
@@ -2613,7 +2624,8 @@ function pick(who, chosen) {
   if (rows.length > SHOW + 1) {
     rows.slice(SHOW).forEach((r) => r.classList.add('hidden'));
     const mb = document.createElement('button'); mb.className = 'btn sub morep';
-    mb.textContent = `ほかのえんぴつも見る（あと${rows.length - SHOW}本）▼`;
+    const hidOwn = rows.slice(SHOW).filter((r) => !r.disabled).length;
+    mb.textContent = hidOwn ? `ほかのえんぴつも見る（もっている ${hidOwn}本）▼` : `まだ持っていない えんぴつを見る ▼`;
     mb.onclick = () => { rows.forEach((r) => r.classList.remove('hidden')); mb.remove(); };
     el.querySelector('#lst').appendChild(mb);
   }
@@ -2788,7 +2800,7 @@ function renderSkills() {
       b.querySelector('b').textContent = SK[k].name;
       const dots = document.createElement('i'); dots.className = 'dots'; dots.textContent = '●'.repeat(Math.min(SK[k].cost, s.chips)) + '○'.repeat(Math.max(0, SK[k].cost - s.chips)); b.querySelector('b').appendChild(dots);
       b.querySelector('small').textContent = (k === 'fence' && s.fence) || (k === 'sharpen' && s.sharpen) ? '使用中' : SK[k].desc;
-      if (b.disabled && s.chips < SK[k].cost) { const t = document.createElement('em'); t.className = 'need'; t.textContent = 'カスあと' + (SK[k].cost - s.chips); b.appendChild(t); }
+      if (b.disabled && s.chips < SK[k].cost) { const sm = b.querySelector('small'); sm.textContent = 'カスが あと' + (SK[k].cost - s.chips); sm.classList.add('needt'); }
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); useSkill(i, k); });
       el.appendChild(b);
     }
