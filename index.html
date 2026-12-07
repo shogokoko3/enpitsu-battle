@@ -706,6 +706,13 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .sheet.solid.gwin2{background:radial-gradient(circle at 50% 30%,#f3e4ff 0,#e2c8fb 45%,#c9a2f0 100%)!important}
 .sheet.solid.gwin3{background:radial-gradient(circle at 50% 30%,#fffbe0 0,#ffe27a 45%,#f5b72e 100%)!important}
 @media (max-width:400px){.skills .sk small{font-size:11px!important;letter-spacing:-.04em}}
+.shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.shapes .shp{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:2px solid rgba(74,47,23,.2);background:#fff;color:#4a2f17;font:inherit;font-weight:800;cursor:pointer}
+.shapes .shp svg{width:30px;height:30px}.shapes .shp polygon{fill:#e8c27a;stroke:#7a5230;stroke-width:1.6;stroke-linejoin:round}
+.shapes .shp b{font-size:15px}.shapes .shp small{font-size:11px;opacity:.75}
+.shapes .shp.on{border-color:#2f6fd0;background:#e8f0fd;box-shadow:0 0 0 2px #2f6fd0 inset}.shapes .shp.on polygon{fill:#ffd34d}
+.pshape{font-style:normal;font-size:11px;font-weight:900;background:#2f6fd0;color:#fff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.shpnote,.sheet.solid .shpnote{font-size:12px;margin:2px 0 6px;color:#5a4636!important;opacity:1!important;text-align:center;width:100%}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -731,7 +738,9 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 // 面に着くたびに少し勢いが落ちる。机の仕掛けで摩擦や段差が変わる。
 (function (root) {
   'use strict';
-  const S = Math.PI / 3;          // 1面ぶんの角度
+  const S = Math.PI / 3;          // 1面ぶんの角度（六角）
+  // 面の数ごとの1面ぶんの角度（5角・6角・7角）。1ラジアンで進む長さは同じ（太さが同じえんぴつ）
+  const sOf = (n) => (n === 5 ? Math.PI * 2 / 5 : n === 7 ? Math.PI * 2 / 7 : S);
   const R = 22;                   // 1面転がると R 進む
   const START_Y = 585;            // 置く場所
   const PASS_Y = START_Y - R * 12;  // ここを越えないと「とどかず」
@@ -752,12 +761,13 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
     return DAMP.plain;
   }
 
-  function body(w0, dampK, th0) {
-    return { th: th0 || 0, th0: th0 || 0, w: w0, y: START_Y, crossed: [], dampK: dampK || 1 };
+  function body(w0, dampK, th0, n) {
+    return { th: th0 || 0, th0: th0 || 0, w: w0, y: START_Y, crossed: [], dampK: dampK || 1, S: sOf(n || 6) };
   }
 
   // 1歩進める。止まったら結果を返す: short / ok / bonus / fall
   function tick(b, stage, ev) {
+    const S = b.S || api.S;
     const u = ((b.th % S) + S) % S, phi = u - S / 2;
     const d = dampAt(stage, b.y) * b.dampK;
     b.w += (38 * dsin(phi) - d * b.w) * H;
@@ -785,7 +795,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 
   // 今の転がりの続きを先読みする（CPU が邪魔するかを決めるのに使う）
   function predict(b, stage) {
-    const c = { th: b.th, th0: b.th0, w: b.w, y: b.y, crossed: b.crossed.slice(), dampK: b.dampK, fence: b.fence };
+    const c = { th: b.th, th0: b.th0, w: b.w, y: b.y, crossed: b.crossed.slice(), dampK: b.dampK, fence: b.fence, S: b.S };
     for (let i = 0; i < 480 * 40; i++) { const r = tick(c, stage); if (r) return r; }
     return 'timeout';
   }
@@ -793,20 +803,20 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   function blow(b) { b.w = Math.max(b.w, 0) + 2.4; }
   function bang(b) { b.w *= 0.45; }
 
-  function simulate(stage, w0, dampK) {
-    const b = body(w0, dampK);
+  function simulate(stage, w0, dampK, n) {
+    const b = body(w0, dampK, 0, n);
     for (let i = 0; i < 480 * 40; i++) {
       const r = tick(b, stage);
-      if (r) return { r, y: b.y, faces: Math.round(b.th / S), t: i * H };
+      if (r) return { r, y: b.y, faces: Math.round(b.th / b.S), t: i * H };
     }
     return { r: 'timeout' };
   }
 
   // CPU のねらう強さ: want の結果になる強さの真ん中
-  function aim(stage, want) {
+  function aim(stage, want, n) {
     const hits = [], any = [];
     for (let w = 6; w <= 60; w += 0.25) {
-      const r = simulate(stage, w).r;
+      const r = simulate(stage, w, 1, n).r;
       if (r === want) hits.push(w);
       if (r === 'ok' || r === 'bonus') any.push(w);
     }
@@ -814,7 +824,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
     return list.length ? list[list.length >> 1] : 16;
   }
 
-  const api = { S, R, START_Y, PASS_Y, EDGE_Y, BONUS_Y, H, DAMP, body, tick, simulate, aim, dampAt, predict, blow, bang };
+  const api = { S, sOf, R, START_Y, PASS_Y, EDGE_Y, BONUS_Y, H, DAMP, body, tick, simulate, aim, dampAt, predict, blow, bang };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PHYS = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -959,9 +969,17 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   const costOf = (f) => (api.FACE_OPTS.find((o) => o[0] === f[0] && o[1] === f[1]) || [0, 0, 99])[2];
   const capOf = (id) => api.CAPS.find((c) => c.id === (id || 'none')) || api.CAPS[0];
   const missOf = (faces) => faces.filter((f) => f[0] === 'miss').length;
-  const budgetOf = (faces) => api.BUDGET_BY_MISS[Math.min(missOf(faces), api.BUDGET_BY_MISS.length - 1)];
+  // えんぴつの形（面の数）。点数の枠は形で変わる（12/8 対戦の計算で、6角13点と五分になるように決めた）
+  const SHAPES = [
+    { n: 5, name: '5角', budget: -1, note: '1面で大きく転がる。止めにくいが、面が少ないので強い面がよく出る' },
+    { n: 6, name: '6角', budget: 0, note: 'ふつうのえんぴつ' },
+    { n: 7, name: '7角', budget: 2, note: 'こまかく転がって止めやすい。面が多いので点数が+2' },
+  ];
+  const shapeOf = (n) => SHAPES.find((x) => x.n === n) || null;
+  const budgetOf = (faces) => api.BUDGET_BY_MISS[Math.min(missOf(faces), api.BUDGET_BY_MISS.length - 1)] + ((shapeOf(faces.length) || SHAPES[1]).budget);
   function check(faces, cap) {
     const why = [];
+    if (!shapeOf(faces.length)) why.push('面の数は5・6・7のどれか');
     const points = faces.reduce((a, f) => a + costOf(f), 0) + capOf(cap).cost;
     const budget = budgetOf(faces);
     if (points > budget) why.push(`点数が${points - budget}点多い`);
@@ -1004,7 +1022,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
     charge: 'ためる', drain: 'すいとり' + v, poison: 'どく', again: 'もういっかい',
     equip: 'そうび', evo: 'しんか', growf: 'せいちょう', geart: 'わざ', shave: 'けずる', twin: 'ぶんしん', lot: 'くじ', jet: 'ロケット', mag: 'じしゃく', curse: 'のろう', erase: 'けす', mirror: 'うつす',
     shavet: 'けずりカス+3', twint: '分身', lott: 'くじ', jett: 'ロケット', magt: 'じしゃく', curset: 'のろい', eraset: 'けしゴム', mirrort: 'かがみ', evot: 'しんか' + v, growt: 'せいちょう' })[k] || k;
-  var api = { label, needOf, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, capFaces, isTrigger, TRIGGER_NAME, EQUIP, equipOf };
+  var api = { label, needOf, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, SHAPES, shapeOf, capFaces, isTrigger, TRIGGER_NAME, EQUIP, equipOf };
   // 前の形（つるぎキャップ・たてキャップ）で作った鉛筆は、装備キャップとして読む
   api.fixCap = (id) => (id === 'sword' || id === 'shield' ? 'gear' : id);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -1073,9 +1091,11 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   }
 
   // 番のはじめ: 鉛筆の向き（共通の乱数）・けずりカス・ロケット・どく
+  // 面の数（5角・6角・7角）と1面ぶんの角度
+  const nOf = (s) => s.pencil.faces.length, sOfSide = (s) => P.sOf(nOf(s));
   function startTurn(G) {
     const s = G.sides[G.turn];
-    G.th = ((G.rnd() * 6) | 0) * P.S;
+    G.th = ((G.rnd() * nOf(s)) | 0) * sOfSide(s);
     s.chips = Math.min(MAX_CHIPS, s.chips + 1); s.sharpen = false; s.fence = false;
     if (s.jet) { s.jet = false; s.fence = true; }   // ロケットキャップの技: この転がりは落ちない
     let poison = null;
@@ -1092,7 +1112,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   function skill(G, i, k, body) {
     const s = G.sides[i], d = SK[k];
     s.chips -= d.cost;
-    if (k === 'rotate') G.th += P.S;
+    if (k === 'rotate') G.th += sOfSide(s);
     else if (k === 'sharpen') s.sharpen = true;
     else if (k === 'fence') s.fence = true;
     else if (k === 'blow') { s.usedInt = true; if (body) P.blow(body); }
@@ -1103,7 +1123,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
     const ls = G.sides[G.turn];
     let weak = false;
     if (ls.weak) { ls.weak = false; w0 *= 0.75; weak = true; }
-    const body = P.body(w0, dampK, G.th);
+    const body = P.body(w0, dampK, G.th, nOf(ls));
     body.fence = !!ls.fence;
     if (G.sides[1 - G.turn]) G.sides[1 - G.turn].usedInt = false;
     return { body, weak };
@@ -1176,7 +1196,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   }
   else {
     fx.glow();
-    const fi = (((Math.round(th / P.S)) % 6) + 6) % 6;
+    const NF = p.faces.length, fi = (((Math.round(th / P.sOf(NF))) % NF) + NF) % NF;
     let f = p.faces[fi], cursedHit = false;
     if (me.cursed === fi) { f = ['miss', 0]; me.cursed = -1; cursedHit = true; }
     const k = f[0];
@@ -1348,7 +1368,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
       skill(M, seat, d.s, null);
     } else if (d.k === 'launch') {
       if (M.phase !== 'aim' || !(Number.isFinite(d.w0) && d.w0 > 0 && d.w0 <= 60) || !(Number.isFinite(d.dk) && d.dk >= 0.9 && d.dk <= 1.1)) bad('はじき方がちがう');
-      M.launch = { w0: d.w0, dk: d.dk, th: M.th, fence: !!M.sides[M.turn].fence, weak: M.sides[M.turn].weak };
+      M.launch = { w0: d.w0, dk: d.dk, th: M.th, fence: !!M.sides[M.turn].fence, weak: M.sides[M.turn].weak, n: nOf(M.sides[M.turn]) };
       makeBody(M, d.w0, d.dk);
       M.ints = []; M.phase = 'rolling';
     } else if (isInt) {
@@ -1375,12 +1395,12 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   // 今の転がり（はじき＋割りこみ）を、はじめから計算しなおす
   function simulateRoll(M) {
     const L = M.launch;
-    const body = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th);
+    const body = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n);
     body.fence = L.fence;
     return rollOut(body, STAGE, M.ints, (it, b) => (it.s === 'blow' ? P.blow(b) : P.bang(b)));
   }
 
-  const api = { MAX_CHIPS, SK, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
+  const api = { MAX_CHIPS, SK, nOf, sOfSide, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
     STAGE, createMatch, handicap, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ENGINE = api;
@@ -1693,10 +1713,11 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
   g.translate(cx, cy - hop * 10); g.scale(sc, sc); g.translate(-cx, -cy);
   let yTop = Infinity, yBot = -Infinity;
   const strips = [];
-  for (let j = 0; j < 6; j++) {
-    let a = j * S - th; a = Math.atan2(Math.sin(a), Math.cos(a));
+  const NF = p.faces.length, SF = P.sOf(NF);   // 5角・6角・7角
+  for (let j = 0; j < NF; j++) {
+    let a = j * SF - th; a = Math.atan2(Math.sin(a), Math.cos(a));
     const c = Math.cos(a); if (c <= 0.001) continue;
-    const yA = cy + R * Math.sin(a - S / 2), yB = cy + R * Math.sin(a + S / 2);
+    const yA = cy + R * Math.sin(a - SF / 2), yB = cy + R * Math.sin(a + SF / 2);
     yTop = Math.min(yTop, yA); yBot = Math.max(yBot, yB);
     strips.push({ j, c, yA, yB });
   }
@@ -1875,7 +1896,7 @@ function launch(w0, dampK) {
   const mkb = E.makeBody(G, w0, dampK);
   if (mkb.weak) { say('じしゃくに引っぱられて、転がりが弱い…'); hud(); }
   pen.body = mkb.body; pen.ticks = 0; pen.ints = []; pen.intsJ = 0; pen.req = null; pen.waitLand = null;
-  pen.launchP = { w0, dk: dampK, th: G.th, fence, weak };
+  pen.launchP = { w0, dk: dampK, th: G.th, fence, weak, n: E.nOf(sides[turn]) };
   pen.cpuTrigY = PASS_Y + R * (1 + Math.random() * 5); pen.cpuChecked = false;
   pen.drag = 0; acc = 0; state = 'rolling';
   tone(220, 0.08, 'triangle', 0.2, 440);
@@ -2051,7 +2072,7 @@ function beginTurn() {
   if (!s.human) {
     say(`${poisonMsg}${s.name}がねらっている…`);
     const greedy = Math.random() < s.ai.greed;
-    const base = greedy ? s.ai.aimBonus : s.ai.aimOk;
+    const base = aimFor(s, greedy ? 'bonus' : 'ok');
     const myi = turn;
     setTimeout(() => { if (state === 'aim' && turn === myi) cpuPre(myi, greedy); }, 500);
     const g = (Math.random() + Math.random() + Math.random() - 1.5) * 2;
@@ -2178,6 +2199,7 @@ function pencilRow(p, owned, extra) {
   b.style.setProperty('--pc', owned ? p.color : '#6d645a');
   b.innerHTML = `<span class="ph"><b></b><span class="tag"></span></span><small class="pn"></small><span class="pb"></span>`;
   b.querySelector('b').textContent = owned ? p.name : '？？？';
+  if (owned && p.faces && p.faces.length !== 6) { const sh = document.createElement('i'); sh.className = 'pshape'; sh.textContent = p.faces.length + '角'; b.querySelector('b').after(sh); }
   const cap = owned && p.cap && p.cap !== 'none' && RULES.capOf(p.cap);
   b.querySelector('.pn').textContent = owned ? (cap ? cap.name + ' 付き' : p.note) : 'ライバルに勝つと手に入る';
   if (cap) { const ci = document.createElement('i'); ci.className = 'pncap'; ci.innerHTML = ART.cap(cap.id, cap.color); b.querySelector('.pn').prepend(ci); }
@@ -2288,6 +2310,13 @@ function onlineSeek(p) {
   netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencil }, room ? { code: net.seek.code } : {})));
 }
 // れんしゅう相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
+// CPU のねらう強さ（机と、えんぴつの形ごとに覚えておく）
+const aimMemo = new Map();
+function aimFor(s, want) {
+  const n = E.nOf(s), key = (desk.zones.length || desk.rulers.length ? JSON.stringify(desk) : '') + n + want;
+  if (!aimMemo.has(key)) aimMemo.set(key, P.aim(desk, want, n));
+  return aimMemo.get(key);
+}
 function botAi(b) {
   const k = Math.max(0, Math.min(1, (b.rating - 1200) / 600));
   return { skill: 0.32 - 0.2 * k, greed: 0.25 + 0.3 * k, meddle: 0.3 + 0.4 * k, aimOk: P.aim(E.STAGE, 'ok'), aimBonus: P.aim(E.STAGE, 'bonus') };
@@ -2328,7 +2357,7 @@ function netPump() {
       if (!(state === 'rolling' && turn === 1 && pen && pen.body)) break;
       if (pen.req) { const me = sides[0]; me.chips = Math.min(MAX_CHIPS, me.chips + SK[pen.req].cost); me.usedInt = false; pen.req = null; }
       // 同じ計算で止まりかたを出す（転がりは端末によらず同じになる）
-      const L = pen.launchP, b0 = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th); b0.fence = L.fence;
+      const L = pen.launchP, b0 = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n); b0.fence = L.fence;
       const r = E.rollOut(b0, desk, pen.ints, intOn);
       const kind = r.r === d.kind ? r.r : d.kind, th = r.r === d.kind ? r.th : d.th;
       const b = pen.body; b.th = th; b.y = r.y; pen.th = th; pen.y = r.y; pen.waitLand = null;
@@ -2345,7 +2374,7 @@ function netPump() {
 }
 // 相手の転がりを、はじめから今の歩数まで計算しなおす（割りこみの歩数が届いたとき）
 function reRoll() {
-  const L = pen.launchP, b = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th); b.fence = L.fence;
+  const L = pen.launchP, b = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n); b.fence = L.fence;
   const ints = pen.ints.slice().sort((x, y) => x.at - y.at); pen.ints = ints;
   let j = 0, res = null;
   for (let t = 0; t < pen.ticks; t++) {
@@ -2432,9 +2461,9 @@ function onlineResume(m) {
   if (M.phase === 'rolling') {
     // 転がっている途中だった: 同じ計算で最後まで進める
     const L = M.launch;
-    pen.launchP = { w0: L.w0, dk: L.dk, th: L.th, fence: L.fence, weak: L.weak };
+    pen.launchP = { w0: L.w0, dk: L.dk, th: L.th, fence: L.fence, weak: L.weak, n: L.n || E.nOf(sides[turn]) };
     pen.ints = M.ints.slice(); state = 'rolling';
-    const b0 = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th); b0.fence = L.fence;
+    const b0 = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n || E.nOf(sides[turn])); b0.fence = L.fence;
     const r = E.rollOut(b0, desk, pen.ints, intOn);
     pen.body = b0; pen.th = b0.th; pen.y = b0.y; pen.ticks = r.ticks; pen.intsJ = pen.ints.length;
     if (turn === 0) { canon({ k: 'land', kind: r.r, th: r.th }); setTimeout(() => finish(r.r), 300); }
@@ -2451,7 +2480,7 @@ function onlineResume(m) {
   }
 }
 function beginTurnCpu() {
-  const s = sides[turn], greedy = Math.random() < s.ai.greed, base = greedy ? s.ai.aimBonus : s.ai.aimOk, myi = turn, my = bid;
+  const s = sides[turn], greedy = Math.random() < s.ai.greed, base = aimFor(s, greedy ? 'bonus' : 'ok'), myi = turn, my = bid;
   setTimeout(() => { if (state === 'aim' && turn === myi) cpuPre(myi, greedy); }, 500);
   const g = (Math.random() + Math.random() + Math.random() - 1.5) * 2;
   setTimeout(() => { if (my === bid && state === 'aim' && sides[turn] === s) launch(base * (1 + g * s.ai.skill)); }, 1100);
@@ -2897,14 +2926,15 @@ const { FACE_OPTS, costOf } = RULES, MAX_CUSTOM = 6;
 const RULE_TEXT = `・はじめ ${RULES.BASE_BUDGET}ポイント。ミスの面を1つ入れるごとに +${RULES.PER_MISS}ポイント（ミスは${RULES.MAX_MISS}つまで）` +
   '<br>・ミス1つで：こうげき40・かいしん45　ミス2つで：こうげき50・かいしん60　ミス3つで：かいしん80' +
   '<br>・こうげきの面（こうげき・かいしん・すいとり）は2つ以上いる' +
-  '<br>・かいしんと もういっかいは1つまで、どくは2つまで';
+  '<br>・かいしんと もういっかいは1つまで、どくは2つまで' +
+  '<br>・形：6角がふつう。5角は ●−1（止めにくいが強い面がよく出る）、7角は ●+2（止めやすいが面が多い）';
 const MK_COLORS = ['#2f6fd0', '#2f9a58', '#e3a000', '#7b4bb3', '#e8762b', '#1aa3a3', '#c8323a', '#d0559a', '#5a6270', '#7a5230'];
 let mk = null; // つくっているえんぴつ（見本を回す）
 
 function makerList() {
   mk = null;
   const list = save.custom || [];
-  const el = sheet(`<h2>えんぴつをつくる</h2><p class="lead">6つの面を選んで、じぶんだけのえんぴつを作ろう！</p>
+  const el = sheet(`<h2>えんぴつをつくる</h2><p class="lead">形と面を選んで、じぶんだけのえんぴつを作ろう！</p>
     <button class="btn" id="mkNew">＋ あたらしく作る</button><div class="list" id="lst"></div>
     <p class="ruleex">${AI('bulb', '#ffe066')}<span class="rf miss">ミス</span> の面を入れると、強い面を もっと入れられるよ！</p>
     <details class="rules"><summary>くわしい決まり</summary><p>${RULE_TEXT}</p></details>
@@ -2934,6 +2964,8 @@ function editPencil(orig) {
     <div class="mkstep" data-s="0">
     <p class="rule">${AI('bulb', '#ffe066')}強い面ほど ●（ポイント）を使う。ミスの面を入れると ● がふえる</p>
     <button class="btn sub mkauto" id="mkAuto"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで 面をきめる</button>
+    <p class="capttl">えんぴつの形</p>
+    <div class="shapes" id="mkShape"></div>
     <p class="capttl">面をタップして変える</p>
     <div class="faces" id="mkFaces"></div>
     <div class="opts hidden" id="mkOpts"></div>
@@ -2974,8 +3006,34 @@ function editPencil(orig) {
     b.onclick = () => { p.color = c; paint(); };
     el.querySelector('#mkCol').appendChild(b);
   });
+  // 形を変える: 面を足すときは こうげき10、へらすときは キャップの面でない うしろの面から
+  const setShape = (n) => {
+    while (p.faces.length < n) p.faces.push(['atk', 10]);
+    while (p.faces.length > n) {
+      // 決まりに合うまま消せる面を選ぶ（合う中では、点数をいちばん残せるもの）
+      let best = -1, bs = -1;
+      p.faces.forEach((f, j) => {
+        if (RULES.isTrigger(f[0])) return;
+        const g = p.faces.filter((_, k) => k !== j), ck = RULES.check(g, p.cap);
+        const sc = (ck.why.filter((w) => !/点数が|面の数/.test(w)).length ? 0 : 100) - Math.abs(ck.budget - ck.points) - (ck.points > ck.budget ? 50 : 0);
+        if (sc > bs) { bs = sc; best = j; }
+      });
+      p.faces.splice(best < 0 ? p.faces.length - 1 : best, 1);
+    }
+    mk.slot = -1; paint();
+  };
   function paint() {
     el.querySelectorAll('#mkCol .col').forEach((b, k) => b.classList.toggle('on', COLS[k] === p.color));
+    const sh = el.querySelector('#mkShape'); sh.innerHTML = '';
+    for (const x of RULES.SHAPES) {
+      const b = document.createElement('button'); b.className = 'shp' + (p.faces.length === x.n ? ' on' : '');
+      b.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><polygon points="${Array.from({ length: x.n }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI * 2 / x.n; return (10 * Math.cos(a)).toFixed(1) + ',' + (10 * Math.sin(a)).toFixed(1); }).join(' ')}"/></svg><b>${x.name}</b><small>${x.budget ? (x.budget > 0 ? '●+' : '●') + x.budget : 'ふつう'}</small>`;
+      b.onclick = () => setShape(x.n);
+      sh.appendChild(b);
+    }
+    const shp = RULES.shapeOf(p.faces.length);
+    let sn = el.querySelector('#mkShapeNote'); if (!sn) { sn = document.createElement('p'); sn.id = 'mkShapeNote'; sn.className = 'shpnote'; sh.after(sn); }
+    sn.textContent = shp ? shp.note : '';
     const fx = el.querySelector('#mkFaces'); fx.innerHTML = '';
     p.faces.forEach((f, k) => {
       const b = document.createElement('button'); b.className = 'face' + (mk.slot === k ? ' on' : '');
@@ -3077,7 +3135,7 @@ function drawPreview(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   g.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
   const q = t / 1600, n = Math.floor(q), f = Math.min(1, (q - n) * 3.5), e = f * f * (3 - 2 * f);
-  drawPencil(mk.p, (h / k) / 2 - 4, (n + e) * S, 1, 1, 0, 0, g, 150);
+  drawPencil(mk.p, (h / k) / 2 - 4, (n + e) * P.sOf(mk.p.faces.length), 1, 1, 0, 0, g, 150);
 }
 
 
@@ -3199,7 +3257,7 @@ if (save.net.live && Date.now() - save.net.live < 15 * 60 * 1000) {
   netConnect(() => setTimeout(() => { if (!net.match) { save.net.live = 0; store(); } }, 3000));
 }
 // 画面の撮影用（?shot=1 のときだけ）
-if (/[?&]shot=1/.test(location.search)) window.__dev = { get sides() { return sides; }, get save() { return save; }, end, hud, renderSkills, say, floatNum, popup, shakeIt, topLabel: () => label(pen.side.faces[((Math.round(pen.th / S) % 6) + 6) % 6]), atkTop: () => { const j = pen.side.faces.findIndex((f) => f[0] === 'atk'); if (j >= 0) pen.th = j * S; } };
+if (/[?&]shot=1/.test(location.search)) window.__dev = { get sides() { return sides; }, get save() { return save; }, end, hud, renderSkills, say, floatNum, popup, shakeIt, topLabel: () => { const n = pen.side.faces.length; return label(pen.side.faces[((Math.round(pen.th / P.sOf(n)) % n) + n) % n]); }, atkTop: () => { const j = pen.side.faces.findIndex((f) => f[0] === 'atk'); if (j >= 0) pen.th = j * P.sOf(pen.side.faces.length); } };
 }
 </script>
 </body>
