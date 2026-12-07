@@ -281,16 +281,17 @@ input,textarea{-webkit-user-select:text;user-select:text}
   // [種類, 値, 点数, 入れるのに必要なミスの面の数]
   // 打点が高い面ほど点数が高く、ミスの面も入れないと使えない
   const FACE_OPTS = [
-    ['atk', 10, 1, 0], ['atk', 20, 2, 0], ['atk', 30, 3, 0], ['atk', 40, 4, 1], ['atk', 50, 5, 2],
+    ['atk', 10, 1, 0], ['atk', 20, 2, 0], ['atk', 30, 3, 0], ['atk', 40, 4, 1], ['atk', 50, 6, 2],
     ['crit', 45, 4, 1], ['crit', 60, 6, 2], ['crit', 80, 8, 3], ['heal', 20, 1, 0], ['heal', 30, 2, 0],
     ['guard', 0, 1, 0], ['charge', 0, 2, 0], ['drain', 20, 3, 0], ['poison', 0, 1, 0], ['again', 0, 3, 0], ['miss', 0, 0, 0],
   ];
-  // ミスの面の数で、使える点数が決まる（ミスが多いほど、ほかの面を強くできる）
-  const BUDGET_BY_MISS = [13, 13, 14, 15];
+  // ミスの面を1つ入れるごとに、使える点数の枠が増える（ミスが多いほど、ほかの面を強くできる）
+  const BASE_BUDGET = 13, PER_MISS = 1, MAX_MISS = 3;
+  const BUDGET_BY_MISS = Array.from({ length: MAX_MISS + 1 }, (_, i) => BASE_BUDGET + PER_MISS * i);
   // キャップ: 鉛筆に1つかぶせる。武器を持つか、戦いの途中で進化する
   const CAPS = [
     { id: 'none', name: 'キャップなし', kind: '', cost: 0, note: '' },
-    { id: 'sword', name: 'つるぎキャップ', kind: '武器', cost: 4, icon: '剣', color: '#9aa3ad', note: 'こうげき・かいしん・すいとり +10' },
+    { id: 'sword', name: 'つるぎキャップ', kind: '武器', cost: 5, icon: '剣', color: '#9aa3ad', note: 'こうげき・かいしん・すいとり +10' },
     { id: 'shield', name: 'たてキャップ', kind: '武器', cost: 3, icon: '盾', color: '#3f74c9', note: '受けるダメージ いつも −6' },
     { id: 'evolve', name: 'しんかキャップ', kind: '進化', cost: 3, icon: '進', color: '#e0503c', note: 'HPが半分以下で進化：ミスがぜんぶ こうげき30 に' },
     { id: 'grow', name: 'せいちょうキャップ', kind: '進化', cost: 2, icon: '育', color: '#3aa35c', note: '3回転がすと進化：こうげき・かいしん +15' },
@@ -335,7 +336,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 
   const label = ([k, v]) => ({ atk: 'こうげき' + v, crit: 'かいしん' + v, heal: 'かいふく' + v, guard: 'まもり', miss: 'ミス',
     charge: 'ためる', drain: 'すいとり' + v, poison: 'どく', again: 'もういっかい' })[k] || k;
-  var api = { label, needOf, FACE_OPTS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, evolvedFaces,
+  var api = { label, needOf, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, evolvedFaces,
     SWORD: 10, SHIELD: 6, GROW_AT: 3 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RULES = api;
@@ -952,7 +953,7 @@ function drawFence() {
 
 // ---------- 鉛筆をつくる ----------
 const { FACE_OPTS, costOf } = RULES, MAX_CUSTOM = 6;
-const RULE_TEXT = 'ミスの面が多いほど、使える点数が増える（' + RULES.BUDGET_BY_MISS.map((b, i) => `ミス${i}面 ${b}点`).join('・') + '）' +
+const RULE_TEXT = `ミスの面を1つ入れるごとに、使える点数の枠が${RULES.PER_MISS}点増える（はじめ${RULES.BASE_BUDGET}点・ミス${RULES.MAX_MISS}面で${RULES.BASE_BUDGET + RULES.PER_MISS * RULES.MAX_MISS}点）` +
   '<br>打点の高い面は、ミスの面を入れないと使えない（こうげき40・かいしん45はミス1面、こうげき50・かいしん60はミス2面、かいしん80はミス3面）' +
   '<br>こうげき/かいしん/すいとりを2面以上・かいしんともういっかいは1面まで・どくは2面まで・キャップは1つ';
 const MK_COLORS = ['#2f6fd0', '#2f9a58', '#e3a000', '#7b4bb3', '#e8762b', '#1aa3a3', '#c8323a', '#d0559a', '#5a6270', '#7a5230'];
@@ -1005,7 +1006,7 @@ function editPencil(orig) {
     p.faces.forEach((f, k) => {
       const b = document.createElement('button'); b.className = 'face' + (mk.slot === k ? ' on' : '');
       b.innerHTML = '<b></b><small></small>';
-      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = costOf(f) + '点' + (RULES.needOf(f) ? `・ミス${RULES.needOf(f)}` : '');
+      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = f[0] === 'miss' ? `枠 +${RULES.PER_MISS}点` : costOf(f) + '点' + (RULES.needOf(f) ? `・ミス${RULES.needOf(f)}` : '');
       b.onclick = () => { mk.slot = mk.slot === k ? -1 : k; paint(); };
       fx.appendChild(b);
     });
@@ -1022,7 +1023,8 @@ function editPencil(orig) {
     }
     const ck = RULES.check(p.faces, p.cap);
     const pe = el.querySelector('#mkPts');
-    pe.textContent = `ポイント ${ck.points} / ${ck.budget}（ミス${RULES.missOf(p.faces)}面）`;
+    const nm = RULES.missOf(p.faces);
+    pe.textContent = `ポイント ${ck.points} / ${ck.budget}` + (nm ? `（はじめ${RULES.BASE_BUDGET}点＋ミス${nm}面で+${ck.budget - RULES.BASE_BUDGET}）` : `（ミスを入れると枠が増える）`);
     pe.classList.toggle('over', ck.points > ck.budget);
     const wy = el.querySelector('#mkWhy');
     const hint = p.cap === 'evolve' && !RULES.missOf(p.faces) ? '\n（ミスの面がないと、進化しても変わりません）' : '';
@@ -1035,7 +1037,7 @@ function editPencil(orig) {
       const head = document.createElement('p'); head.textContent = `${mk.slot + 1}つ目の面を選ぶ`; op.appendChild(head);
       for (const o of FACE_OPTS) {
         const b = document.createElement('button'); b.className = 'opt';
-        b.textContent = `${label(o)}（${o[2]}点${o[3] ? `・ミス${o[3]}面いる` : ''}）`;
+        b.textContent = o[0] === 'miss' ? `${label(o)}（点数の枠 +${RULES.PER_MISS}）` : `${label(o)}（${o[2]}点${o[3] ? `・ミス${o[3]}面いる` : ''}）`;
         if (o[3] > RULES.missOf(p.faces.filter((x, j) => j !== mk.slot))) b.classList.add('lock');
         b.onclick = () => { p.faces[mk.slot] = [o[0], o[1]]; mk.slot = -1; knock(0.4); paint(); };
         op.appendChild(b);
