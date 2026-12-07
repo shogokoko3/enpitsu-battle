@@ -712,6 +712,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .shapes .shp b{font-size:15px}.shapes .shp small{font-size:11px;opacity:.75}
 .shapes .shp.on{border-color:#2f6fd0;background:#e8f0fd;box-shadow:0 0 0 2px #2f6fd0 inset}.shapes .shp.on polygon{fill:#ffd34d}
 .pshape{font-style:normal;font-size:11px;font-weight:900;background:#2f6fd0;color:#fff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.capb .eqlist{display:block;font-size:11px;line-height:1.5;margin-top:4px;opacity:.85}
 .shpnote,.sheet.solid .shpnote{font-size:12px;margin:2px 0 6px;color:#5a4636!important;opacity:1!important;text-align:center;width:100%}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3054,7 +3055,10 @@ function editPencil(orig) {
       b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>● ${c.cost} ポイント</small>` : '');
       if (!hasCap(c.id)) continue;   // ガチャで手に入れるまで使えない（下にまとめて出す）
       if (c.id === 'gear' && p.cap === 'gear') {   // 選べるつるぎ・たての一覧
-        b.querySelector('small').textContent = c.note + '　' + RULES.EQUIP.map((e) => `【${e.type}】${e.name}：${e.note}`).join('　');
+        // 説明の欄は capLine に置きかわっているので、その下に一覧を足す
+        const eqn = document.createElement('small'); eqn.className = 'eqlist';
+        eqn.textContent = RULES.EQUIP.map((e) => `【${e.type}】${e.name}：${e.note}`).join('　');
+        (b.querySelector('.cone') || b.children[1]).appendChild(eqn);
       }
       b.onclick = () => {
         p.cap = c.id;
