@@ -643,6 +643,16 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
 .gget .gbig .ic{border-radius:50%;box-shadow:0 0 0 5px var(--rc,#7ab8e8),0 0 24px 6px var(--rc,#7ab8e8)}
 .gget.r1{--rc:#7ab8e8}.gget.r2{--rc:#c48af0}.gget.r3{--rc:#ffcf3a}
 .gget.r3{background:radial-gradient(circle at 50% 30%,#fff6c8,#ffd84a 60%,#f0a800)!important}
+
+/* r16 */
+.resface .bub{white-space:normal!important;max-width:none!important;min-width:10em;flex:0 1 auto;word-break:keep-all;overflow-wrap:anywhere}
+.sheet:not(.ov)::after{position:static!important;flex:none;width:100%;height:110px;z-index:auto;opacity:.5}
+.mksave{width:auto!important;align-self:stretch;max-width:none!important;margin-left:calc(-1 * (var(--sl) + 18px))!important;margin-right:calc(-1 * (var(--sr) + 18px))!important;padding-left:calc(var(--sl) + 18px)!important;padding-right:calc(var(--sr) + 18px)!important}
+.mksave>*{max-width:420px;margin-left:auto;margin-right:auto}
+.mkstep{padding-bottom:110px!important}
+.skills .sk .need{top:-15px!important;right:50%!important;transform:translateX(50%);white-space:nowrap;font-size:10.5px!important;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.fc span{font-size:11.5px}
+.sheet .lead,.sheet .ruleex,.capb small,.gtx,.cone p{word-break:keep-all;overflow-wrap:anywhere}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -829,14 +839,14 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
   const BASE_BUDGET = 13, PER_MISS = 1, MAX_MISS = 3;
   const BUDGET_BY_MISS = Array.from({ length: MAX_MISS + 1 }, (_, i) => BASE_BUDGET + PER_MISS * i);
   // キャップ: 鉛筆に1つかぶせる。キャップにも鉛筆と同じ6つの面がある。
-  //  - 鉛筆の「起動の面」（装備・進化・成長）が出ると、キャップが起動する。それまでは何もしない
-  //  - 起動すると、起動の面は「技の面」(tech)に変わる。ほかの5面には小さな効果(small)が付く
+  //  - 鉛筆の「起動の面」（装備・しんか・成長）が出ると、キャップが起動する。それまでは何もしない
+  //  - 起動すると、起動の面は「技の面」(tech)に変わる。ほかの5面には小さなこうか(small)が付く
   // rarity: ガチャのレア度（1〜3）
   const CAPS = [
     { id: 'none', name: 'キャップなし', kind: '', cost: 0, note: '' },
-    { id: 'gear', name: 'そうびキャップ', kind: '剣・盾', rarity: 1, cost: 0, icon: '', color: '#3f8fd8', trigger: 'equip', tech: ['geart', 0],
-      techNote: '選んだ剣・盾の技', small: 'えらんだ剣・盾で変わる（つるぎなら こうげき+5）' },
-    { id: 'evolve', name: 'しんかキャップ', kind: '進化', rarity: 1, cost: 1, icon: '', color: '#e0503c', trigger: 'evo', tech: ['evot', 40],
+    { id: 'gear', name: 'そうびキャップ', kind: 'つるぎ・たて', rarity: 1, cost: 0, icon: '', color: '#3f8fd8', trigger: 'equip', tech: ['geart', 0],
+      techNote: '選んだつるぎ・たての技', small: 'えらんだつるぎ・たてで変わる（つるぎなら こうげき+5）' },
+    { id: 'evolve', name: 'しんかキャップ', kind: 'しんか', rarity: 1, cost: 1, icon: '', color: '#e0503c', trigger: 'evo', tech: ['evot', 40],
       techNote: 'しんか40：こうげき40', small: 'ミスの面が こうげき20 に' },
     { id: 'grow', name: 'せいちょうキャップ', kind: '成長', rarity: 1, cost: 0, icon: '', color: '#3aa35c', trigger: 'growf', tech: ['growt', 5],
       techNote: 'せいちょう：出るたび こうげき・かいしん +5（重なる）', small: 'こうげき・かいしんが どんどん +5' },
@@ -855,31 +865,31 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
     { id: 'erase', name: 'けしゴムキャップ', kind: '相手', rarity: 3, cost: 0, icon: '', color: '#5a9ec9', trigger: 'erase', tech: ['eraset', 0],
       techNote: '相手のまもり・ためる・キャップのパワーアップと、自分のどくを消す', small: '自分は どくを受けない' },
     { id: 'mirror', name: 'かがみキャップ', kind: '相手', rarity: 3, cost: 0, icon: '', color: '#7a8aa0', trigger: 'mirror', tech: ['mirrort', 0],
-      techNote: '次に受ける攻撃を そのまま相手に返す', small: '受けたダメージの1割を 相手に返す' },
+      techNote: '次に受けるこうげきを そのまま相手に返す', small: '受けたダメージの1割を 相手に返す' },
   ];
   const TRIGGER_NAME = { equip: 'そうび', evo: 'しんか', growf: 'せいちょう', shave: 'けずる', twin: 'ぶんしん', lot: 'くじ', jet: 'ロケット', mag: 'じしゃく', curse: 'のろう', erase: 'けす', mirror: 'うつす' };
   for (const c of CAPS) if (c.trigger) {
     c.note = c.id === 'gear'
-      ? '「そうび」の面が出たら、剣か盾を1つ選んで装着。装備の面 → その剣・盾の技／ほかの面 → 小さな効果'
+      ? '「そうび」の面が出たら、つるぎかたてを1つ選んで装着。装備の面 → そのつるぎ・たての技／ほかの面 → 小さなこうか'
       : `「${TRIGGER_NAME[c.trigger]}」の面が出るとパワーアップ。その面 → ${c.techNote}／ほかの面 → ${c.small}`;
     c.short = c.small;
   }
-  // 装備キャップで選べる剣と盾。tech: 装備の面が出たときの技 / small: ほかの面の小さな効果
-  //  small の種類: atkPlus(攻撃の面+) critPlus(かいしんの面+) healEach(どの面でも回復) healOnAtk(攻撃の面で回復)
-  //               dmgCut(受けるダメージ−) thorns(攻撃を受けたら相手にダメージ)
+  // 装備キャップで選べるつるぎとたて。tech: 装備の面が出たときの技 / small: ほかの面の小さなこうか
+  //  small の種類: atkPlus(こうげきの面+) critPlus(かいしんの面+) healEach(どの面でも回復) healOnAtk(こうげきの面で回復)
+  //               dmgCut(受けるダメージ−) thorns(こうげきを受けたら相手にダメージ)
   const EQUIP = [
-    { id: 'sword', type: '剣', name: 'つるぎ', icon: '', color: '#9aa3ad', tech: { atk: 30 }, small: { atkPlus: 5 } },
-    { id: 'great', type: '剣', name: 'おおがたな', icon: '', color: '#6c7480', tech: { atk: 45 }, small: { critPlus: 10 } },
-    { id: 'dagger', type: '剣', name: 'どくのたんけん', icon: '', color: '#7b4bb3', tech: { atk: 15, poison: 1 }, small: { atkPlus: 3 } },
-    { id: 'vamp', type: '剣', name: 'すいとりのけん', icon: '', color: '#b5473a', tech: { drain: 30 }, small: { healOnAtk: 4 } },
-    { id: 'shield', type: '盾', name: 'たて', icon: '', color: '#3f74c9', tech: { guard: 1, heal: 10 }, small: { healEach: 3 } },
-    { id: 'bigshield', type: '盾', name: 'おおだて', icon: '', color: '#2c5a9e', tech: { guard: 1, heal: 25 }, small: { dmgCut: 2 } },
-    { id: 'thorn', type: '盾', name: 'とげのたて', icon: '', color: '#3d8a7a', tech: { guard: 1, atk: 15 }, small: { thorns: 4 } },
+    { id: 'sword', type: 'つるぎ', name: 'つるぎ', icon: '', color: '#9aa3ad', tech: { atk: 30 }, small: { atkPlus: 5 } },
+    { id: 'great', type: 'つるぎ', name: 'おおがたな', icon: '', color: '#6c7480', tech: { atk: 45 }, small: { critPlus: 10 } },
+    { id: 'dagger', type: 'つるぎ', name: 'どくのたんけん', icon: '', color: '#7b4bb3', tech: { atk: 15, poison: 1 }, small: { atkPlus: 3 } },
+    { id: 'vamp', type: 'つるぎ', name: 'すいとりのけん', icon: '', color: '#b5473a', tech: { drain: 30 }, small: { healOnAtk: 4 } },
+    { id: 'shield', type: 'たて', name: 'たて', icon: '', color: '#3f74c9', tech: { guard: 1, heal: 10 }, small: { healEach: 3 } },
+    { id: 'bigshield', type: 'たて', name: 'おおだて', icon: '', color: '#2c5a9e', tech: { guard: 1, heal: 25 }, small: { dmgCut: 2 } },
+    { id: 'thorn', type: 'たて', name: 'とげのたて', icon: '', color: '#3d8a7a', tech: { guard: 1, atk: 15 }, small: { thorns: 4 } },
   ];
   const techText = (t) => [t.guard && 'まもり', t.heal && `かいふく${t.heal}`, t.atk && `こうげき${t.atk}`, t.drain && `すいとり${t.drain}`, t.poison && 'どく']
     .filter(Boolean).join('＋');
-  const smallText = (m) => [m.atkPlus && `攻撃の面 +${m.atkPlus}`, m.critPlus && `かいしんの面 +${m.critPlus}`, m.healEach && `どの面が出ても かいふく${m.healEach}`,
-    m.healOnAtk && `攻撃の面で かいふく${m.healOnAtk}`, m.dmgCut && `受けるダメージ −${m.dmgCut}`, m.thorns && `攻撃を受けたら 相手に${m.thorns}ダメージ`]
+  const smallText = (m) => [m.atkPlus && `こうげきの面 +${m.atkPlus}`, m.critPlus && `かいしんの面 +${m.critPlus}`, m.healEach && `どの面が出ても かいふく${m.healEach}`,
+    m.healOnAtk && `こうげきの面で かいふく${m.healOnAtk}`, m.dmgCut && `受けるダメージ −${m.dmgCut}`, m.thorns && `こうげきを受けたら 相手に${m.thorns}ダメージ`]
     .filter(Boolean).join('・');
   for (const e of EQUIP) { e.techNote = techText(e.tech); e.smallNote = smallText(e.small); e.note = `技：${e.techNote}／ほかの面：${e.smallNote}`; }
   const equipOf = (id) => EQUIP.find((e) => e.id === id) || null;
@@ -916,12 +926,12 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
       if (t !== trig && n) why.push(`「${TRIGGER_NAME[t]}」の面は${users}のときだけ`);
     }
     const atk = faces.filter((f) => f[0] === 'atk' || f[0] === 'crit' || f[0] === 'drain').length;
-    if (atk < api.MIN_ATTACK) why.push(`攻撃の面（こうげき・かいしん・すいとり）は${api.MIN_ATTACK}面以上`);
+    if (atk < api.MIN_ATTACK) why.push(`こうげきの面（こうげき・かいしん・すいとり）は${api.MIN_ATTACK}面以上`);
     return { ok: why.length === 0, why, points, budget, count };
   }
 
   // キャップが起動したあとの鉛筆の面（ゲームと計算で同じものを使う）。lv: せいちょうの重なり（起動で1）
-  // item: 装備キャップで選んだ剣・盾の id
+  // item: 装備キャップで選んだつるぎ・たての id
   function capFaces(faces, cap, lv, item) {
     const c = capOf(cap), e = equipOf(item);
     if (!c.trigger) return faces.map((f) => f.slice());
@@ -984,7 +994,7 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
       name, human, ai, hp: pencil.hp || 100, max: pencil.hp || 100, guard: false, charge: false, poison: 0,
       chips: 1, sharpen: false, fence: false, usedInt: false };
   }
-  // キャップの名前・しるし・色・小さな効果（装備キャップは選んだ剣・盾のもの）
+  // キャップの名前・しるし・色・小さなこうか（装備キャップは選んだつるぎ・たてのもの）
   function capDesc(s) {
     const c = RULES.capOf(s.cap), e = s.cap === 'gear' && RULES.equipOf(s.item);
     if (e) return { name: e.name, icon: e.icon, color: e.color, small: e.smallNote, tech: e.techNote, note: `${e.type}「${e.name}」 ${e.note}` };
@@ -996,7 +1006,7 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
     s.pencil = Object.assign({}, s.base, { faces: RULES.capFaces(s.base.faces, s.cap, s.lv, s.item), capOn: true, baseFaces: s.base.faces, lv: s.lv, item: s.item, cap: s.cap });
     (fx || QUIET).pencilChanged(old, s.pencil);
   }
-  // 起動の面（キャップごとに1つ）が出た → キャップが起動する。装備キャップは item（選んだ剣・盾）
+  // 起動の面（キャップごとに1つ）が出た → キャップが起動する。装備キャップは item（選んだつるぎ・たて）
   function activate(G, i, item, fx) {
     fx = fx || QUIET;
     const s = G.sides[i], c = RULES.capOf(s.cap), word = RULES.TRIGGER_NAME[c.trigger];
@@ -1067,7 +1077,7 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
   let again = false, shieldNote = '', choose = false;
   const smOf = (x) => (x.on && x.item ? RULES.equipOf(x.item).small : {});
   const capOn = (x, id) => x.on && x.cap === id;
-  // じしゃくキャップの小さな効果: 金色の線の少し手前でも2倍
+  // じしゃくキャップの小さなこうか: 金色の線の少し手前でも2倍
   let magNote = '';
   if (kind === 'ok' && capOn(me, 'mag') && y < P.BONUS_Y + P.R) {
     kind = 'bonus'; magNote = '（じしゃくキャップ：金色に引きよせて2倍）'; fx.capFire(turn, '磁 2倍');
@@ -1118,7 +1128,7 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
     if (me.cursed === fi) { f = ['miss', 0]; me.cursed = -1; cursedHit = true; }
     const k = f[0];
     const capC = capDesc(me);
-    // キャップの小さな効果が付いた面か（起動前の面と比べる）
+    // キャップの小さなこうかが付いた面か（起動前の面と比べる）
     const smallOn = me.on && p.baseFaces && !RULES.isTrigger(p.baseFaces[fi][0]) && p.baseFaces[fi].join() !== f.join();
     let mult = kind === 'bonus' ? 2 : 1;
     if (me.charge && k !== 'charge' && !RULES.isTrigger(k)) { mult *= 2; me.charge = false; }
@@ -1131,7 +1141,7 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
     if (smallOn) fx.capFire(turn, smallTxt);
     if (RULES.isTrigger(k)) {
       if (me.cap !== 'gear') activate(G, turn, null, fx);
-      else choose = true;   // 装備キャップ: 剣・盾を選ぶ（人・相手・CPU の分け方は呼ぶ側）
+      else choose = true;   // 装備キャップ: つるぎ・たてを選ぶ（人・相手・CPU の分け方は呼ぶ側）
     } else if (k === 'geart') {
       const e = RULES.equipOf(me.item), tc = e.tech, parts = [];
       if (tc.guard) { me.guard = true; parts.push('まもり中'); }
@@ -1190,8 +1200,8 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
       say(`${me.name}のキャップの技：` + (gone.length ? `${foe.name}の${gone.join('・')}を消した` : '消すものがなかった'));
     } else if (k === 'mirrort') {
       me.mirror = true; fx.capFire(turn, 'かがみ！');
-      fx.popup(`${capC.icon} かがみ！<small>次に受ける攻撃をはね返す</small>`, '#d8e4f0'); fx.tone(1320, 0.3, 'sine', 0.1, 1760);
-      say(`${me.name}のキャップの技：次に受ける攻撃を、そのまま相手に返す`);
+      fx.popup(`${capC.icon} かがみ！<small>次に受けるこうげきをはね返す</small>`, '#d8e4f0'); fx.tone(1320, 0.3, 'sine', 0.1, 1760);
+      say(`${me.name}のキャップの技：次に受けるこうげきを、そのまま相手に返す`);
     } else if (k === 'growt') {
       me.lv++; capRefresh(G, turn, fx);
       fx.popup(`${capC.icon} せいちょう！<small>Lv${me.lv}：こうげき・かいしん +5</small>`, '#9ff0b8'); fx.tone(523, 0.12, 'triangle', 0.12, 0); fx.tone(784, 0.2, 'triangle', 0.12, 0, 0.1);
@@ -1229,11 +1239,11 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
     } else if (cursedHit) {
       fx.popup('のろい…ミス', '#c9a8ff'); fx.tone(160, 0.4, 'triangle', 0.1, 90); say(`のろわれた面が出た… ミス（のろいは消えた）`);
     } else { fx.popup('ミス', '#ddd'); fx.tone(200, 0.2, 'square', 0.06, 150); say('ミス…'); }
-    // スキル系キャップの小さな効果
+    // スキル系キャップの小さなこうか
     if (capOn(me, 'shave') && k !== 'shavet') { me.chips = Math.min(MAX_CHIPS, me.chips + 1); fx.capFire(turn, 'けずりカス +1'); }
     if (capOn(me, 'twin') && (k === 'charge' || k === 'again')) { heal(me, turn, 8); fx.capFire(turn, '回 +8'); sayMore('（ふたごキャップ：かいふく8）'); }
     if (magNote) sayMore(magNote);
-    // 剣・盾の小さな効果（面が出たときの回復）
+    // つるぎ・たての小さなこうか（面が出たときの回復）
     const mm = smOf(me), hEach = k !== 'geart' && !RULES.isTrigger(k) ? (mm.healEach || 0) + (isAtk && mm.healOnAtk ? mm.healOnAtk : 0) : 0;
     if (hEach) {
       heal(me, turn, hEach); fx.capFire(turn, `回 +${hEach}`);
@@ -1246,7 +1256,7 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
 
   // ---------- 1つの対戦を、届いた手から組み立てる（サーバーの審判・つなぎ直し・Bot の記録） ----------
   // 手: { k:'skill', s } 振る前のスキル / { k:'launch', w0, dk } / { k:'int', s, at } 割りこみ（転がす側が当てた歩数）
-  //     { k:'land', kind, th } 止まった結果（審判が計算して確かめる） / { k:'equip', id } 剣・盾
+  //     { k:'land', kind, th } 止まった結果（審判が計算して確かめる） / { k:'equip', id } つるぎ・たて
   // 手を出すのはいつも「番の側」。割りこみだけは番でない側のスキルだが、転がす側の画面が当てた歩数を書く
   const STAGE = { zones: [], rulers: [] };
   function createMatch(pencils, seed, first) {
@@ -1585,16 +1595,16 @@ const FX = {
 const mkSide = E.mkSide, capDesc = E.capDesc;
 function capRefresh(i) { E.capRefresh(G, i, FX); }
 function activate(i, item) { E.activate(G, i, item, FX); }
-// CPU が選ぶ剣・盾（ライバルの好み → なければ HP で決める）
+// CPU が選ぶつるぎ・たて（ライバルの好み → なければ HP で決める）
 function cpuEquip(i) {
   const s = sides[i];
   if (s.base.item) return s.base.item;
   return s.hp <= s.max * 0.5 ? 'bigshield' : 'great';
 }
-// 剣・盾を選ぶ画面（装備の面が出たとき）
+// つるぎ・たてを選ぶ画面（装備の面が出たとき）
 function chooseEquip(i, done) {
   const s = sides[i];
-  const el = overlay(`<h2>装備をえらぶ</h2><p>${s.name}：剣か盾を1つ選んで装着する。装備の面はその技に変わり、ほかの面に小さな効果が付く（この対戦のあいだ）</p><div class="list" id="eql"></div>`);
+  const el = overlay(`<h2>装備をえらぶ</h2><p>${s.name}：つるぎかたてを1つ選んで装着する。装備の面はその技に変わり、ほかの面に小さなこうかが付く（この対戦のあいだ）</p><div class="list" id="eql"></div>`);
   let type = '';
   for (const e of RULES.EQUIP) {
     if (e.type !== type) { type = e.type; const h = document.createElement('p'); h.className = 'capttl'; h.textContent = type; el.querySelector('#eql').appendChild(h); }
@@ -1688,7 +1698,7 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
   g.restore();
 }
 
-// キャップの面に書く字（起動の面は「技」、ほかは小さな効果）
+// キャップの面に書く字（起動の面は「技」、ほかは小さなこうか）
 function capFaceLabel(cap, f, lv, item) {
   if (!f) return '';
   const k = f[0], atk = k === 'atk' || k === 'crit' || k === 'drain';
@@ -1772,14 +1782,14 @@ function drawDesk() {
     txt('ものさし', W - 8, y + 4, 'rgba(90,70,20,.8)', 9, 'right');
   }
   ctx.fillStyle = 'rgba(120,210,120,.13)'; ctx.fillRect(vx, BONUS_Y, vw, PASS_Y - BONUS_Y);
-  if (!(popAt > performance.now())) { ctx.save(); ctx.globalAlpha = 0.5; txt('ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6, '#fff', 18, 'center'); ctx.restore(); }
+  if (!(popAt > performance.now())) { ctx.save(); ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,60,20,.6)'; ctx.strokeText('ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.fillStyle = '#eaffdf'; ctx.fillText('ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.restore(); }
   ctx.fillStyle = 'rgba(242,182,50,.45)'; ctx.fillRect(vx, EDGE_Y, vw, BONUS_Y - EDGE_Y);
   deskTag('★ ギリギリ ×2', 8, BONUS_Y - 10, '#f2b632', '#3b2410');
   ctx.fillStyle = '#e1b27f'; ctx.fillRect(vx, EDGE_Y - 4, vw, 5);
   ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(vx, EDGE_Y - 22, vw, 18);
   ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(vx, PASS_Y); ctx.lineTo(V.x1, PASS_Y); ctx.stroke(); ctx.setLineDash([]);
-  if (!(popAt > performance.now())) deskTag('ここを越える', 8, PASS_Y - 10, 'rgba(25,14,6,.78)', '#fff');
+  if (!(popAt > performance.now())) deskTag('ここをこえる', 8, PASS_Y - 10, 'rgba(25,14,6,.78)', '#fff');
 }
 
 // ---------- えんぴつの動き ----------
@@ -1908,7 +1918,7 @@ function hud() {
     };
     if (s.weak) tag('次の転がりが弱い', '#c8323a', 'じしゃく。次にはじく力が弱くなる（1回で消える）', 'weak', 'mag');
     if (s.cursed >= 0) tag(`${label(s.pencil.faces[s.cursed])}にのろい`, '#5b3a8a', `のろい。「${label(s.pencil.faces[s.cursed])}」の面が次に出たらミスになる（1回で消える）`, 'curse', 'curse');
-    if (s.mirror) tag('はね返す', '#7a8aa0', 'かがみ。次に受ける攻撃をそのまま相手に返す（1回で消える）', 'mirror', 'mirror');
+    if (s.mirror) tag('はね返す', '#7a8aa0', 'かがみ。次に受けるこうげきをそのまま相手に返す（1回で消える）', 'mirror', 'mirror');
     if (s.jet) tag('次は落ちない', '#e8762b', 'ロケット。次の自分の転がりは「さく」付きで落ちない', 'jet', 'jet');
     if (s.guard) tag('まもり中', '#4f93d8', 'まもり中。次に受けるダメージが半分になる（1回で消える）', 'guard', 'shield');
     if (s.charge) tag('ためる 次は2倍', '#d0571f', 'ためる。次に出た面の力が2倍になる', 'charge', 'evolve');
@@ -1933,8 +1943,8 @@ function finish(kind) {
   const again = out.again;
   let choose = false;
   if (out.choose) {   // 装備キャップ: 人は選ぶ・相手は待つ・CPU は好みで
-    if (me.human) { choose = true; popup('装備！<small>剣か盾をえらぶ</small>', '#ffe066'); say('装備の面！ 剣か盾をえらぶ'); }
-    else if (me.remote) { choose = 'remote'; popup('装備！<small>相手がえらんでいる</small>', '#ffe066'); say(`装備の面！ ${me.name}が剣か盾をえらんでいる…`); }
+    if (me.human) { choose = true; popup('装備！<small>つるぎかたてをえらぶ</small>', '#ffe066'); say('装備の面！ つるぎかたてをえらぶ'); }
+    else if (me.remote) { choose = 'remote'; popup('装備！<small>相手がえらんでいる</small>', '#ffe066'); say(`装備の面！ ${me.name}がつるぎかたてをえらんでいる…`); }
     else { const id = cpuEquip(turn); canon({ k: 'equip', id }); activate(turn, id); }
   }
   hud(); renderSkills();
@@ -2004,7 +2014,7 @@ function sheet(html) {
 // 対戦の上に重ねる画面（机が透けて見える）
 function overlay(html) { const el = sheet(html); el.classList.remove('solid'); el.classList.add('ov'); return el; }
 function hideSheet() { $('sheet').classList.add('hidden'); }
-const TIPS = ['奥の金色の帯「ギリギリ」で止まると2倍！', '「とがらす」で次の攻撃が +15', '「さく」を使うと机から落ちない', '相手が転がしている間に「ふーっ」「ドン」で邪魔できる', 'えんぴつを変えてみよう。ミスの少ないえんぴつは安定する'];
+const TIPS = ['奥の金色の帯「ギリギリ」で止まると2倍！', '「とがらす」で次のこうげきが +15', '「さく」を使うと机から落ちない', '相手が転がしている間に「ふーっ」「ドン」で邪魔できる', 'えんぴつを変えてみよう。ミスの少ないえんぴつは安定する'];
 const RIVAL_FACE = { 'プレイヤー1': '1P', 'プレイヤー2': '2P' };
 // ライバルの顔（かんたんな絵をcanvasで描く）
 const FACE_DEF = {
@@ -2078,8 +2088,10 @@ function faceChips(faces) {
     const FI = { atk: 'sword', crit: 'star', heal: 'heart', guard: 'shield', drain: 'vamp', poison: 'poison', charge: 'bolt', again: 'loop', miss: 'none' };
     const tc = trig && (RULES.CAPS || []).find((c) => c.trigger === f[0]);
     const ic = trig ? (tc ? tc.id : 'star') : FI[f[0]];
-    const num = f[1] && !trig ? String(f[1]) : (f[0] === 'miss' ? 'ミス' : '');
-    c.innerHTML = (ic && ic !== 'none' ? AI(ic, '#fff') : '') + '<span></span>'; c.lastChild.textContent = num; c.title = label(f);
+    const SH = { guard: 'まもり', poison: 'どく', charge: 'ためる', again: 'もう1回', miss: 'ミス' };
+    const num = f[1] && !trig ? String(f[1]) : trig ? (RULES.TRIGGER_NAME[f[0]] || '') : (SH[f[0]] || '');
+    const showIc = ic && ic !== 'none' && f[1] && !trig;
+    c.innerHTML = (showIc ? AI(ic, '#fff') : '') + '<span></span>'; c.lastChild.textContent = num; c.title = label(f);
     c.style.background = trig ? '#5a4636' : (FACE_COL[f[0]] || '#6b5a48');
     const mean = trig ? 'キャップの面：出るとキャップがパワーアップ' : FACE_MEAN[f[0]];
     if (mean) c.onclick = (e) => { e.stopPropagation(); toast(`${label(f)}：${mean}`); };
@@ -2129,7 +2141,7 @@ function menu() {
       <button class="tile" id="mMake"><span class="mi" style="--mc:#2f9a58">${ART.menu('make')}</span>えんぴつをつくる<small>じぶんだけのえんぴつ</small></button>
       <button class="tile gold" id="mGacha"><span class="mi" style="--mc:#e98a12">${ART.menu('gacha')}</span>キャップガチャ<small><i class="coin"></i> 1回 ${GACHA_COST}</small></button>
     </div>
-    <div class="mbooks"><button class="btn book" id="mBook"><i class="bk" style="background:#7b4bb3">${ART.menu('book')}</i>えんぴつずかん <b>${save.owned.length}/${D.PENCILS.length}</b> ▶</button><button class="btn book" id="mCaps"><i class="bk" style="background:#1aa3a3">${ART.menu('capbook')}</i>キャップずかん<b>${RULES.CAPS.filter((c) => c.id !== 'none' && hasCap(c.id)).length}/${RULES.CAPS.length - 1}</b> ▶</button></div>`);
+    <div class="mbooks"><button class="btn book" id="mBook"><i class="bk" style="background:#7b4bb3">${ART.menu('book')}</i>えんぴつずかん <b>${save.owned.length}/${D.PENCILS.length}</b></button><button class="btn book" id="mCaps"><i class="bk" style="background:#1aa3a3">${ART.menu('capbook')}</i>キャップずかん<b>${RULES.CAPS.filter((c) => c.id !== 'none' && hasCap(c.id)).length}/${RULES.CAPS.length - 1}</b></button></div>`);
   el.querySelector('#mCaps').onclick = () => { capBook(); const bk = $('sheet').querySelector('#back'); if (bk) bk.onclick = menu; };
   el.classList.add('menu');
   el.querySelector('#mRival').onclick = () => { audio(); rivals(); };
@@ -2155,7 +2167,7 @@ function online() {
     <button class="btn sub" id="onR" disabled><i class="bk" style="background:#5a6270">${ART.menu('key')}</i>あいことばで友だちと対戦</button>
     <button class="btn sub" id="onRank"><i class="bk" style="background:#e3a000">${ART.menu('rank')}</i>ランキング</button>
     <button class="btn sub" id="back">もどる</button></div>
-    <p class="gnote">勝つとメダル +40・負けても +10<br>とちゅうでやめると負け／相手がいないときは練習相手（CPU）と対戦</p>`);
+    <p class="gnote">勝つとメダル +40・負けても +10<br>とちゅうでやめると負け／相手がいないときはれんしゅう相手（CPU）と対戦</p>`);
   const nm = el.querySelector('#onName'); nm.value = save.net.name || '';
   nm.onchange = () => { save.net.name = nm.value.trim().slice(0, 10); store(); netSend({ t: 'name', name: save.net.name }); };
   const ready = () => { el.querySelector('#onMe').innerHTML = meText(); el.querySelector('#onQ').disabled = false; el.querySelector('#onR').disabled = false; };
@@ -2212,13 +2224,13 @@ function onlineSeek(p) {
   el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); online(); };
   netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencil }, room ? { code: net.seek.code } : {})));
 }
-// 練習相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
+// れんしゅう相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
 function botAi(b) {
   const k = Math.max(0, Math.min(1, (b.rating - 1200) / 600));
   return { skill: 0.32 - 0.2 * k, greed: 0.25 + 0.3 * k, meddle: 0.3 + 0.4 * k, aimOk: P.aim(E.STAGE, 'ok'), aimBonus: P.aim(E.STAGE, 'bonus') };
 }
 function onlineSides(m) {
-  const a = E.mkSide(m.me.pencil, m.me.name, true), b = E.mkSide(m.opp.pencil, m.opp.name + (m.bot ? '（練習相手）' : ''), false, m.bot ? botAi(m.opp) : undefined);
+  const a = E.mkSide(m.me.pencil, m.me.name, true), b = E.mkSide(m.opp.pencil, m.opp.name + (m.bot ? '（れんしゅう相手）' : ''), false, m.bot ? botAi(m.opp) : undefined);
   if (!m.bot) b.remote = true;
   return [a, b];
 }
@@ -2232,7 +2244,7 @@ function onlineStart(m) {
   onlineReset(m);
   tone(880, 0.12, 'triangle', 0.12, 1320); buzz(80);
   start([m.me.pencil, m.opp.pencil]);
-  banner(`${m.opp.name}${m.bot ? '（練習相手）' : ''}（レート ${m.opp.rating}）と対戦！`);
+  banner(`${m.opp.name}${m.bot ? '（れんしゅう相手）' : ''}（レート ${m.opp.rating}）と対戦！`);
 }
 // 相手の手を、こちらの進みに合わせて当てる（まだ早いものは待たせる）
 function netPump() {
@@ -2286,10 +2298,10 @@ function onlineSheet(win) {
   const m = net.endMsg, mt = net.match || net.lastMatch || {};
   let rate = 'レートを計算中…';
   if (m) rate = m.rated ? `レート ${m.rating}（${m.delta >= 0 ? '+' : ''}${m.delta}）${m.bonus ? '・連勝 +' + m.bonus : ''}${m.rank ? '・' + m.rank + '位' : ''}`
-    : (mt.rated ? `${onlineReason(m) || 'この対戦は数えない'}ので、レートは動かない` : mt.bot ? 'レート1750からは練習相手でレートは動かない' : 'あいことば対戦なので、レートは動かない');
+    : (mt.rated ? `${onlineReason(m) || 'この対戦は数えない'}ので、レートは動かない` : mt.bot ? 'レート1750からはれんしゅう相手でレートは動かない' : 'あいことば対戦なので、レートは動かない');
   const why = m && m.reason && m.reason !== 'done' ? `<p>${onlineReason(m)}</p>` : '';
   const title = win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…';
-  const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p>${mt.opp ? 'vs ' + mt.opp.name + (mt.bot ? '（練習相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> メダル +${win ? 40 : 10}（いま ${save.medals}）</p>
+  const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p>${mt.opp ? 'vs ' + mt.opp.name + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> メダル +${win ? 40 : 10}（いま ${save.medals}）</p>
     <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="rk">ランキング</button><button class="btn sub" id="back">メニュー</button></div>`);
   if (win) confetti(el);
   el.querySelector('#again').onclick = online;
@@ -2408,12 +2420,12 @@ function rollCap() {
   return list[Math.floor(Math.random() * list.length)];
 }
 const stars = (n) => '★'.repeat(n);
-// キャップの効果を短く2行で（一覧用）
-const CAP_SHORT = { gear: '剣か盾を1つえらんで そうび！', evolve: 'その面が こうげき40 に進化！', grow: 'せいちょう！ どんどん強くなる', shave: 'けずりカス +3！',
+// キャップのこうかを短く2行で（一覧用）
+const CAP_SHORT = { gear: 'つるぎかたてを1つえらんで そうび！', evolve: 'その面が こうげき40 にしんか！', grow: 'せいちょう！ どんどん強くなる', shave: 'けずりカス +3！',
   twin: 'もういっかい＋次の面が2倍', lot: 'くじ！ こうげき60・かいふく30・ミスのどれか', jet: '次の自分の番は 机から落ちない',
-  mag: '相手の次のはじく力を 弱くする', curse: '相手の一番強い面を のろう（次に出たらミス）', erase: '相手のまもり・ためる・パワーアップを消す', mirror: '次に受ける攻撃を はね返す' };
+  mag: '相手の次のはじく力を 弱くする', curse: '相手の一番強い面を のろう（次に出たらミス）', erase: '相手のまもり・ためる・パワーアップを消す', mirror: '次に受けるこうげきを はね返す' };
 function capLine(c, big) {
-  // キャップの説明はどこでも同じ型: 大きな1行（出たら → 効果）＋小さな1行（ほかの面）
+  // キャップの説明はどこでも同じ型: 大きな1行（出たら → こうか）＋小さな1行（ほかの面）
   const d = document.createElement('div'); d.className = 'cone' + (big ? ' big' : '');
   const t = RULES.TRIGGER_NAME[c.trigger];
   d.innerHTML = '<p class="c1"><span class="tg"></span><span class="ar">→</span><span class="ef"></span></p><p class="c2"></p>';
@@ -2434,7 +2446,7 @@ function confetti(el) {
   }
   el.appendChild(box);
 }
-// キャップの効果を「いつ起動」「起動したら」の行に分けて見せる
+// キャップのこうかを「いつ起動」「起動したら」の行に分けて見せる
 function capHow(c) { return capLine(c, true); }
 function gacha(result) {
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
@@ -2626,7 +2638,7 @@ function start(chosen) {
   if (!withCap.length) return beginTurn();
   // キャップがあるときは、はじめに何が自動で起きるかを見せる
   state = 'intro';
-  const el = overlay(`<div class="pcard"><h2>${AI('star', '#ffe066')}キャップの効果</h2><p class="lead">えんぴつの「キャップの面」が出ると、キャップが<b>パワーアップ</b>！</p><div class="list" id="capl"></div>
+  const el = overlay(`<div class="pcard"><h2>${AI('star', '#ffe066')}キャップのこうか</h2><p class="lead">えんぴつの「キャップの面」が出ると、キャップが<b>パワーアップ</b>！</p><div class="list" id="capl"></div>
     <p class="rule2">対戦中にこのマークを押すと、説明が出るよ<br><span class="capdemo" style="background:${RULES.capOf(withCap[0].cap).color}"><i class="cm">${ART.mark(withCap[0].cap, '#fff')}</i>「${RULES.TRIGGER_NAME[RULES.capOf(withCap[0].cap).trigger]}」が出たら</span></p><div class="list"><button class="btn" id="go">はじめる</button></div></div>`);
   for (const x of withCap) {
     const c = RULES.capOf(x.cap), r = document.createElement('div'); r.className = 'capb';
@@ -2730,7 +2742,7 @@ function intOn(it, b) { if (it.s === 'blow') P.blow(b); else P.bang(b); }
 function intFx(i, k) {
   const s = sides[i];
   if (k === 'rotate') knock(0.5);
-  else if (k === 'sharpen') { tone(1200, 0.15, 'triangle', 0.1, 1800); banner(`${s.name}：とがらす（攻撃+15）`); }
+  else if (k === 'sharpen') { tone(1200, 0.15, 'triangle', 0.1, 1800); banner(`${s.name}：とがらす（こうげき+15）`); }
   else if (k === 'fence') { knock(0.6); knock(0.6); banner(`${s.name}：さく（この1回は落ちない）`); }
   else if (k === 'blow') {
     whoosh();
@@ -2826,7 +2838,7 @@ function makerList() {
   const list = save.custom || [];
   const el = sheet(`<h2>えんぴつをつくる</h2><p class="lead">6つの面を選んで、じぶんだけのえんぴつを作ろう！</p>
     <button class="btn" id="mkNew">＋ あたらしく作る</button><div class="list" id="lst"></div>
-    <p class="ruleex">${AI('bulb', '#ffe066')}強い面（<span class="rf crit">かいしん45</span> など）を入れたいときは、<span class="rf miss">ミス</span> の面を入れて ポイントをかせごう</p>
+    <p class="ruleex">${AI('bulb', '#ffe066')}<span class="rf miss">ミス</span> の面を入れると、強い面を もっと入れられるよ！</p>
     <details class="rules"><summary>くわしい決まり</summary><p>${RULE_TEXT}</p></details>
     <button class="btn sub" id="back">もどる</button>`);
   for (const p of list) {
@@ -2853,7 +2865,7 @@ function editPencil(orig) {
     <canvas class="prev" id="mkPrev"></canvas>
     <div class="mkstep" data-s="0">
     <p class="rule">${AI('bulb', '#ffe066')}強い面ほど ●（ポイント）を使う。ミスの面を入れると ● がふえる</p>
-    <button class="btn sub mkauto" id="mkAuto">${AI('dice', '#ffe066')}おまかせで 面をきめる</button>
+    <button class="btn sub mkauto" id="mkAuto"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで 面をきめる</button>
     <p class="capttl">面をタップして変える</p>
     <div class="faces" id="mkFaces"></div>
     <div class="opts hidden" id="mkOpts"></div>
@@ -2915,7 +2927,7 @@ function editPencil(orig) {
       if (c.trigger) b.querySelector('small').replaceWith(capLine(c)); else b.querySelector('small').textContent = 'なにも付けない';
       b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>● ${c.cost} ポイント</small>` : '');
       if (!hasCap(c.id)) continue;   // ガチャで手に入れるまで使えない（下にまとめて出す）
-      if (c.id === 'gear' && p.cap === 'gear') {   // 選べる剣・盾の一覧
+      if (c.id === 'gear' && p.cap === 'gear') {   // 選べるつるぎ・たての一覧
         b.querySelector('small').textContent = c.note + '　' + RULES.EQUIP.map((e) => `【${e.type}】${e.name}：${e.note}`).join('　');
       }
       b.onclick = () => {
@@ -2946,7 +2958,7 @@ function editPencil(orig) {
     el.querySelector('#mkMeter').classList.toggle('over', ck.points > ck.budget);
     pe.classList.toggle('over', ck.points > ck.budget);
     const wy = el.querySelector('#mkWhy');
-    const hint = p.cap === 'evolve' && !RULES.missOf(p.faces) ? '\n（ミスの面がないと、進化しても変わりません）' : '';
+    const hint = p.cap === 'evolve' && !RULES.missOf(p.faces) ? '\n（ミスの面がないと、しんかしても変わりません）' : '';
     wy.textContent = ck.ok ? hint.trim() : ck.why.join('\n') + hint;
     wy.classList.toggle('over', !ck.ok);
     el.querySelector('#mkSave').disabled = !ck.ok;
