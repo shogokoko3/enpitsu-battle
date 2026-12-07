@@ -705,6 +705,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .gget .gnew.dup{display:inline-block;background:#2f9a58;color:#fff!important;border-radius:999px;padding:4px 14px;font-size:15px;box-shadow:0 3px 0 #1f6e3d}
 .sheet.solid.gwin2{background:radial-gradient(circle at 50% 30%,#f3e4ff 0,#e2c8fb 45%,#c9a2f0 100%)!important}
 .sheet.solid.gwin3{background:radial-gradient(circle at 50% 30%,#fffbe0 0,#ffe27a 45%,#f5b72e 100%)!important}
+@media (max-width:400px){.skills .sk small{font-size:11px!important;letter-spacing:-.04em}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -2844,7 +2845,7 @@ function renderSkills() {
       b.querySelector('b').textContent = SK[k].name;
       const dots = document.createElement('i'); dots.className = 'dots'; dots.textContent = '●'.repeat(Math.min(SK[k].cost, s.chips)) + '○'.repeat(Math.max(0, SK[k].cost - s.chips)); b.querySelector('b').appendChild(dots);
       b.querySelector('small').textContent = (k === 'fence' && s.fence) || (k === 'sharpen' && s.sharpen) ? '使用中' : SK[k].desc;
-      if (b.disabled && s.chips < SK[k].cost) { const sm = b.querySelector('small'); sm.textContent = 'カスが あと' + (SK[k].cost - s.chips); sm.classList.add('needt'); }
+      if (b.disabled && s.chips < SK[k].cost) { const sm = b.querySelector('small'); sm.textContent = 'あと' + (SK[k].cost - s.chips) + 'こ'; sm.classList.add('needt'); }
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); useSkill(i, k); });
       el.appendChild(b);
     }
