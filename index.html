@@ -2829,7 +2829,8 @@ function renderSkills() {
     el.dataset.p = two ? i : '';
     el.classList.toggle('off', !show && !(i === 0 && state === 'menu'));
     if (!show) { el.innerHTML = ''; return; }
-    const intNow = state === 'rolling' && turn !== i;
+    // 相手の番は「ふーっ」「ドン」をいつも出す（押せるのは相手が転がしている間）。自分の番は自分のスキル
+    const intNow = two ? (state === 'rolling' && turn !== i) : turn !== i;
     const keys = intNow ? ['blow', 'bang'] : ['rotate', 'sharpen', 'fence'];
     el.classList.toggle('now', intNow && keys.some((k) => canUse(i, k)));
     el.innerHTML = '';
