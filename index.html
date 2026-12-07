@@ -3091,7 +3091,8 @@ function editPencil(orig) {
     const hint = p.cap === 'evolve' && !RULES.missOf(p.faces) ? '\n（ミスの面がないと、しんかしても変わりません）' : '';
     wy.textContent = ck.ok ? hint.trim() : ck.why.join('\n') + hint;
     wy.classList.toggle('over', !ck.ok);
-    el.querySelector('#mkSave').disabled = !ck.ok;
+    const sameBody = orig && JSON.stringify([orig.faces, orig.cap || 'none', orig.item || null]) === JSON.stringify([p.faces, p.cap || 'none', p.item || null]);
+    el.querySelector('#mkSave').disabled = !ck.ok && !sameBody;
     const op = el.querySelector('#mkOpts');
     op.classList.toggle('hidden', mk.slot < 0); op.innerHTML = '';
     if (mk.slot >= 0) {
@@ -3112,7 +3113,6 @@ function editPencil(orig) {
       }
     }
   }
-  paint();
   el.querySelector('#mkSave').onclick = () => {
     p.name = (p.name || '').trim().slice(0, 8) || 'つくったえんぴつ';
     save.custom = save.custom || [];
@@ -3120,6 +3120,7 @@ function editPencil(orig) {
     if (k >= 0) save.custom[k] = p; else save.custom.push(p);
     store(); fanfare(); makerList();
   };
+  try { paint(); } catch (e) { console.error(e); }
   const del = el.querySelector('#mkDel');
   if (del) del.onclick = () => {
     const c = sheet(`<h2>「${'x'}」を消す？</h2><p>消したえんぴつはもどせません</p><div class="list"><button class="btn" id="yes">消す</button><button class="btn sub" id="no">やめる</button></div>`);
