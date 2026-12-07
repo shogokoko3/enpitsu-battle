@@ -1312,9 +1312,16 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   //     { k:'land', kind, th } 止まった結果（審判が計算して確かめる） / { k:'equip', id } つるぎ・たて
   // 手を出すのはいつも「番の側」。割りこみだけは番でない側のスキルだが、転がす側の画面が当てた歩数を書く
   const STAGE = { zones: [], rulers: [] };
+  // 後手は HP+10・けずりカス+1 から始める（先手が有利になりすぎないように）
+  const SECOND_HP = 10, SECOND_CHIPS = 1;
+  function handicap(sides, first) {
+    const s = sides[1 - first]; if (!s || s.second) return;
+    s.second = true; s.hp += SECOND_HP; s.max += SECOND_HP; s.chips = Math.min(MAX_CHIPS, s.chips + SECOND_CHIPS);
+  }
   function createMatch(pencils, seed, first) {
     const M = { sides: [mkSide(pencils[0], '', false), mkSide(pencils[1], '', false)], turn: first, rnd: mulberry32(seed), th: 0,
       phase: 'aim', launch: null, ints: [], winner: null, n: 0 };
+    handicap(M.sides, first);
     afterTurnStart(M, startTurn(M));
     return M;
   }
@@ -1374,7 +1381,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   }
 
   const api = { MAX_CHIPS, SK, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
-    STAGE, createMatch, apply, simulateRoll, finishTurn };
+    STAGE, createMatch, handicap, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ENGINE = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -1973,6 +1980,7 @@ function hud() {
     if (s.weak) tag('次の転がりが弱い', '#c8323a', 'じしゃく。次にはじく力が弱くなる（1回で消える）', 'weak', 'mag');
     if (s.cursed >= 0) tag(`${label(s.pencil.faces[s.cursed])}にのろい`, '#5b3a8a', `のろい。「${label(s.pencil.faces[s.cursed])}」の面が次に出たらミスになる（1回で消える）`, 'curse', 'curse');
     if (s.mirror) tag('はね返す', '#7a8aa0', 'かがみ。次に受けるこうげきをそのまま相手に返す（1回で消える）', 'mirror', 'mirror');
+    if (s.second) tag('後手 HP+10', '#2f6fd0', `後手なので HP+${E.SECOND_HP}・けずりカス+${E.SECOND_CHIPS} で始まる`, 'second', 'shield');
     if (s.jet) tag('次は落ちない', '#e8762b', 'ロケット。次の自分の転がりは「さく」付きで落ちない', 'jet', 'jet');
     if (s.guard) tag('まもり中', '#4f93d8', 'まもり中。次に受けるダメージが半分になる（1回で消える）', 'guard', 'shield');
     if (s.charge) tag('ためる 次は2倍', '#d0571f', 'ためる。次に出た面の力が2倍になる', 'charge', 'evolve');
@@ -2690,7 +2698,7 @@ function start(chosen) {
     const ai = { skill: rival.skill, greed: rival.greed, meddle: Math.min(0.85, 0.15 + rival.greed), aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
     sides = [mkSide(chosen[0], 'あなた', true), mkSide(rivalPencil(rival), rival.name, false, ai)];
   }
-  turn = mode === 'online' ? (net.match.first ? 0 : 1) : 0; state = 'aim'; hud(); renderSkills(); fit();
+  turn = mode === 'online' ? (net.match.first ? 0 : 1) : 0; E.handicap(sides, turn); state = 'aim'; hud(); renderSkills(); fit();
   const withCap = sides.filter((x) => x.cap !== 'none');
   if (!withCap.length) return beginTurn();
   // キャップがあるときは、はじめに何が自動で起きるかを見せる
