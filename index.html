@@ -107,6 +107,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .sheet .why{font-size:13px;white-space:pre-line;color:#9be7a8;margin-top:-4px}
 .sheet .why.over{color:#ff8a80}
 .sheet .rule{font-size:12px;opacity:.8;line-height:1.6}
+.sheet .laps{display:flex;gap:6px}
+.sheet .laps:empty{display:none}
+.sheet .lapb{flex:1;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-weight:800;padding:10px 4px;cursor:pointer;min-height:44px}
+.sheet .lapb.on{background:var(--gold);color:var(--ink)}
 .sheet .capttl{margin:4px 0 -2px;font-weight:800}
 .sheet .caps{display:grid;gap:5px}
 .sheet .capb{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;padding:6px 10px;text-align:left;cursor:pointer;min-height:44px}
@@ -230,7 +234,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
   // 面の種類: atk こうげき / crit かいしん / heal かいふく / guard まもり / miss ミス
   //           charge ためる(次の技2倍) / drain すいとり(与えた半分回復) / poison どく(3ターン6ずつ) / again もういっかい
   // 大将以外は、鉛筆づくりと同じ決まり（rules.js）で作ってある。強さは balance.js で測った
-  // （物差しの鉛筆7本との平均勝率: カメ吉48・ツバメ号51 → ライバル順に 47・49・54・56・61、大将80）
+  // （物差しの鉛筆7本との平均勝率: カメ吉48・ツバメ号51 → 1周目のライバル順に 47・48・52・54・57、大将80）
+  // 2周目のライバルは、同じ鉛筆にキャップ（RIVALS の cap2）を付けてくる → 57・58・64・63・66、大将86
   const PENCILS = [
     { id: 'tsubame', name: 'ツバメ号', color: '#2f6fd0', hp: 100, note: 'バランス型。外れが少ない',
       faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] },
@@ -238,33 +243,33 @@ input,textarea{-webkit-user-select:text;user-select:text}
       faces: [['atk', 20], ['heal', 30], ['guard', 0], ['atk', 30], ['heal', 20], ['atk', 30]] },
     { id: 'kaminari', name: 'カミナリ丸', color: '#e3a000', hp: 100, note: '一発屋。ミス2面、当たれば大きい',
       faces: [['atk', 50], ['miss', 0], ['atk', 10], ['miss', 0], ['crit', 45], ['atk', 10]] },
-    { id: 'dokudami', name: 'ドクダミ', color: '#7b4bb3', hp: 100, cap: 'evolve', note: 'どくで削る。追いつめられると進化',
-      faces: [['poison', 0], ['atk', 20], ['miss', 0], ['atk', 30], ['poison', 0], ['crit', 45]] },
+    { id: 'dokudami', name: 'ドクダミ', color: '#7b4bb3', hp: 100, note: 'どくでじわじわ削る',
+      faces: [['poison', 0], ['atk', 30], ['miss', 0], ['atk', 30], ['poison', 0], ['crit', 45]] },
     { id: 'himawari', name: 'ヒマワリ', color: '#e8762b', hp: 100, note: 'すいとりで削りながら回復',
-      faces: [['drain', 20], ['heal', 30], ['atk', 20], ['drain', 20], ['miss', 0], ['crit', 45]] },
-    { id: 'hayabusa', name: 'ハヤブサ', color: '#1aa3a3', hp: 100, cap: 'grow', note: 'もういっかいで連続攻撃。3回転がすと進化',
-      faces: [['atk', 20], ['again', 0], ['atk', 40], ['miss', 0], ['miss', 0], ['crit', 45]] },
-    { id: 'oni', name: 'オニ丸', color: '#c8323a', hp: 100, cap: 'evolve', note: 'ためてから大技。ミス3面が進化で化ける',
-      faces: [['charge', 0], ['atk', 40], ['miss', 0], ['miss', 0], ['crit', 60], ['miss', 0]] },
+      faces: [['drain', 20], ['heal', 20], ['atk', 20], ['drain', 20], ['miss', 0], ['crit', 45]] },
+    { id: 'hayabusa', name: 'ハヤブサ', color: '#1aa3a3', hp: 100, note: 'もういっかいで連続攻撃',
+      faces: [['atk', 20], ['again', 0], ['atk', 30], ['miss', 0], ['atk', 20], ['crit', 45]] },
+    { id: 'oni', name: 'オニ丸', color: '#c8323a', hp: 100, note: 'ためてから大技',
+      faces: [['charge', 0], ['atk', 40], ['miss', 0], ['miss', 0], ['crit', 60], ['atk', 30]] },
     { id: 'taisho', name: '大将', color: '#2b2b33', hp: 130, boss: true, note: 'ボス。HP130でミスがない（決まりの外）',
       faces: [['atk', 30], ['guard', 0], ['crit', 50], ['heal', 25], ['atk', 40], ['charge', 0]] },
   ];
   const START = ['tsubame', 'kame'];
 
   // 机の仕掛け: zones(ノート=すべりにくい / したじき=よくすべる), rulers(ものさしの段差)
-  // skill: CPU のぶれ(小さいほど上手) / greed: 金色(2倍)をねらう割合
+  // skill: CPU のぶれ(小さいほど上手) / greed: 金色(2倍)をねらう割合 / cap2: 2周目に付けてくるキャップ
   const RIVALS = [
-    { id: 'sota', name: 'ソウタ', pencil: 'kaminari', skill: 0.14, greed: 0.1,
+    { id: 'sota', cap2: 'evolve', name: 'ソウタ', pencil: 'kaminari', skill: 0.14, greed: 0.1,
       desk: '何もない机', stage: { zones: [], rulers: [] } },
-    { id: 'yui', name: 'ユイ', pencil: 'dokudami', skill: 0.11, greed: 0.2,
+    { id: 'yui', cap2: 'sword', name: 'ユイ', pencil: 'dokudami', skill: 0.11, greed: 0.2,
       desk: 'ものさしの段差', stage: { zones: [], rulers: [430] } },
-    { id: 'kenji', name: 'ケンジ', pencil: 'himawari', skill: 0.1, greed: 0.3,
+    { id: 'kenji', cap2: 'shield', name: 'ケンジ', pencil: 'himawari', skill: 0.1, greed: 0.3,
       desk: 'ノート（すべりにくい）', stage: { zones: [{ type: 'note', y0: 480, y1: 370 }], rulers: [] } },
-    { id: 'mio', name: 'ミオ', pencil: 'hayabusa', skill: 0.08, greed: 0.35,
+    { id: 'mio', cap2: 'grow', name: 'ミオ', pencil: 'hayabusa', skill: 0.08, greed: 0.35,
       desk: 'したじき（よくすべる）', stage: { zones: [{ type: 'ice', y0: 300, y1: 205 }], rulers: [] } },
-    { id: 'go', name: 'ゴウ', pencil: 'oni', skill: 0.07, greed: 0.5,
+    { id: 'go', cap2: 'evolve', name: 'ゴウ', pencil: 'oni', skill: 0.07, greed: 0.5,
       desk: 'ものさし2本', stage: { zones: [], rulers: [480, 340] } },
-    { id: 'bancho', name: 'ばんちょう', pencil: 'taisho', skill: 0.05, greed: 0.6,
+    { id: 'bancho', cap2: 'sword', name: 'ばんちょう', pencil: 'taisho', skill: 0.05, greed: 0.6,
       desk: 'ノート・ものさし・したじき', stage: { zones: [{ type: 'note', y0: 540, y1: 460 }, { type: 'ice', y0: 290, y1: 205 }], rulers: [400] } },
   ];
 
@@ -358,6 +363,12 @@ const $ = (id) => document.getElementById(id);
 // ---------- 記録（この端末だけ） ----------
 let save = { owned: D.START.slice(), beaten: [] };
 try { const s = JSON.parse(localStorage.getItem('enpitsu-battle-v2') || 'null'); if (s && s.owned) save = s; } catch (e) {}
+save.beaten2 = save.beaten2 || [];
+let lap = 1;   // ライバル戦の周回。2周目はライバルがキャップを付けてくる
+const lapDone = () => (lap === 2 ? save.beaten2 : save.beaten);
+const lap2Open = () => save.beaten.includes(D.RIVALS[D.RIVALS.length - 1].id);
+// ライバルが使う鉛筆（2周目はキャップ付き）
+const rivalPencil = (rv) => (lap === 2 ? Object.assign({}, byId(rv.pencil), { cap: rv.cap2 }) : byId(rv.pencil));
 const store = () => { try { localStorage.setItem('enpitsu-battle-v2', JSON.stringify(save)); } catch (e) {} };
 
 // ---------- 画面 ----------
@@ -759,15 +770,27 @@ function book() {
 
 function rivals() {
   mode = 'rival';
-  const el = sheet(`<h2>ライバルと勝負</h2><p>勝つと相手の鉛筆が手に入る</p><div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
+  if (!lap2Open()) lap = 1;
+  const el = sheet(`<h2>ライバルと勝負</h2><div class="laps" id="laps"></div><p id="lapNote"></p><div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
+  if (lap2Open()) {
+    [1, 2].forEach((n) => {
+      const b = document.createElement('button'); b.className = 'lapb' + (lap === n ? ' on' : '');
+      b.textContent = n === 1 ? '1周目' : '2周目（キャップあり）';
+      b.onclick = () => { lap = n; rivals(); };
+      el.querySelector('#laps').appendChild(b);
+    });
+  }
+  el.querySelector('#lapNote').textContent = lap === 2 ? '2周目：ライバルが鉛筆にキャップを付けてくる' : '勝つと相手の鉛筆が手に入る';
+  const done = lapDone();
   D.RIVALS.forEach((rv, i) => {
-    const open = i === 0 || save.beaten.includes(D.RIVALS[i - 1].id), won = save.beaten.includes(rv.id);
+    const open = i === 0 || done.includes(D.RIVALS[i - 1].id), won = done.includes(rv.id);
     const p = byId(rv.pencil);
     const b = document.createElement('button'); b.className = 'row'; b.disabled = !open;
     b.innerHTML = `<span class="sw"></span><span><b></b><small></small></span><span class="tag"></span>`;
     b.querySelector('.sw').style.background = open ? p.color : '#999';
     b.querySelector('b').textContent = `${i + 1}. ${rv.name}`;
-    b.querySelector('small').textContent = open ? `${won ? p.name : '？？？'}・机：${rv.desk}` : '前の相手に勝つと出てくる';
+    const capTxt = lap === 2 ? '＋' + RULES.capOf(rv.cap2).name : '';
+    b.querySelector('small').textContent = open ? `${won || lap === 2 ? p.name + capTxt : '？？？'}・机：${rv.desk}` : '前の相手に勝つと出てくる';
     b.querySelector('.tag').textContent = won ? '勝ち ✓' : open ? '挑戦' : '';
     b.onclick = () => { rival = rv; pick(0, []); };
     el.querySelector('#lst').appendChild(b);
@@ -776,7 +799,7 @@ function rivals() {
 }
 
 function pick(who, chosen) {
-  const title = mode === 'two' ? `${who === 0 ? 'プレイヤー1（下）' : 'プレイヤー2（上）'}の鉛筆` : `${rival.name}との勝負に使う鉛筆`;
+  const title = mode === 'two' ? `${who === 0 ? 'プレイヤー1（下）' : 'プレイヤー2（上）'}の鉛筆` : `${lap === 2 ? '2周目 ' : ''}${rival.name}との勝負に使う鉛筆`;
   const el = sheet(`<h2>${title}</h2><div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
   for (const p of D.PENCILS) {
     const owned = save.owned.includes(p.id);
@@ -808,7 +831,7 @@ function start(chosen) {
   } else {
     desk = rival.stage;
     const ai = { skill: rival.skill, greed: rival.greed, meddle: Math.min(0.85, 0.15 + rival.greed), aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
-    sides = [mkSide(chosen[0], 'あなた', true), mkSide(byId(rival.pencil), rival.name, false, ai)];
+    sides = [mkSide(chosen[0], 'あなた', true), mkSide(rivalPencil(rival), rival.name, false, ai)];
   }
   turn = 0; state = 'aim'; hud(); renderSkills(); fit(); beginTurn();
 }
@@ -830,17 +853,19 @@ function end() {
     return;
   }
   popup(win ? 'かち！' : 'まけ…', win ? '#ffe066' : '#ccc');
-  let got = null;
+  let got = null, opened = false;
   if (win) {
     fanfare();
-    if (!save.beaten.includes(rival.id)) save.beaten.push(rival.id);
+    const before = lap2Open();
+    if (!lapDone().includes(rival.id)) lapDone().push(rival.id);
     if (!save.owned.includes(rival.pencil)) { save.owned.push(rival.pencil); got = byId(rival.pencil); }
+    opened = !before && lap2Open();
     store();
   } else tone(300, 0.5, 'triangle', 0.12, 120);
   const my = bid;
   setTimeout(() => {
     if (my !== bid) return;
-    const el = sheet(`<h1>${win ? 'かち！' : 'まけ…'}</h1><p>${rival.name}（${byId(rival.pencil).name}）</p><div id="gotBox"></div>
+    const el = sheet(`<h1>${win ? 'かち！' : 'まけ…'}</h1><p>${lap === 2 ? '2周目 ' : ''}${rival.name}（${byId(rival.pencil).name}${lap === 2 ? '＋' + RULES.capOf(rival.cap2).name : ''}）</p><div id="gotBox"></div>
       <div class="list"><button class="btn" id="again">${win ? '次の相手へ' : 'もういちど'}</button><button class="btn sub" id="back">メニュー</button></div>`);
     if (got) {
       const g = document.createElement('div'); g.className = 'get';
@@ -849,10 +874,15 @@ function end() {
       el.querySelector('#gotBox').appendChild(g);
       tone(1046, 0.3, 'square', 0.08, 0, 0.2);
     }
+    if (opened) {
+      const g = document.createElement('div'); g.className = 'get';
+      g.innerHTML = '<b style="font-size:18px">2周目が開いた！</b><p>ライバルたちが、鉛筆にキャップを付けて待っている</p>';
+      el.querySelector('#gotBox').appendChild(g);
+    }
     el.querySelector('#again').onclick = () => {
       if (!win) return pick(0, []);
       const i = D.RIVALS.indexOf(rival);
-      if (i < D.RIVALS.length - 1) { rival = D.RIVALS[i + 1]; pick(0, []); } else rivals();
+      if (i < D.RIVALS.length - 1) { rival = D.RIVALS[i + 1]; pick(0, []); } else { if (opened) lap = 2; rivals(); }
     };
     el.querySelector('#back').onclick = menu;
   }, 1300);
