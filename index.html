@@ -1517,7 +1517,8 @@ try { const s = JSON.parse(localStorage.getItem('enpitsu-battle-v2') || 'null');
 const AI = (id, color) => `<i class="ai">${ART.mark(id, color)}</i>`;
 const PDOT = (i) => `<i class="pdot p${i}">${i + 1}P</i>`;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const twoName = (k) => ((save.twoNames || [])[k] || '').trim() || (k ? 'プレイヤー2' : 'プレイヤー1');
+const myName = () => ((save.net && save.net.name) || '').trim();
+const twoName = (k) => ((save.twoNames || [])[k] || '').trim() || (k ? 'プレイヤー2' : myName() || 'プレイヤー1');
 for (const c of save.custom || []) c.cap = RULES.fixCap(c.cap);   // 前の「つるぎ/たてキャップ」→ 装備キャップ
 save.beaten2 = save.beaten2 || [];
 // キャップはガチャで手に入る。メダルで回す
@@ -1966,7 +1967,7 @@ function hud() {
     el.classList.toggle('turn', i === turn && state !== 'end');
     el.classList.toggle('pl0', mode === 'two' && i === 0); el.classList.toggle('pl1', mode === 'two' && i === 1);
     const keep = [...el.querySelectorAll('.dmg')]; // 飛んでいる数字は消さない
-    el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${mode === 'two' ? (i === 0 ? '1P' : '2P') : faceOf(s.name)}</span><span class="nm"></span><span class="st"></span>` +
+    el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${mode === 'two' ? (i === 0 ? '1P' : '2P') : faceOf(s.human ? 'あなた' : s.name)}</span><span class="nm"></span><span class="st"></span>` +
       `<span class="bar"><span class="fill" style="width:${pct}%;background:${pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)'}"></span></span><span class="hp">${s.hp}</span>`;
     el.querySelector('.nm').textContent = s.name;
     const shown = state === 'rolling' ? 1 - turn : turn;
@@ -2224,14 +2225,14 @@ const meText = () => {
 function online() {
   mode = 'online'; net.match = null;
   const el = sheet(`<h2>オンライン対戦</h2><div class="mecard" id="onMe">${meText()}</div>
-    <label class="nm">✎ なまえ <input id="onName" maxlength="10" placeholder="入れなくてもOK"></label>
+    <label class="nm">✎ なまえ <input id="onName" maxlength="8" placeholder="入れなくてもOK"></label>
     <div class="list"><button class="btn big" id="onQ" disabled><span class="mi" style="background:#d9412f">${ART.menu('rival')}</span><span>だれかと対戦<small>勝つとレートが上がる</small></span></button>
     <button class="btn sub" id="onR" disabled><i class="bk" style="background:#5a6270">${ART.menu('key')}</i>あいことばで友だちと対戦</button>
     <button class="btn sub" id="onRank"><i class="bk" style="background:#e3a000">${ART.menu('rank')}</i>ランキング</button>
     <button class="btn sub" id="back">もどる</button></div>
     <p class="gnote onote"><b>とちゅうでやめると 負けになるよ</b><span>勝つとメダル +40・負けても +10</span><span>相手がいないときは CPU と対戦</span></p>`);
   const nm = el.querySelector('#onName'); nm.value = save.net.name || '';
-  nm.onchange = () => { save.net.name = nm.value.trim().slice(0, 10); store(); netSend({ t: 'name', name: save.net.name }); };
+  nm.onchange = () => { save.net.name = nm.value.trim().slice(0, 8); store(); netSend({ t: 'name', name: save.net.name }); };
   const ready = () => { el.querySelector('#onMe').innerHTML = meText(); el.querySelector('#onQ').disabled = false; el.querySelector('#onR').disabled = false; };
   net.onMsg = (m) => {
     if (m.t === 'me') el.querySelector('#onMe').innerHTML = meText();
@@ -2697,7 +2698,7 @@ function start(chosen) {
   } else {
     desk = rival.stage;
     const ai = { skill: rival.skill, greed: rival.greed, meddle: Math.min(0.85, 0.15 + rival.greed), aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
-    sides = [mkSide(chosen[0], 'あなた', true), mkSide(rivalPencil(rival), rival.name, false, ai)];
+    sides = [mkSide(chosen[0], myName() || 'あなた', true), mkSide(rivalPencil(rival), rival.name, false, ai)];
   }
   turn = mode === 'online' ? (net.match.first ? 0 : 1) : 0; E.handicap(sides, turn); state = 'aim'; hud(); renderSkills(); fit();
   const withCap = sides.filter((x) => x.cap !== 'none');
@@ -3092,7 +3093,34 @@ function titleScreen() {
   t.onclick = () => {
     audio(); [523, 784].forEach((f, k) => tone(f, 0.12, 'triangle', 0.1, 0, k * 0.07));
     t.classList.add('out'); setTimeout(() => t.classList.add('hidden'), 450);
+    if (!save.named) nameFirst();
   };
+}
+// ---------- はじめての起動: なまえを付ける ----------
+const NAME_A = ['ころころ', 'とがり', 'ぴかぴか', 'まるっこ', 'ぐるぐる', 'はやて', 'しましま', 'ぽかぽか'];
+const NAME_B = ['たろう', 'はなこ', 'まる', 'ぴよ', 'すけ', 'りん', 'もも', 'じろう'];
+function nameFirst() {
+  const el = sheet(`<h2>なまえを つけよう</h2>
+    <p class="lead">対戦で あいてに 見える なまえだよ<br>あとで オンライン対戦の画面から かえられる</p>
+    <label class="nm">✎ なまえ <input id="fnName" maxlength="8" autocomplete="off" placeholder="8文字まで"></label>
+    <div class="list"><button class="btn sub" id="fnRand"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで つける</button>
+    <button class="btn big" id="fnOk" disabled><span>これで はじめる</span></button></div>
+    <p class="gnote" id="fnHint">1文字いじょう 入れてね</p>`);
+  el.classList.add('fname');
+  const inp = el.querySelector('#fnName'), ok = el.querySelector('#fnOk');
+  inp.value = myName();
+  const upd = () => { const v = inp.value.trim(); ok.disabled = !v; el.querySelector('#fnHint').style.visibility = v ? 'hidden' : 'visible'; };
+  inp.oninput = upd; upd();
+  el.querySelector('#fnRand').onclick = () => {
+    const pick = (a) => a[(Math.random() * a.length) | 0];
+    inp.value = (pick(NAME_A) + pick(NAME_B)).slice(0, 8); upd();
+  };
+  ok.onclick = () => {
+    const v = inp.value.trim().slice(0, 8); if (!v) return;
+    audio(); save.net.name = v; save.named = true; store(); netSend({ t: 'name', name: v });
+    menu(); banner(`よろしくね、${v}！`);
+  };
+  setTimeout(() => inp.focus(), 500);
 }
 // ---------- 一時停止 ----------
 let paused = false, bid = 0;   // bid: 対戦の番号。やめたあとに古い予約が動かないように
