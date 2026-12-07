@@ -104,6 +104,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .sheet .face.on{outline:3px solid var(--gold)}
 .sheet .pts{font-weight:800}
 .sheet .pts.over{color:#ff8a80}
+.sheet .why{font-size:13px;white-space:pre-line;color:#9be7a8;margin-top:-4px}
+.sheet .why.over{color:#ff8a80}
+.sheet .rule{font-size:12px;opacity:.8}
 .sheet .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px}
 .sheet .opts p{grid-column:1/-1}
 .sheet .opts.hidden{display:none}
@@ -257,6 +260,45 @@ input,textarea{-webkit-user-select:text;user-select:text}
   const api = { PENCILS, START, RIVALS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DATA = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+// 鉛筆づくりの決まり（ゲームと計算の両方で使う）
+(function (root) {
+  'use strict';
+  // [種類, 値, 点数]
+  const FACE_OPTS = [
+    ['atk', 10, 1], ['atk', 20, 2], ['atk', 30, 3], ['atk', 40, 4], ['atk', 50, 5],
+    ['crit', 45, 4], ['crit', 60, 6], ['crit', 80, 8], ['heal', 20, 1], ['heal', 30, 2],
+    ['guard', 0, 1], ['charge', 0, 2], ['drain', 20, 3], ['poison', 0, 1], ['again', 0, 3], ['miss', 0, 0],
+  ];
+  // balance.js で計算して決めた: 一番強い自作でも、カミナリ丸と同じくらい（ふつうの鉛筆に約64%）
+  const BUDGET = 14;
+  const LIMITS = {
+    crit: { name: 'かいしん', max: 1 },
+    again: { name: 'もういっかい', max: 1 },
+    miss: { name: 'ミス', max: 2 },
+    poison: { name: 'どく', max: 2 },
+  };
+  const MIN_ATTACK = 2;   // こうげき・かいしん・すいとり を合わせて2面以上
+
+  const costOf = (f) => (api.FACE_OPTS.find((o) => o[0] === f[0] && o[1] === f[1]) || [0, 0, 99])[2];
+  function check(faces) {
+    const why = [];
+    const points = faces.reduce((a, f) => a + costOf(f), 0);
+    if (points > api.BUDGET) why.push(`点数が${points - api.BUDGET}点多い`);
+    const count = {};
+    for (const f of faces) count[f[0]] = (count[f[0]] || 0) + 1;
+    for (const k in api.LIMITS) if ((count[k] || 0) > api.LIMITS[k].max) why.push(`${api.LIMITS[k].name}は${api.LIMITS[k].max}面まで`);
+    const atk = faces.filter((f) => f[0] === 'atk' || f[0] === 'crit' || f[0] === 'drain').length;
+    if (atk < api.MIN_ATTACK) why.push(`攻撃の面（こうげき・かいしん・すいとり）は${api.MIN_ATTACK}面以上`);
+    return { ok: why.length === 0, why, points, count };
+  }
+
+  var api = { FACE_OPTS, BUDGET, LIMITS, MIN_ATTACK, costOf, check };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.RULES = api;
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -663,7 +705,7 @@ function pick(who, chosen) {
     };
     el.querySelector('#lst').appendChild(r);
   }
-  for (const p of save.custom || []) {
+  for (const p of (save.custom || []).filter((x) => RULES.check(x.faces).ok)) {
     const r = pencilRow(p, true, 'じぶん作');
     r.onclick = () => {
       const c = chosen.concat([p]);
@@ -829,23 +871,20 @@ function drawFence() {
 }
 
 // ---------- 鉛筆をつくる ----------
-const FACE_OPTS = [
-  ['atk', 10, 1], ['atk', 20, 2], ['atk', 30, 3], ['atk', 40, 4], ['atk', 50, 5],
-  ['crit', 45, 4], ['crit', 60, 5], ['crit', 80, 6], ['heal', 20, 2], ['heal', 30, 3],
-  ['guard', 0, 2], ['charge', 0, 2], ['drain', 20, 3], ['poison', 0, 3], ['again', 0, 3], ['miss', 0, 0],
-];
-const BUDGET = 15, MAX_CUSTOM = 6;
+const { FACE_OPTS, BUDGET, costOf } = RULES, MAX_CUSTOM = 6;
+const RULE_TEXT = `合計${BUDGET}点まで・こうげき/かいしん/すいとりを2面以上・かいしんともういっかいは1面まで・ミスとどくは2面まで`;
 const MK_COLORS = ['#2f6fd0', '#2f9a58', '#e3a000', '#7b4bb3', '#e8762b', '#1aa3a3', '#c8323a', '#d0559a', '#5a6270', '#7a5230'];
-const costOf = (f) => (FACE_OPTS.find((o) => o[0] === f[0] && o[1] === f[1]) || [0, 0, 0])[2];
 let mk = null; // つくっている鉛筆（見本を回す）
 
 function makerList() {
   mk = null;
   const list = save.custom || [];
-  const el = sheet(`<h2>鉛筆をつくる</h2><p>6つの面を選んで、じぶんだけの鉛筆を作ろう（合計${BUDGET}点まで）</p><div class="list" id="lst"></div>
+  const el = sheet(`<h2>鉛筆をつくる</h2><p>6つの面を選んで、じぶんだけの鉛筆を作ろう</p><p class="rule">${RULE_TEXT}</p><div class="list" id="lst"></div>
     <div class="list"><button class="btn" id="mkNew">＋ あたらしく作る</button><button class="btn sub" id="back">もどる</button></div>`);
   for (const p of list) {
-    const r = pencilRow(p, true, '直す'); r.onclick = () => editPencil(p);
+    const ok = RULES.check(p.faces).ok;
+    const r = pencilRow(p, true, ok ? '直す' : '直してね'); r.onclick = () => editPencil(p);
+    if (!ok) r.querySelectorAll('small')[0].textContent = '決まりに合わないので、直すまで使えません';
     el.querySelector('#lst').appendChild(r);
   }
   const nb = el.querySelector('#mkNew');
@@ -865,6 +904,7 @@ function editPencil(orig) {
     <div class="colors" id="mkCol"></div>
     <div class="faces" id="mkFaces"></div>
     <div class="pts" id="mkPts"></div>
+    <div class="why" id="mkWhy"></div>
     <div class="opts hidden" id="mkOpts"></div>
     <div class="list"><button class="btn" id="mkSave">保存する</button>
     ${orig ? '<button class="btn sub" id="mkDel">この鉛筆を消す</button>' : ''}<button class="btn sub" id="mkBack">もどる</button></div>`);
@@ -885,11 +925,14 @@ function editPencil(orig) {
       b.onclick = () => { mk.slot = mk.slot === k ? -1 : k; paint(); };
       fx.appendChild(b);
     });
-    const pts = p.faces.reduce((a, f) => a + costOf(f), 0);
+    const ck = RULES.check(p.faces);
     const pe = el.querySelector('#mkPts');
-    pe.textContent = `ポイント ${pts} / ${BUDGET}` + (pts > BUDGET ? '（多すぎ）' : '');
-    pe.classList.toggle('over', pts > BUDGET);
-    el.querySelector('#mkSave').disabled = pts > BUDGET;
+    pe.textContent = `ポイント ${ck.points} / ${BUDGET}`;
+    pe.classList.toggle('over', ck.points > BUDGET);
+    const wy = el.querySelector('#mkWhy');
+    wy.textContent = ck.ok ? 'OK！ この鉛筆で戦えます' : ck.why.join('\n');
+    wy.classList.toggle('over', !ck.ok);
+    el.querySelector('#mkSave').disabled = !ck.ok;
     const op = el.querySelector('#mkOpts');
     op.classList.toggle('hidden', mk.slot < 0); op.innerHTML = '';
     if (mk.slot >= 0) {
