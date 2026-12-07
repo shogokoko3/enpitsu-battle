@@ -515,13 +515,21 @@ body.two .hud:not(.turn){opacity:.8}
 .rescard{background:#fff7e6!important;color:#3a2a1a!important}
 .rescard p{color:#3a2a1a!important}.rescard .mgain{color:#c2410c!important}.rescard .mgain small{color:#7a6450!important}
 /* r9 */
+.banner{background:rgba(28,16,6,.94)!important;font-size:24px!important;padding:10px 0!important;box-shadow:0 2px 0 #ffe066,0 -2px 0 #ffe066}
+.legend>div span{white-space:normal!important;min-width:0}
+.legend>div span:last-child{grid-column:1/-1}
+.hud .dmg{top:-2px!important;margin-top:0!important;right:3.6em!important}
+#mkName{border:2px solid #b89a78!important}
+.gon{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0 6px}
+.gon small{font-size:12px;font-weight:800;color:#8a6a48}
+.gon .pthumb{width:198px!important;height:60px!important}
+.gget.r3 .gbig .gray{background:conic-gradient(from 0deg,#ff5a5a,#ffb02e,#ffe066,#5ad07a,#4aa8ff,#b07aff,#ff5a5a)!important;opacity:.75}
 .pmark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:17px;margin-right:6px;box-shadow:0 0 0 2px #fff,0 2px 0 2px rgba(0,0,0,.15);flex:none}
 .row.pc .ph b{flex:1;text-align:left}
 .mkempty{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border:3px dashed rgba(255,233,176,.35);border-radius:16px;background:rgba(255,255,255,.04);color:#e8d6b8;font:inherit;font-weight:900;font-size:15px}
 .mkempty b{font-size:26px;color:#ffe066}
 .gpeek{display:flex!important;flex-wrap:wrap;justify-content:center;max-width:236px;margin-left:auto;margin-right:auto}
 .gknob{cursor:pointer}
-.gknob::after{content:'タップ';position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);font-size:11px;font-weight:900;color:#fff;white-space:nowrap;text-shadow:0 1px 2px #000}
 .hud .kasu{font-size:14px!important;padding:2px 10px!important}
 .pname{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:900;color:#ffe9b0;margin:6px 0}
 .pname input{width:9em;font:inherit;font-size:17px;padding:6px 10px;border-radius:10px;border:2px dashed #b89a78;background:#fffaf0;color:#3a2716}
@@ -537,7 +545,8 @@ body.two .hud:not(.turn){opacity:.8}
 .confetti{z-index:0!important}
 .dmg{top:50%!important;margin-top:-22px;right:3.4em!important}
 .dmg.hurt{color:#ff3b30!important;-webkit-text-stroke:6px #fff!important;font-size:38px!important;text-shadow:0 3px 0 rgba(0,0,0,.45)!important}
-body.busy .skills .sk{filter:grayscale(.9) brightness(.7);box-shadow:none!important;pointer-events:none}
+body.busy .skills .sk{background:#4a3a2c!important;color:#a8998a!important;box-shadow:none!important;pointer-events:none}
+body.busy .skills .sk small{color:#bfb0a0!important}
 .cone .c2 .om{display:inline-block;background:#e8dccb;color:#5a4636;border-radius:6px;padding:0 6px;margin-right:4px;font-weight:900}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1679,7 +1688,7 @@ function hud() {
       `<span class="bar"><span class="fill" style="width:${pct}%;background:${pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)'}"></span></span><span class="hp">${s.hp}</span>`;
     el.querySelector('.nm').textContent = s.name;
     const shown = state === 'rolling' ? 1 - turn : turn;
-    if (mode === 'two') { const k = document.createElement('span'); k.className = 'kasu'; k.textContent = 'けずりカス ' + s.chips; el.querySelector('.nm').after(k); }
+    if (false) { const k = document.createElement('span'); k.className = 'kasu'; k.textContent = 'けずりカス ' + s.chips; el.querySelector('.nm').after(k); }
     const st = el.querySelector('.st');
     const tag = (t, c, info, key) => {
       const x = document.createElement(info ? 'button' : 'span'); x.textContent = t; x.style.background = c;
@@ -2283,6 +2292,9 @@ function showGot(el, { c, dup }) {
   const ic = g.querySelector('.ic'); ic.textContent = c.icon; ic.style.background = c.color;
   g.querySelector('b').textContent = c.name;
   g.querySelector('.gtx').appendChild(capHow(c));
+  const on = document.createElement('div'); on.className = 'gon'; on.innerHTML = '<small>つけると こんな感じ</small>';
+  on.appendChild(pencilThumb(Object.assign({}, D.PENCILS[0], { cap: c.id, item: c.id === 'gear' ? 'sword' : undefined })));
+  g.querySelector('.gbig').after(on);
   if (dup) g.querySelector('.gbig').after(g.querySelector('.gnew'));
   el.querySelector('#gres').appendChild(g);
 }
@@ -2332,9 +2344,8 @@ function pick(who, chosen) {
       `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
       (who === 0 ? '<p class="lead">1台を2人で交代して使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">🔵 ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかう鉛筆をタップしてね</p>`;
-  const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか', 'キャップがパワーアップ']];
-  const legend = `<details class="legend"${save.legendSeen ? '' : ' open'}><summary>？ 面のいみ（色の札をタップしても見られる）</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
-  if (!save.legendSeen) { save.legendSeen = 1; store(); }
+  const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか など', 'キャップの面。出るとキャップが強くなる']];
+  const legend = `<details class="legend"><summary>？ 面のいみ（色の札をタップしても見られる）</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
   const el = sheet(`<h2>${title}</h2>${lead}${legend}<div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
   const quickP = mode === 'rival' && D.PENCILS.find((x) => x.id === save.owned[save.owned.length - 1]);
   if (mode === 'two') {
@@ -2350,7 +2361,7 @@ function pick(who, chosen) {
   const rec = mode === 'rival' ? save.owned[save.owned.length - 1] : null;
   const mine = (save.custom || []).filter((x) => RULES.check(x.faces, x.cap).ok);
   const recP = D.PENCILS.find((x) => x.id === rec);
-  for (const p of mine.concat(recP && save.owned.length > 1 ? [recP] : [], D.PENCILS.filter((x) => x !== recP || save.owned.length <= 1))) {
+  for (const p of (recP && save.owned.length > 1 ? [recP] : []).concat(mine, D.PENCILS.filter((x) => x !== recP || save.owned.length <= 1))) {
     if (mode === 'online' && p.boss) continue;
     const isMine = mine.includes(p);
     const owned = isMine || save.owned.includes(p.id);
@@ -2593,8 +2604,8 @@ function makerList() {
     if (!ok) r.querySelector('.pn').textContent = '決まりに合わないので、直すまで使えません';
     el.querySelector('#lst').appendChild(r);
   }
-  for (let k = list.length; k < Math.min(MAX_CUSTOM, list.length + 3); k++) {
-    const e = document.createElement('button'); e.className = 'mkempty'; e.innerHTML = `<b>＋</b>あき ${k + 1} / ${MAX_CUSTOM}`;
+  for (let k = list.length; k < Math.min(MAX_CUSTOM, list.length + 1); k++) {
+    const e = document.createElement('button'); e.className = 'mkempty'; e.innerHTML = `<b>＋</b>あと ${MAX_CUSTOM - list.length}本 つくれる`;
     e.onclick = () => editPencil(null); el.querySelector('#lst').appendChild(e);
   }
   const nb = el.querySelector('#mkNew');
