@@ -39,10 +39,14 @@ body{margin:0;background:#2b1d12;color:var(--ink);font:16px/1.5 "M PLUS Rounded 
 .hud .bar{flex:1;height:14px;border-radius:7px;background:rgba(255,255,255,.18);overflow:hidden;position:relative}
 .hud .fill{position:absolute;inset:0 auto 0 0;background:var(--green);border-radius:7px;transition:width .45s cubic-bezier(.3,1.4,.5,1),background .3s}
 .hud .hp{font-weight:800;font-variant-numeric:tabular-nums;width:3.2em;text-align:right}
-.hud .st{display:flex;gap:3px}
+.hud{flex-wrap:wrap;row-gap:4px}
+.hud .st{display:flex;gap:4px;order:9;flex-basis:100%;flex-wrap:wrap;padding-left:18px}
+.hud .st:empty{display:none}
+.hud .st .stchip{pointer-events:auto;border:0;font:inherit;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;color:#fff;white-space:nowrap;cursor:pointer}
+.hud .st .stchip.fire{animation:capfire .8s ease-out}
 .hud .capchip{pointer-events:auto;flex:none;border:0;border-radius:8px;color:#fff;font:inherit;font-size:11px;font-weight:800;padding:3px 7px;cursor:pointer;white-space:nowrap;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
 .hud .capchip.fire{animation:capfire .8s ease-out}
-@keyframes capfire{0%{transform:scale(1.5);box-shadow:0 0 0 6px rgba(255,233,168,.9)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,233,168,0)}}
+@keyframes capfire{0%{transform:scale(1.25);box-shadow:0 0 0 6px rgba(255,233,168,.9)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,233,168,0)}}
 .hud .st span{font-size:11px;border-radius:6px;padding:0 5px;color:#fff;white-space:nowrap}
 .hud.turn .nm::before{content:"▶ ";color:var(--gold)}
 .hud.hit{animation:hit .35s}
@@ -127,6 +131,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .sheet .opts.hidden{display:none}
 .btn:disabled{opacity:.4;cursor:default}
 .sheet .opt.lock{opacity:.55}
+.sheet .opt small{display:block;font-size:10px;color:#6b5a48;margin-top:2px}
 .sheet .opt{border:0;border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;padding:9px 4px;cursor:pointer;min-height:44px}
 @media (prefers-reduced-motion:reduce){.pop.on,.banner.on,.get,.shake,.hud.hit{animation-duration:.01s}}
 </style>
@@ -637,8 +642,16 @@ function capInfo(i) {
   const s = sides[i], c = RULES.capOf(s.cap);
   banner(c.name); say(`${s.name}の${c.name}：${c.note}（自動で効く）`);
 }
+const fx = {}; // 光らせているしるし（hud() で作り直しても光が続くように）
+function stFire(i, key, text, color) {
+  fx[i + key] = performance.now() + 700;
+  const chip = $('hud' + i).querySelector(`.stchip[data-k="${key}"]`);
+  if (chip) { chip.classList.remove('fire'); void chip.offsetWidth; chip.classList.add('fire'); }
+  floatNum(i, text, color);
+}
 function capFire(i, text) {
   const s = sides[i], c = RULES.capOf(s.cap);
+  fx[i + 'cap'] = performance.now() + 700;
   const chip = $('hud' + i).querySelector('.capchip');
   if (chip) { chip.classList.remove('fire'); void chip.offsetWidth; chip.classList.add('fire'); }
   floatNum(i, c.icon + ' ' + text, '#ffe9a8');
@@ -654,16 +667,20 @@ function hud() {
       `<span class="bar"><span class="fill" style="width:${pct}%;background:${pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)'}"></span></span><span class="hp">${s.hp}</span>`;
     el.querySelector('.nm').textContent = s.name;
     const st = el.querySelector('.st');
-    const tag = (t, c) => { const x = document.createElement('span'); x.textContent = t; x.style.background = c; st.appendChild(x); };
-    if (s.guard) tag('まもり', '#4f93d8');
+    const tag = (t, c, info, key) => {
+      const x = document.createElement(info ? 'button' : 'span'); x.textContent = t; x.style.background = c;
+      if (info) { x.className = 'stchip' + (fx[i + key] > performance.now() ? ' fire' : ''); x.dataset.k = key; x.setAttribute('aria-label', t + 'の説明'); x.onclick = (e) => { e.stopPropagation(); banner(t); say(`${s.name}：${info}`); }; }
+      st.appendChild(x);
+    };
+    if (s.guard) tag('🛡 まもり中', '#4f93d8', 'まもり中。次に受けるダメージが半分になる（1回で消える）', 'guard');
     if (s.charge) tag('ため', '#d0571f');
-    if (s.poison) tag('どく' + s.poison, '#7b4bb3');
+    if (s.poison) tag(`☠ どく あと${s.poison}回`, '#7b4bb3', `どく。自分の番のはじめに 6ダメージ（あと${s.poison}回）`, 'poison');
     if (s.cap !== 'none') {
       const c = RULES.capOf(s.cap), b = document.createElement('button');
-      b.className = 'capchip'; b.style.background = c.color; b.setAttribute('aria-label', c.name + 'の説明');
+      b.className = 'capchip' + (fx[i + 'cap'] > performance.now() ? ' fire' : ''); b.style.background = c.color; b.setAttribute('aria-label', c.name + 'の説明');
       b.textContent = c.icon + ' ' + (s.evolved ? '進化した' : s.cap === 'grow' ? `進化まで${Math.max(0, RULES.GROW_AT - s.rolls)}回` : c.short);
       b.onclick = (e) => { e.stopPropagation(); capInfo(i); };
-      el.querySelector('.nm').after(b);
+      st.prepend(b);
     }
     keep.forEach((d) => el.appendChild(d));
   });
@@ -675,8 +692,12 @@ function finish(kind) {
   const me = sides[turn], foe = sides[1 - turn], p = me.pencil;
   let again = false, shieldNote = '';
   const hurt = (target, idx, n) => {
-    let d = n; if (target.guard) { d = Math.ceil(d / 2); target.guard = false; }
-    if (target.cap === 'shield') { const d0 = d; d = Math.max(1, d - RULES.SHIELD); capFire(idx, `たて −${d0 - d}`); shieldNote = `（${target.name}のたてキャップで −${d0 - d}）`; }
+    let d = n;
+    if (target.guard) {
+      d = Math.ceil(d / 2); stFire(idx, 'guard', '🛡 まもり 半分', '#a8d4ff');
+      shieldNote += `（${target.name}のまもりで半分 ${n}→${d}）`; target.guard = false;
+    }
+    if (target.cap === 'shield') { const d0 = d; d = Math.max(1, d - RULES.SHIELD); capFire(idx, `たて −${d0 - d}`); shieldNote += `（${target.name}のたてキャップで −${d0 - d}）`; }
     target.hp = Math.max(0, target.hp - d); floatNum(idx, '-' + d, '#ff8a80'); afterHurt(idx); return d;
   };
   if (kind === 'fall') { popup('落ちた！', '#ffb3a8'); say('机から落ちた…'); buzz(40); }
@@ -709,11 +730,13 @@ function finish(kind) {
       me.hp = Math.min(me.max, me.hp + v); floatNum(turn, '+' + v, '#9ff0b8');
       popup('かいふく +' + v + tag, '#9ff0b8'); tone(660, 0.25, 'sine', 0.15, 990); say(`${v}回復した`);
     } else if (k === 'guard') {
-      me.guard = true; popup('まもり', '#a8d4ff'); tone(520, 0.2, 'triangle', 0.15, 520); say('次に受けるダメージが半分');
+      const had = me.guard; me.guard = true; popup('まもり', '#a8d4ff'); tone(520, 0.2, 'triangle', 0.15, 520);
+      say(had ? `${me.name}はもう、まもり中（重ならない）` : `${me.name}はまもり中：次に受けるダメージが半分（1回で消える）`);
     } else if (k === 'charge') {
       me.charge = true; popup('ためる', '#ffb07a'); tone(200, 0.5, 'sawtooth', 0.08, 600); say('次の技が2倍になる');
     } else if (k === 'poison') {
-      foe.poison = 3; popup('どく！', '#d6b3ff'); tone(240, 0.4, 'triangle', 0.12, 120); say('3ターンのあいだ毎ターン6ダメージ');
+      const had = foe.poison; foe.poison = 3; popup('どく！', '#d6b3ff'); tone(240, 0.4, 'triangle', 0.12, 120);
+      say(had ? `${foe.name}のどくが、あと3回にもどった` : `${foe.name}はどく：自分の番のはじめに6ダメージ（3回）`);
     } else if (k === 'again') {
       again = true; popup('もういっかい！', '#8ff0f0'); tone(700, 0.1, 'square', 0.1, 1000); say('もう一度転がせる');
     } else { popup('ミス', '#ddd'); tone(200, 0.2, 'square', 0.06, 150); say('ミス…'); }
@@ -735,15 +758,19 @@ function beginTurn() {
   const s = sides[turn];
   resetPencil(s.pencil);
   s.chips = Math.min(MAX_CHIPS, s.chips + 1); s.sharpen = false; s.fence = false;
+  let poisonMsg = '';
   if (s.poison) {
-    s.hp = Math.max(0, s.hp - 6); s.poison--; floatNum(turn, '-6', '#d6b3ff'); tone(240, 0.2, 'triangle', 0.1, 160);
+    s.hp = Math.max(0, s.hp - 6); s.poison--; tone(240, 0.2, 'triangle', 0.1, 160);
+    hud(); stFire(turn, 'poison', '☠ どく -6', '#d6b3ff');
+    poisonMsg = s.poison ? `どくで6ダメージ（あと${s.poison}回）　` : 'どくで6ダメージ（どくが消えた）　';
+    say(poisonMsg);
     afterHurt(turn); if (s.evolved && pen.side !== s.pencil) resetPencil(s.pencil);
     if (s.hp <= 0) { hud(); const my = bid; return setTimeout(() => { if (my === bid) end(); }, 700); }
   }
   state = 'aim'; hud(); renderSkills();
   banner(s.name + 'の番');
   if (!s.human) {
-    say(`${s.name}がねらっている…`);
+    say(`${poisonMsg}${s.name}がねらっている…`);
     const greedy = Math.random() < s.ai.greed;
     const base = greedy ? s.ai.aimBonus : s.ai.aimOk;
     const myi = turn;
@@ -751,7 +778,7 @@ function beginTurn() {
     const g = (Math.random() + Math.random() + Math.random() - 1.5) * 2;
     const my = bid;
     setTimeout(() => { if (my === bid && state === 'aim' && sides[turn] === s) launch(base * (1 + g * s.ai.skill)); }, 1100);
-  } else say(sides.every((x) => x.human) ? `${s.name}：えんぴつを上にはじく` : 'えんぴつを上にはじく');
+  } else say(poisonMsg + (sides.every((x) => x.human) ? `${s.name}：えんぴつを上にはじく` : 'えんぴつを上にはじく'));
 }
 
 // ---------- メニュー ----------
@@ -1109,6 +1136,8 @@ function editPencil(orig) {
         const b = document.createElement('button'); b.className = 'opt';
         b.textContent = o[0] === 'miss' ? `${label(o)}（点数の枠 +${RULES.PER_MISS}）` : `${label(o)}（${o[2]}点${o[3] ? `・ミス${o[3]}面いる` : ''}）`;
         if (o[3] > RULES.missOf(p.faces.filter((x, j) => j !== mk.slot))) b.classList.add('lock');
+        const help = { guard: '次に受けるダメージが半分（1回）', poison: '相手の番のはじめに6ダメージ×3回' }[o[0]];
+        if (help) { const sm = document.createElement('small'); sm.textContent = help; b.appendChild(sm); }
         b.onclick = () => { p.faces[mk.slot] = [o[0], o[1]]; mk.slot = -1; knock(0.4); paint(); };
         op.appendChild(b);
       }
