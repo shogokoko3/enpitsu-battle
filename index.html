@@ -153,6 +153,12 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .gbig{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px}
 .gbig .ic{width:36px;height:36px;border-radius:10px;color:#fff;font-weight:900;display:grid;place-items:center}
 .gget .gk{display:block;color:#5a4636;font-weight:700}.gget .gtx,.gget .gtx2{margin:6px 0 0;font-size:13px;color:#3a2a1c;opacity:1;line-height:1.5}.gget .gtx2{font-weight:900;color:#b3261e}
+.chow{display:grid;gap:4px;margin-top:4px;text-align:left}
+.chow>div{display:block;background:rgba(255,255,255,.6);border-radius:8px;padding:5px 9px}.chow .k,.chow .v{display:block}
+.chow .k{font-size:11px;font-weight:800;color:#7a6450}
+.chow .v{font-size:13px;font-weight:700;color:#2e2116;line-height:1.45}
+.gget .chow{margin-top:8px}.gget .chow .v{font-size:14px}
+.sheet .capb .chow>div{background:#efe6d6}
 @keyframes gin{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 .sheet .capb .ic{flex:none;width:28px;height:28px;border-radius:8px;color:#fff;font-weight:900;display:grid;place-items:center}
 .sheet .capb b{display:block;font-size:13px}
@@ -1654,6 +1660,23 @@ function rollCap() {
   return list[Math.floor(Math.random() * list.length)];
 }
 const stars = (n) => '★'.repeat(n);
+// キャップの効果を「いつ起動」「起動したら」の行に分けて見せる
+function capHow(c) {
+  const t = RULES.TRIGGER_NAME[c.trigger], gear = c.id === 'gear';
+  const d = document.createElement('div'); d.className = 'chow';
+  const rows = [
+    ['いつ起動？', `「${t}」の面が出たとき` + (gear ? '（剣か盾を1つ選ぶ）' : '')],
+    [`起動したら「${t}」の面`, c.techNote],
+    ['起動したら ほかの面', c.small],
+  ];
+  for (const [k, v] of rows) {
+    const r = document.createElement('div');
+    r.innerHTML = '<span class="k"></span><span class="v"></span>';
+    r.querySelector('.k').textContent = k; r.querySelector('.v').textContent = v;
+    d.appendChild(r);
+  }
+  return d;
+}
 function gacha(result) {
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
   const el = sheet(`<h2>キャップガチャ</h2>
@@ -1670,7 +1693,7 @@ function gacha(result) {
     b.innerHTML = '<span class="ic"></span><span><b></b><small></small></span><span class="cost"></span>';
     const ic = b.querySelector('.ic'); ic.textContent = own ? c.icon : '？'; ic.style.background = own ? c.color : '#999';
     b.querySelector('b').textContent = own ? c.name : '？？？';
-    b.querySelector('small').textContent = own ? c.note : 'まだ持っていない';
+    if (own) b.querySelector('small').replaceWith(capHow(c)); else b.querySelector('small').textContent = 'まだ持っていない';
     b.querySelector('.cost').textContent = stars(c.rarity);
     el.querySelector('#gcol').appendChild(b);
   }
@@ -1699,11 +1722,10 @@ function gacha(result) {
 }
 function showGot(el, { c, dup }) {
   const g = document.createElement('div'); g.className = 'get gget r' + c.rarity;
-  g.innerHTML = `<div class="gstars">${stars(c.rarity)}</div><div class="gbig"><span class="ic"></span><b></b></div><small class="gk"></small><p class="gtx"></p><p class="gtx2"></p>`;
+  g.innerHTML = `<div class="gstars">${stars(c.rarity)}</div><div class="gbig"><span class="ic"></span><b></b></div><div class="gtx"></div><p class="gtx2"></p>`;
   const ic = g.querySelector('.ic'); ic.textContent = c.icon; ic.style.background = c.color;
   g.querySelector('b').textContent = c.name;
-  g.querySelector('.gk').textContent = `起動の面「${RULES.TRIGGER_NAME[c.trigger]}」が出たら起動`;
-  g.querySelector('.gtx').textContent = c.note;
+  g.querySelector('.gtx').appendChild(capHow(c));
   g.querySelector('.gtx2').textContent = dup ? `もう持っていた → ${DUP_BACK}メダルもどった` : 'NEW！ 鉛筆をつくるで付けられる';
   el.querySelector('#gres').appendChild(g);
 }
