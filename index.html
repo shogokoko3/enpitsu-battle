@@ -1769,7 +1769,7 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
       }
     }
     g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(cx0 + 3, yTop - 1, 2, h + 2);
-    g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.roundRect(cx0 + 2, yTop - 1, cx1 - cx0 - 8, Math.max(2, h * 0.22), 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.roundRect(cx0 + 2, yTop - 1, cx1 - nose - cx0 - 4, Math.max(2, h * 0.22), 2); g.fill();   // 丸い先にははみ出さない
     g.fillStyle = '#fff'; g.font = '900 15px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     { const im = ART.img(RULES.equipOf(p.item) ? p.item : RULES.fixCap(p.cap)); const z = Math.min(18, h * 0.9); if (im.complete && im.naturalWidth) g.drawImage(im, cx1 - nose / 2 - 2 - z / 2, cy - z / 2, z, z); else im.onload = () => {}; }
     if (!p.capOn) { g.fillStyle = 'rgba(30,30,40,.06)'; g.beginPath(); g.roundRect(cx0, yTop - 3, cx1 - cx0, h + 6, [3, h / 2 + 3, h / 2 + 3, 3]); g.fill(); }
