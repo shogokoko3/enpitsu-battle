@@ -40,6 +40,9 @@ body{margin:0;background:#2b1d12;color:var(--ink);font:16px/1.5 "M PLUS Rounded 
 .hud .fill{position:absolute;inset:0 auto 0 0;background:var(--green);border-radius:7px;transition:width .45s cubic-bezier(.3,1.4,.5,1),background .3s}
 .hud .hp{font-weight:800;font-variant-numeric:tabular-nums;width:3.2em;text-align:right}
 .hud .st{display:flex;gap:3px}
+.hud .capchip{pointer-events:auto;flex:none;border:0;border-radius:8px;color:#fff;font:inherit;font-size:11px;font-weight:800;padding:3px 7px;cursor:pointer;white-space:nowrap;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.hud .capchip.fire{animation:capfire .8s ease-out}
+@keyframes capfire{0%{transform:scale(1.5);box-shadow:0 0 0 6px rgba(255,233,168,.9)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,233,168,0)}}
 .hud .st span{font-size:11px;border-radius:6px;padding:0 5px;color:#fff;white-space:nowrap}
 .hud.turn .nm::before{content:"▶ ";color:var(--gold)}
 .hud.hit{animation:hit .35s}
@@ -298,10 +301,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
   // キャップ: 鉛筆に1つかぶせる。武器を持つか、戦いの途中で進化する
   const CAPS = [
     { id: 'none', name: 'キャップなし', kind: '', cost: 0, note: '' },
-    { id: 'sword', name: 'つるぎキャップ', kind: '武器', cost: 5, icon: '剣', color: '#9aa3ad', note: 'こうげき・かいしん・すいとり +10' },
-    { id: 'shield', name: 'たてキャップ', kind: '武器', cost: 3, icon: '盾', color: '#3f74c9', note: '受けるダメージ いつも −6' },
-    { id: 'evolve', name: 'しんかキャップ', kind: '進化', cost: 3, icon: '進', color: '#e0503c', note: 'HPが半分以下で進化：ミスがぜんぶ こうげき30 に' },
-    { id: 'grow', name: 'せいちょうキャップ', kind: '進化', cost: 2, icon: '育', color: '#3aa35c', note: '3回転がすと進化：こうげき・かいしん +15' },
+    { id: 'sword', name: 'つるぎキャップ', kind: '武器', cost: 5, icon: '剣', color: '#9aa3ad', short: '攻撃+10', note: 'こうげき・かいしん・すいとりの面が出るたび、いつも +10' },
+    { id: 'shield', name: 'たてキャップ', kind: '武器', cost: 3, icon: '盾', color: '#3f74c9', short: 'ダメージ−6', note: '相手の攻撃を受けるたび、ダメージ −6' },
+    { id: 'evolve', name: 'しんかキャップ', kind: '進化', cost: 3, icon: '進', color: '#e0503c', short: 'ピンチで進化', note: 'HPが半分以下になったら進化：ミスの面がぜんぶ こうげき30 に' },
+    { id: 'grow', name: 'せいちょうキャップ', kind: '進化', cost: 2, icon: '育', color: '#3aa35c', short: '3回で進化', note: '3回転がしたら進化：こうげき・かいしんの面 +15' },
   ];
   const LIMITS = {
     crit: { name: 'かいしん', max: 1 },
@@ -436,10 +439,11 @@ function evolve(i) {
   s.evolved = true;
   s.pencil = Object.assign({}, s.base, { faces: RULES.evolvedFaces(s.base.faces, s.cap), evolved: true });
   if (pen && pen.side === old) pen.side = s.pencil;
-  floatNum(i, '進化！', '#ffe066'); buzz(120);
+  capFire(i, '進化！'); buzz(120);
   [392, 523, 659, 784, 1046].forEach((f, k) => tone(f, 0.14, 'triangle', 0.1, 0, 0.25 + k * 0.07));
   const my = bid;
-  setTimeout(() => { if (my === bid) banner(`${s.name}の鉛筆が進化！`); }, 600);
+  const what = s.cap === 'evolve' ? 'ミスの面が こうげき30 に変わった' : 'こうげき・かいしんの面が +15 になった';
+  setTimeout(() => { if (my === bid) { banner(`${s.name}の鉛筆が進化！`); say(`${RULES.capOf(s.cap).name}：${what}`); } }, 600);
 }
 // ダメージを受けたあと（しんかキャップは HP が半分以下で進化）
 function afterHurt(i) {
@@ -628,6 +632,17 @@ function floatNum(i, text, color) {
   const d = document.createElement('span'); d.className = 'dmg'; d.textContent = text; d.style.color = color;
   hud.appendChild(d); setTimeout(() => d.remove(), 950);
 }
+// キャップの説明（HUD のしるしを押したとき）と、効いたときの光
+function capInfo(i) {
+  const s = sides[i], c = RULES.capOf(s.cap);
+  banner(c.name); say(`${s.name}の${c.name}：${c.note}（自動で効く）`);
+}
+function capFire(i, text) {
+  const s = sides[i], c = RULES.capOf(s.cap);
+  const chip = $('hud' + i).querySelector('.capchip');
+  if (chip) { chip.classList.remove('fire'); void chip.offsetWidth; chip.classList.add('fire'); }
+  floatNum(i, c.icon + ' ' + text, '#ffe9a8');
+}
 function say(t) { $('msg').textContent = t; }
 function hud() {
   sides.forEach((s, i) => {
@@ -643,8 +658,13 @@ function hud() {
     if (s.guard) tag('まもり', '#4f93d8');
     if (s.charge) tag('ため', '#d0571f');
     if (s.poison) tag('どく' + s.poison, '#7b4bb3');
-    if (s.evolved) tag('進化', '#c99a00');
-    else if (s.cap === 'grow') tag('進化まで' + (RULES.GROW_AT - s.rolls), '#3aa35c');
+    if (s.cap !== 'none') {
+      const c = RULES.capOf(s.cap), b = document.createElement('button');
+      b.className = 'capchip'; b.style.background = c.color; b.setAttribute('aria-label', c.name + 'の説明');
+      b.textContent = c.icon + ' ' + (s.evolved ? '進化した' : s.cap === 'grow' ? `進化まで${Math.max(0, RULES.GROW_AT - s.rolls)}回` : c.short);
+      b.onclick = (e) => { e.stopPropagation(); capInfo(i); };
+      el.querySelector('.nm').after(b);
+    }
     keep.forEach((d) => el.appendChild(d));
   });
 }
@@ -653,10 +673,10 @@ function hud() {
 function finish(kind) {
   state = 'result';
   const me = sides[turn], foe = sides[1 - turn], p = me.pencil;
-  let again = false;
+  let again = false, shieldNote = '';
   const hurt = (target, idx, n) => {
     let d = n; if (target.guard) { d = Math.ceil(d / 2); target.guard = false; }
-    if (target.cap === 'shield') { d = Math.max(1, d - RULES.SHIELD); floatNum(idx, 'たて', '#a8d4ff'); }
+    if (target.cap === 'shield') { const d0 = d; d = Math.max(1, d - RULES.SHIELD); capFire(idx, `たて −${d0 - d}`); shieldNote = `（${target.name}のたてキャップで −${d0 - d}）`; }
     target.hp = Math.max(0, target.hp - d); floatNum(idx, '-' + d, '#ff8a80'); afterHurt(idx); return d;
   };
   if (kind === 'fall') { popup('落ちた！', '#ffb3a8'); say('机から落ちた…'); buzz(40); }
@@ -677,12 +697,14 @@ function finish(kind) {
       shakeIt(); buzz(k === 'crit' ? 140 : 50);
       tone(k === 'crit' ? 140 : 110, 0.25, 'sawtooth', 0.22, 50);
       if (k === 'crit') { tone(880, 0.12, 'square', 0.08, 0, 0); tone(1320, 0.2, 'square', 0.08, 0, 0.1); }
-      say(`${me.name}の${label(f)}`);
+      say(`${me.name}の${label(f)}` + (sword ? `（つるぎキャップで +${sword}）` : '') + shieldNote);
+      if (sword) capFire(turn, `つるぎ +${sword}`);
     } else if (k === 'drain') {
       const d = hurt(foe, 1 - turn, v), h = Math.ceil(d / 2);
       me.hp = Math.min(me.max, me.hp + h); floatNum(turn, '+' + h, '#9ff0b8');
       popup('すいとり ' + d + tag, '#ffcf9e'); shakeIt(); tone(300, 0.3, 'sine', 0.18, 700);
-      say(`${d}ダメージ、${h}回復`);
+      say(`${d}ダメージ、${h}回復` + (sword ? `（つるぎキャップで +${sword}）` : '') + shieldNote);
+      if (sword) capFire(turn, `つるぎ +${sword}`);
     } else if (k === 'heal') {
       me.hp = Math.min(me.max, me.hp + v); floatNum(turn, '+' + v, '#9ff0b8');
       popup('かいふく +' + v + tag, '#9ff0b8'); tone(660, 0.25, 'sine', 0.15, 990); say(`${v}回復した`);
@@ -833,7 +855,23 @@ function start(chosen) {
     const ai = { skill: rival.skill, greed: rival.greed, meddle: Math.min(0.85, 0.15 + rival.greed), aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
     sides = [mkSide(chosen[0], 'あなた', true), mkSide(rivalPencil(rival), rival.name, false, ai)];
   }
-  turn = 0; state = 'aim'; hud(); renderSkills(); fit(); beginTurn();
+  turn = 0; state = 'aim'; hud(); renderSkills(); fit();
+  const withCap = sides.filter((x) => x.cap !== 'none');
+  if (!withCap.length) return beginTurn();
+  // キャップがあるときは、はじめに何が自動で起きるかを見せる
+  state = 'intro';
+  const el = sheet(`<h2>キャップの効果</h2><p>キャップはかぶせておくだけで、対戦中に<b>自動で効く</b>。使うボタンはない。</p><div class="list" id="capl"></div>
+    <p class="rule">対戦中は、名前の横のしるしを押すと、いつでも説明が見られる</p><div class="list"><button class="btn" id="go">はじめる</button></div>`);
+  for (const x of withCap) {
+    const c = RULES.capOf(x.cap), r = document.createElement('div'); r.className = 'capb';
+    r.innerHTML = '<span class="ic"></span><span><b></b><small></small></span>';
+    r.querySelector('.ic').textContent = c.icon; r.querySelector('.ic').style.background = c.color;
+    r.querySelector('b').textContent = `${x.name}：${c.name}`;
+    r.querySelector('small').textContent = c.note;
+    el.querySelector('#capl').appendChild(r);
+  }
+  const my = bid;
+  el.querySelector('#go').onclick = () => { if (my !== bid) return; hideSheet(); state = 'aim'; beginTurn(); };
 }
 
 function end() {
@@ -1018,7 +1056,7 @@ function editPencil(orig) {
     <input class="name" id="mkName" maxlength="8" autocomplete="off" aria-label="なまえ">
     <div class="colors" id="mkCol"></div>
     <div class="faces" id="mkFaces"></div>
-    <p class="capttl">キャップ（武器を持つ・進化する）</p>
+    <p class="capttl">キャップ（かぶせておくだけで、対戦中に自動で効く）</p>
     <div class="caps" id="mkCaps"></div>
     <div class="pts" id="mkPts"></div>
     <div class="why" id="mkWhy"></div>
