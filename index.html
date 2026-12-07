@@ -714,6 +714,20 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .pshape{font-style:normal;font-size:11px;font-weight:900;background:#2f6fd0;color:#fff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .capb .eqlist{display:block;font-size:11px;line-height:1.5;margin-top:4px;opacity:.85}
 .shpnote,.sheet.solid .shpnote{font-size:12px;margin:2px 0 6px;color:#5a4636!important;opacity:1!important;text-align:center;width:100%}
+.twobar{position:sticky;top:0;z-index:3;width:100%;display:flex;flex-direction:column;gap:6px;padding:8px 0;background:linear-gradient(#fbf3e2 80%,rgba(251,243,226,0))}
+.twobar .twonote{font-size:13px;font-weight:800;color:#4a2f17;text-align:center;margin:0}
+.row.pc.sel2{box-shadow:0 0 0 3px #2f6fd0,0 4px 0 rgba(0,0,0,.15)!important;background:#e8f0fd!important}
+.row.pc.sel2 .tag{background:#2f6fd0!important;color:#fff!important}
+.row.pc.dim{opacity:.45}
+.row.pc.dview{pointer-events:none;cursor:default}
+.row.pc .tag:empty{display:none}
+.dropp{width:100%;background:rgba(217,65,47,.08);border:2px dashed rgba(217,65,47,.45);border-radius:14px;padding:8px}
+.sheet .dlab,.sheet .dsub{color:#4a2f17}.sheet .dlab.me{color:#2f6fd0}
+.dlab{display:flex;align-items:baseline;gap:8px;justify-content:center;font-weight:900;color:#4a2f17;margin:2px 0}.dlab small{font-size:12px;opacity:.7}
+.dlab.me{margin-top:10px;color:#2f6fd0}
+.dsub{font-size:13px;font-weight:800;color:#4a2f17;text-align:center;margin:2px 0}
+.vs{font-size:30px;font-weight:900;color:#d9412f;text-align:center;margin:2px 0;letter-spacing:.1em}
+.dtime{font-weight:800}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1597,6 +1611,7 @@ function netConnect(cb) {
 function netOn(m) {
   if (m.t === 'g') { net.q.push(m.d); return; }
   if (m.t === 'me') { net.me = m; if (!net.open) { net.open = true; net.retry = 0; const cb = net.cb; net.cb = null; cb && cb(); } }
+  if (m.t === 'draft') return onlineDraft(m);
   if (m.t === 'matched') return onlineStart(m);
   if (m.t === 'resume') return onlineResume(m);
   if (m.t === 'end') {
@@ -2298,8 +2313,9 @@ function onlineCode() {
   el.querySelector('#back').onclick = online;
 }
 // えんぴつを決めたら、相手をさがす
-function onlineSeek(p) {
-  const pencil = D.PENCILS.some((x) => x.id === p.id) ? { id: p.id } : { id: p.id, name: p.name, color: p.color, cap: p.cap, faces: p.faces };
+function onlineSeek(ps) {
+  const wire = (p) => (D.PENCILS.some((x) => x.id === p.id) ? { id: p.id } : { id: p.id, name: p.name, color: p.color, cap: p.cap, faces: p.faces });
+  const pencils = ps.map(wire);
   const room = net.seek && net.seek.t === 'room';
   const el = sheet(`<h2>${room ? 'あいことば ' + net.seek.code : '相手をさがしています'}</h2><p id="wmsg">${room ? '同じあいことばを入れた相手を待っています…' : 'だれかが来るのを待っています…'}</p><div class="spin"></div>
     <div class="list"><button class="btn sub" id="cancel">やめる</button></div>`);
@@ -2308,7 +2324,7 @@ function onlineSeek(p) {
     if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
   };
   el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); online(); };
-  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencil }, room ? { code: net.seek.code } : {})));
+  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, pencil: pencils[0] }, room ? { code: net.seek.code } : {})));
 }
 // れんしゅう相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
 // CPU のねらう強さ（机と、えんぴつの形ごとに覚えておく）
@@ -2333,11 +2349,56 @@ function onlineReset(m) {
   mode = 'online'; net.onMsg = null; desk = { zones: [], rulers: [] };
   save.net.live = Date.now(); store();   // 開きなおしたときに続きを探す印
 }
+// マッチした: お互いの2本を見せ合って、使う1本を決める
+function onlineDraft(m) {
+  mode = 'online'; net.draft = m;
+  const oppName = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
+  const el = sheet(`<h2>相手が見つかった！</h2>
+    <div class="dropp"><p class="dlab"><b></b><small>レート ${m.opp.rating}</small></p><p class="dsub">相手が持ってきた ${m.opp.pencils.length}本</p><div class="list" id="dOpp"></div></div>
+    <p class="dlab me">あなたの${m.me.pencils.length}本 ― 使う1本を タップ</p><div class="list" id="dMe"></div>
+    <p class="gnote dtime" id="dTime"></p>`);
+  el.querySelector('.dropp b').textContent = oppName;
+  for (const p of m.opp.pencils) { const r = pencilRow(p, true, ''); r.classList.add('dview'); el.querySelector('#dOpp').appendChild(r); }
+  let picked = m.picked, oppPicked = m.oppPicked;
+  const rows = m.me.pencils.map((p, i) => {
+    const r = pencilRow(p, true, 'これで戦う ▶');
+    r.onclick = () => { if (picked !== null && picked !== undefined) return; picked = i; netSend({ t: 'pick', idx: i }); audio(); knock(0.5); paint(); };
+    el.querySelector('#dMe').appendChild(r); return r;
+  });
+  const left0 = performance.now() + m.sec * 1000;
+  const paint = () => {
+    rows.forEach((r, i) => { r.classList.toggle('sel2', picked === i); r.classList.toggle('dim', picked !== null && picked !== undefined && picked !== i); r.querySelector('.tag').textContent = picked === i ? 'これで戦う ✓' : picked !== null && picked !== undefined ? '' : 'これで戦う ▶'; });
+    const sec = Math.max(0, Math.ceil((left0 - performance.now()) / 1000));
+    el.querySelector('#dTime').textContent = picked !== null && picked !== undefined
+      ? (oppPicked ? 'もうすぐ始まるよ' : `相手がえらぶのを待っています…（のこり${sec}秒）`)
+      : `のこり ${sec}秒（決めないと 1本目になる）` + (oppPicked ? '・相手はもう決めた' : '');
+  };
+  paint();
+  const tm = setInterval(() => { if (net.draft !== m) return clearInterval(tm); paint(); }, 500);
+  net.onMsg = (x) => {
+    if (x.t === 'opp_picked') { oppPicked = true; paint(); }
+    if (x.t === 'draft_cancel' || x.t === 'closed') { net.draft = null; clearInterval(tm); const t = x.msg || 'つながりが切れました'; online(); banner(t); }
+  };
+}
+// 始まる前に、使うえんぴつをお互いに見せる
 function onlineStart(m) {
+  net.draft = null;
   onlineReset(m);
   tone(880, 0.12, 'triangle', 0.12, 1320); buzz(80);
-  start([m.me.pencil, m.opp.pencil]);
-  banner(`${m.opp.name}${m.bot ? '（れんしゅう相手）' : ''}（レート ${m.opp.rating}）と対戦！`);
+  const el = sheet(`<h2>このえんぴつで 勝負！</h2><p class="dsub">${'x'}</p><div class="list" id="vOpp"></div><p class="vs">VS</p><div class="list" id="vMe"></div><p class="dsub">あなた</p>
+    <button class="btn" id="vGo">はじめる</button><p class="gnote" id="vTime"></p>`);
+  el.querySelector('.dsub').textContent = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
+  const ro = pencilRow(m.opp.pencil, true, ''); ro.classList.add('dview'); el.querySelector('#vOpp').appendChild(ro);
+  const rm = pencilRow(m.me.pencil, true, ''); rm.classList.add('dview'); el.querySelector('#vMe').appendChild(rm);
+  let gone = false, n = 6;
+  const go = () => {
+    if (gone || net.match !== m) return; gone = true; clearInterval(tm);
+    start([m.me.pencil, m.opp.pencil]);
+    banner(`${m.opp.name}${m.bot ? '（れんしゅう相手）' : ''}（レート ${m.opp.rating}）と対戦！`);
+  };
+  const tick = () => { el.querySelector('#vTime').textContent = `${n}秒で はじまるよ`; if (n-- <= 0) go(); };
+  const tm = setInterval(tick, 1000); tick();
+  el.querySelector('#vGo').onclick = () => { audio(); go(); };
 }
 // 相手の手を、こちらの進みに合わせて当てる（まだ早いものは待たせる）
 function netPump() {
@@ -2671,7 +2732,8 @@ function pick(who, chosen) {
   const lead = mode === 'two' ? ((who === 0 ? '<p class="pbadge p1">' + PDOT(0) + ' <span class="pnm"></span> がえらぶ</p>' : '<p class="pbadge p2">' + PDOT(1) + ' こうたい！ <span class="pnm"></span> がえらぶ</p>') +
       `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
       (who === 0 ? '<p class="lead">1台を2人でこうたいして使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">${PDOT(0)} ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
-    : mode === 'online' || !rival ? '<p class="lead">オンラインで つかうえんぴつをタップしてね</p>'
+    : mode === 'online' ? '<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
+    : !rival ? '<p class="lead">オンラインで つかうえんぴつをタップしてね</p>'
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかうえんぴつをタップしてね</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか など', 'キャップの面。出るとキャップが強くなる']];
   const legend = `<details class="legend"><summary>？ 面のいみ</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
@@ -2697,8 +2759,9 @@ function pick(who, chosen) {
     const r = pencilRow(p, owned, owned ? 'えらぶ ▶' : '');
     if (isMine) r.querySelector('.pn').textContent = 'じぶんで作ったえんぴつ';
     if (false) { const t = document.createElement('span'); t.className = 'rec'; t.innerHTML = AI('star', '#3a2716') + 'おすすめ'; r.prepend(t); r.classList.add('recd'); }
+    if (mode === 'online' && owned) { r.dataset.pid = p.id; r.querySelector('.tag').textContent = 'えらぶ'; }
     r.onclick = () => {
-      if (mode === 'online') return onlineSeek(p);
+      if (mode === 'online') return toggleTwo(p, r);
       const c = chosen.concat([p]);
       if (mode === 'two' && who === 0) return pick(1, c);
       start(c);
@@ -2715,7 +2778,36 @@ function pick(who, chosen) {
     el.querySelector('#lst').appendChild(mb);
   }
   el.querySelector('#back').onclick = mode === 'online' ? online : mode === 'two' ? menu : rivals;
+  if (mode === 'online') {
+    // オンライン: 2本えらんで持ちこむ（相手の2本を見てから、使う1本を決める）
+    const bar = document.createElement('div'); bar.className = 'twobar';
+    bar.innerHTML = '<p class="twonote"></p><button class="btn" id="twoGo" disabled>この2本で 相手をさがす</button>';
+    el.querySelector('#lst').before(bar);
+    const all = [...el.querySelectorAll('#lst .row[data-pid]')];
+    const byId = (id) => all.find((r) => r.dataset.pid === id);
+    twoSel = [];
+    const need = Math.min(2, all.length);
+    const upd = () => {
+      all.forEach((r) => { const k = twoSel.findIndex((x) => x.id === r.dataset.pid); r.classList.toggle('sel2', k >= 0); r.querySelector('.tag').textContent = k >= 0 ? `${k + 1}本目 ✓` : 'えらぶ'; if (k >= 0) r.classList.remove('hidden'); });
+      bar.querySelector('.twonote').textContent = need < 2 ? 'えんぴつが1本だけなので、この1本で戦うよ（ライバルに勝つと増える）'
+        : twoSel.length < 2 ? `あと${2 - twoSel.length}本 えらんでね。相手の2本を見てから、使う1本を決めるよ` : '相手の2本を見てから、どちらを使うか決めるよ';
+      bar.querySelector('#twoGo').textContent = need < 2 ? 'この1本で 相手をさがす' : 'この2本で 相手をさがす';
+      bar.querySelector('#twoGo').disabled = twoSel.length < need;
+    };
+    toggleTwo = (p) => {
+      const k = twoSel.findIndex((x) => x.id === p.id);
+      if (k >= 0) twoSel.splice(k, 1); else { if (twoSel.length >= need) twoSel.shift(); twoSel.push(p); }
+      knock(0.3); upd();
+    };
+    // 前に持ちこんだ2本を、はじめから選んでおく
+    const allP = (save.custom || []).concat(D.PENCILS);
+    for (const id of (save.net.two || [])) { const q = allP.find((x) => x.id === id); if (q && byId(id) && twoSel.length < need) twoSel.push(q); }
+    if (need === 1 && !twoSel.length) twoSel.push(allP.find((x) => x.id === all[0].dataset.pid));
+    upd();
+    bar.querySelector('#twoGo').onclick = () => { save.net.two = twoSel.map((x) => x.id); store(); onlineSeek(twoSel.slice()); };
+  }
 }
+let twoSel = [], toggleTwo = () => {};
 
 function start(chosen) {
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
