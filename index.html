@@ -663,6 +663,48 @@ body.two .hud.pl1.turn{background:linear-gradient(90deg,rgba(217,65,47,.55),rgba
 body.two .hud.pl1{background:linear-gradient(90deg,rgba(217,65,47,.28),rgba(217,65,47,.1))!important}
 body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,111,208,.1))!important}
 .fc .ai,.fc .ai svg{width:13px!important;height:13px!important}
+
+/* r18 theme: ノートの明るい画面 */
+.sheet.solid{background:repeating-linear-gradient(180deg,transparent 0 33px,rgba(80,130,210,.16) 33px 35px),linear-gradient(180deg,#fffaf0 0%,#fff1d2 100%)!important;color:#4a2f17!important}
+.sheet.solid::before{content:"";position:fixed;top:0;bottom:0;left:22px;width:2px;background:rgba(230,90,90,.28);pointer-events:none;z-index:-1}
+.sheet.solid>.topbar{background:linear-gradient(180deg,#3d86e0,#2f6fd0)!important;color:#fff!important;box-shadow:0 4px 0 #1f56a8,0 8px 14px rgba(40,60,120,.25)!important}
+.sheet.solid>.topbar h2{color:#fff!important;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.sheet.solid>h2{color:#4a2f17}
+.sheet.solid>p,.sheet.solid .lead,.sheet.solid .gnote,.sheet.solid .gtop small,.sheet.solid>small,.sheet.solid .rule2{color:#5a3d22!important;text-shadow:none!important}
+.sheet.solid .lead b{color:#c8323a}
+.sheet.solid .row.lock,.sheet.solid .row:disabled{background:rgba(74,47,23,.05)!important;color:#7a6450!important;border:2px dashed rgba(74,47,23,.28)!important}
+.sheet.solid .row.lock small,.sheet.solid .row:disabled small,.sheet.solid .row.lock b,.sheet.solid .row:disabled b{color:#7a6450!important}
+.sheet.solid .legend,.sheet.solid details.rules,.sheet.solid .ruleex,.sheet.solid .gpeekw{background:#fff!important;color:#4a2f17!important;border:2px solid rgba(74,47,23,.14)!important;box-shadow:0 3px 0 rgba(74,47,23,.12)}
+.sheet.solid .legend span,.sheet.solid .gpeekw span,.sheet.solid details.rules p{color:#4a2f17!important}
+.sheet.solid .row,.sheet.solid .capb,.sheet.solid .tile{box-shadow:0 4px 0 rgba(74,47,23,.2),0 6px 14px rgba(74,47,23,.1)}
+.sheet.solid .mksave{background:linear-gradient(180deg,rgba(255,241,210,.6),#fff1d2 35%)!important;border-top:0!important;box-shadow:none!important}
+.sheet.solid .mkbar{background:#fff!important;color:#4a2f17;box-shadow:0 4px 0 rgba(74,47,23,.15)!important}
+.sheet.solid .mkbar .pts,.sheet.solid .mkbar .why{color:#4a2f17!important}
+.sheet.solid .mkstep .rule{background:#fff!important;color:#4a2f17!important;border:2px solid rgba(74,47,23,.14)}
+.sheet.solid .capttl,.sheet.solid label,.sheet.solid .pname,.sheet.solid .nm{color:#4a2f17!important}
+.sheet.solid .tmedal{background:#4a2f17!important;color:#ffe066!important}
+.sheet.solid:not(.ov)::after{opacity:.75}
+.sheet.ov.reslose{background:radial-gradient(circle at 50% 18%,#6d8fd6 0,#3f5ea8 55%,#2b3f75 100%)!important}
+
+/* r18b */
+.sheet.solid .onote b{color:#c8323a!important}
+.sheet.solid .mktabs button{background:#f6ead4!important;color:#6b4a2b!important;border-color:rgba(74,47,23,.2)!important}
+.sheet.solid .mktabs button.on{background:#ffd23f!important;color:#3a2716!important;border-color:#e0a800!important}
+.sheet.solid .mkbar .pts b{color:#e8762b!important}
+.sheet.solid .capb.lock{opacity:1!important;filter:none!important;background:rgba(255,255,255,.55)!important;color:#7a6450!important}
+.sheet.solid .capb.lock b,.sheet.solid .capb.lock small,.sheet.solid .capb.lock .cost,.sheet.solid .capb.lock .cost small{color:#7a6450!important}
+.sheet.solid .nm input,.sheet.solid .pname input{background:#fff!important;border:2px solid rgba(74,47,23,.25)!important;color:#3a2716!important}
+.sheet.solid .or{color:#5a3d22!important}
+.gget .ghalf{position:absolute;width:46px;height:23px;background:var(--rc);z-index:0;box-shadow:inset 5px 5px 0 rgba(255,255,255,.35)}
+.gget .ghalf.ht{left:calc(50% - 98px);top:14px;border-radius:46px 46px 0 0;transform:rotate(-28deg)}
+.gget .ghalf.hb{right:calc(50% - 98px);top:70px;border-radius:0 0 46px 46px;background:#fff;border:3px solid var(--rc);transform:rotate(22deg)}
+.gget .gsp{position:absolute;width:22px;height:22px;z-index:2;color:var(--rc);filter:drop-shadow(0 0 4px var(--rc));animation:gtw 1.2s ease-in-out infinite alternate}
+.gget .gsp svg{width:100%;height:100%}
+.gget .gsp.s1{left:calc(50% - 62px);top:60px}.gget .gsp.s2{right:calc(50% - 66px);top:16px;width:18px;height:18px;animation-delay:.4s}.gget .gsp.s3{right:calc(50% - 56px);top:96px;width:16px;height:16px;animation-delay:.8s}
+@keyframes gtw{from{transform:scale(.7);opacity:.6}to{transform:scale(1.15);opacity:1}}
+.gget .gnew.dup{display:inline-block;background:#2f9a58;color:#fff!important;border-radius:999px;padding:4px 14px;font-size:15px;box-shadow:0 3px 0 #1f6e3d}
+.sheet.solid.gwin2{background:radial-gradient(circle at 50% 30%,#f3e4ff 0,#e2c8fb 45%,#c9a2f0 100%)!important}
+.sheet.solid.gwin3{background:radial-gradient(circle at 50% 30%,#fffbe0 0,#ffe27a 45%,#f5b72e 100%)!important}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1753,9 +1795,9 @@ function drawDesk() {
   // 画面に見えている範囲（機種で変わる）いっぱいに描く
   const vx = V.x0, vw = V.x1 - V.x0;
   const fl = ctx.createLinearGradient(0, V.y0, 0, EDGE_Y);
-  fl.addColorStop(0, '#1d140c'); fl.addColorStop(1, '#2f2014');
+  fl.addColorStop(0, '#8fb8e6'); fl.addColorStop(1, '#6f9bd0');
   ctx.fillStyle = fl; ctx.fillRect(vx, V.y0, vw, EDGE_Y - V.y0);
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; // 床板の継ぎ目
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; // 床板の継ぎ目
   for (let i = 1, y = EDGE_Y - 40; y > V.y0 - 40; i++, y -= 40) {
     ctx.fillRect(vx, y, vw, 1.5);
     for (let k = Math.floor(vx / 150) - 1; k * 150 < V.x1; k++) ctx.fillRect(k * 150 + (i % 2 ? 75 : 0), y, 1.5, 40);
@@ -2530,7 +2572,7 @@ function gachaTail(el, result) {
 }
 function showGot(el, { c, dup }) {
   const g = document.createElement('div'); g.className = 'get gget r' + c.rarity;
-  g.innerHTML = `<p class="gnew ${dup ? 'dup' : ''}"></p><div class="gstars">${stars(c.rarity)}<small>${['', 'ノーマル', 'レア', 'スーパーレア'][c.rarity]}</small></div><div class="gbig"><span class="gray"></span><span class="ic"></span><b></b></div><div class="gtx"></div>`;
+  g.innerHTML = `<p class="gnew ${dup ? 'dup' : ''}"></p><div class="gstars">${stars(c.rarity)}<small>${['', 'ノーマル', 'レア', 'スーパーレア'][c.rarity]}</small></div><div class="gbig"><span class="gray"></span><span class="ghalf ht"></span><span class="ghalf hb"></span><i class="gsp s1">${ART.mark('spark', '#fff')}</i><i class="gsp s2">${ART.mark('star', '#fff')}</i><i class="gsp s3">${ART.mark('spark', '#fff')}</i><span class="ic"></span><b></b></div><div class="gtx"></div>`;
   g.querySelector('.gnew').innerHTML = dup ? `ダブり！ <i class="coin"></i> +${DUP_BACK}メダル もどった` : AI('spark', '#ffb02e') + 'NEW！ えんぴつにつけられる';
   const fl = document.createElement('div'); fl.className = 'gflash r' + c.rarity; el.appendChild(fl); setTimeout(() => fl.remove(), 900);
   const ic = g.querySelector('.ic'); ic.innerHTML = ART.cap(c.id, c.color); ic.classList.add('capart');
@@ -2540,6 +2582,8 @@ function showGot(el, { c, dup }) {
   on.appendChild(pencilThumb(Object.assign({}, D.PENCILS[0], { cap: c.id, item: c.id === 'gear' ? 'sword' : undefined })));
   g.querySelector('.gbig').after(on);
   if (dup) g.querySelector('.gbig').after(g.querySelector('.gnew'));
+  g.style.setProperty('--rc', ['#7ab8e8', '#7ab8e8', '#c48af0', '#ffcf3a'][c.rarity]);
+  el.classList.add('gwin' + c.rarity);
   el.querySelector('#gres').appendChild(g);
 }
 
