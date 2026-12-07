@@ -266,19 +266,19 @@ input,textarea{-webkit-user-select:text;user-select:text}
   const START = ['tsubame', 'kame'];
 
   // 机の仕掛け: zones(ノート=すべりにくい / したじき=よくすべる), rulers(ものさしの段差)
-  // skill: CPU のぶれ(小さいほど上手) / greed: 金色(2倍)をねらう割合 / cap2: 2周目に付けてくるキャップ、cap2Slot: そのとき起動の面にする面（何番目か）
+  // skill: CPU のぶれ(小さいほど上手) / greed: 金色(2倍)をねらう割合 / cap2: 2周目に付けてくるキャップ、cap2Slot: そのとき起動の面にする面（何番目か）、cap2Item: 装備キャップで選ぶ剣・盾
   const RIVALS = [
     { id: 'sota', cap2: 'evolve', cap2Slot: 1, name: 'ソウタ', pencil: 'kaminari', skill: 0.14, greed: 0.1,
       desk: '何もない机', stage: { zones: [], rulers: [] } },
-    { id: 'yui', cap2: 'sword', cap2Slot: 2, name: 'ユイ', pencil: 'dokudami', skill: 0.11, greed: 0.2,
+    { id: 'yui', cap2: 'gear', cap2Item: 'dagger', cap2Slot: 2, name: 'ユイ', pencil: 'dokudami', skill: 0.11, greed: 0.2,
       desk: 'ものさしの段差', stage: { zones: [], rulers: [430] } },
-    { id: 'kenji', cap2: 'shield', cap2Slot: 4, name: 'ケンジ', pencil: 'himawari', skill: 0.1, greed: 0.3,
+    { id: 'kenji', cap2: 'gear', cap2Item: 'bigshield', cap2Slot: 4, name: 'ケンジ', pencil: 'himawari', skill: 0.1, greed: 0.3,
       desk: 'ノート（すべりにくい）', stage: { zones: [{ type: 'note', y0: 480, y1: 370 }], rulers: [] } },
     { id: 'mio', cap2: 'grow', cap2Slot: 3, name: 'ミオ', pencil: 'hayabusa', skill: 0.08, greed: 0.35,
       desk: 'したじき（よくすべる）', stage: { zones: [{ type: 'ice', y0: 300, y1: 205 }], rulers: [] } },
     { id: 'go', cap2: 'evolve', cap2Slot: 2, name: 'ゴウ', pencil: 'oni', skill: 0.07, greed: 0.5,
       desk: 'ものさし2本', stage: { zones: [], rulers: [480, 340] } },
-    { id: 'bancho', cap2: 'sword', cap2Slot: 1, name: 'ばんちょう', pencil: 'taisho', skill: 0.05, greed: 0.6,
+    { id: 'bancho', cap2: 'gear', cap2Item: 'great', cap2Slot: 1, name: 'ばんちょう', pencil: 'taisho', skill: 0.05, greed: 0.6,
       desk: 'ノート・ものさし・したじき', stage: { zones: [{ type: 'note', y0: 540, y1: 460 }, { type: 'ice', y0: 290, y1: 205 }], rulers: [400] } },
   ];
 
@@ -311,10 +311,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
   //  - 起動すると、起動の面は「技の面」(tech)に変わる。ほかの5面には小さな効果(small)が付く
   const CAPS = [
     { id: 'none', name: 'キャップなし', kind: '', cost: 0, note: '' },
-    { id: 'sword', name: 'つるぎキャップ', kind: '武器', cost: 0, icon: '剣', color: '#9aa3ad', trigger: 'equip', tech: ['swordt', 30],
-      techNote: 'つるぎ30：こうげき30', small: 'ほかの攻撃の面 +5' },
-    { id: 'shield', name: 'たてキャップ', kind: '武器', cost: 0, icon: '盾', color: '#3f74c9', trigger: 'equip', tech: ['shieldt', 10],
-      techNote: 'たて：まもり＋かいふく10', small: 'ほかの面が出るたび かいふく3' },
+    { id: 'gear', name: '装備キャップ', kind: '剣・盾', cost: 0, icon: '装', color: '#8a7a5a', trigger: 'equip', tech: ['geart', 0],
+      techNote: '選んだ剣・盾の技', small: '選んだ剣・盾の小さな効果' },
     { id: 'evolve', name: 'しんかキャップ', kind: '進化', cost: 1, icon: '進', color: '#e0503c', trigger: 'evo', tech: ['evot', 40],
       techNote: 'しんか40：こうげき40', small: 'ミスの面が こうげき20 に' },
     { id: 'grow', name: 'せいちょうキャップ', kind: '成長', cost: 0, icon: '育', color: '#3aa35c', trigger: 'growf', tech: ['growt', 5],
@@ -322,9 +320,30 @@ input,textarea{-webkit-user-select:text;user-select:text}
   ];
   const TRIGGER_NAME = { equip: '装備', evo: '進化', growf: '成長' };
   for (const c of CAPS) if (c.trigger) {
-    c.note = `「${TRIGGER_NAME[c.trigger]}」の面が出ると起動。起動の面 → ${c.techNote}／ほかの面 → ${c.small}`;
+    c.note = c.id === 'gear'
+      ? '「装備」の面が出たら、剣か盾を1つ選んで装着。装備の面 → その剣・盾の技／ほかの面 → 小さな効果'
+      : `「${TRIGGER_NAME[c.trigger]}」の面が出ると起動。起動の面 → ${c.techNote}／ほかの面 → ${c.small}`;
     c.short = c.small;
   }
+  // 装備キャップで選べる剣と盾。tech: 装備の面が出たときの技 / small: ほかの面の小さな効果
+  //  small の種類: atkPlus(攻撃の面+) critPlus(かいしんの面+) healEach(どの面でも回復) healOnAtk(攻撃の面で回復)
+  //               dmgCut(受けるダメージ−) thorns(攻撃を受けたら相手にダメージ)
+  const EQUIP = [
+    { id: 'sword', type: '剣', name: 'つるぎ', icon: '剣', color: '#9aa3ad', tech: { atk: 30 }, small: { atkPlus: 5 } },
+    { id: 'great', type: '剣', name: 'おおがたな', icon: '大', color: '#6c7480', tech: { atk: 45 }, small: { critPlus: 10 } },
+    { id: 'dagger', type: '剣', name: 'どくのたんけん', icon: '毒', color: '#7b4bb3', tech: { atk: 15, poison: 1 }, small: { atkPlus: 3 } },
+    { id: 'vamp', type: '剣', name: 'すいとりのけん', icon: '吸', color: '#b5473a', tech: { drain: 30 }, small: { healOnAtk: 4 } },
+    { id: 'shield', type: '盾', name: 'たて', icon: '盾', color: '#3f74c9', tech: { guard: 1, heal: 10 }, small: { healEach: 3 } },
+    { id: 'bigshield', type: '盾', name: 'おおだて', icon: '守', color: '#2c5a9e', tech: { guard: 1, heal: 25 }, small: { dmgCut: 2 } },
+    { id: 'thorn', type: '盾', name: 'とげのたて', icon: '棘', color: '#3d8a7a', tech: { guard: 1, atk: 15 }, small: { thorns: 4 } },
+  ];
+  const techText = (t) => [t.guard && 'まもり', t.heal && `かいふく${t.heal}`, t.atk && `こうげき${t.atk}`, t.drain && `すいとり${t.drain}`, t.poison && 'どく']
+    .filter(Boolean).join('＋');
+  const smallText = (m) => [m.atkPlus && `攻撃の面 +${m.atkPlus}`, m.critPlus && `かいしんの面 +${m.critPlus}`, m.healEach && `どの面が出ても かいふく${m.healEach}`,
+    m.healOnAtk && `攻撃の面で かいふく${m.healOnAtk}`, m.dmgCut && `受けるダメージ −${m.dmgCut}`, m.thorns && `攻撃を受けたら 相手に${m.thorns}ダメージ`]
+    .filter(Boolean).join('・');
+  for (const e of EQUIP) { e.techNote = techText(e.tech); e.smallNote = smallText(e.small); e.note = `技：${e.techNote}／ほかの面：${e.smallNote}`; }
+  const equipOf = (id) => EQUIP.find((e) => e.id === id) || null;
   const LIMITS = {
     crit: { name: 'かいしん', max: 1 },
     again: { name: 'もういっかい', max: 1 },
@@ -363,13 +382,15 @@ input,textarea{-webkit-user-select:text;user-select:text}
   }
 
   // キャップが起動したあとの鉛筆の面（ゲームと計算で同じものを使う）。lv: せいちょうの重なり（起動で1）
-  function capFaces(faces, cap, lv) {
-    const c = capOf(cap);
+  // item: 装備キャップで選んだ剣・盾の id
+  function capFaces(faces, cap, lv, item) {
+    const c = capOf(cap), e = equipOf(item);
     if (!c.trigger) return faces.map((f) => f.slice());
     const isAtk = (k) => k === 'atk' || k === 'crit' || k === 'drain';
     return faces.map((f) => {
       if (f[0] === c.trigger) return c.tech.slice();
-      if (cap === 'sword' && isAtk(f[0])) return [f[0], f[1] + api.SWORD_SMALL];
+      if (e && e.small.atkPlus && isAtk(f[0])) return [f[0], f[1] + e.small.atkPlus];
+      if (e && e.small.critPlus && f[0] === 'crit') return [f[0], f[1] + e.small.critPlus];
       if (cap === 'evolve' && f[0] === 'miss') return ['atk', 20];
       if (cap === 'grow' && (f[0] === 'atk' || f[0] === 'crit')) return [f[0], f[1] + 5 * (lv || 1)];
       return f.slice();
@@ -379,9 +400,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
 
   const label = ([k, v]) => ({ atk: 'こうげき' + v, crit: 'かいしん' + v, heal: 'かいふく' + v, guard: 'まもり', miss: 'ミス',
     charge: 'ためる', drain: 'すいとり' + v, poison: 'どく', again: 'もういっかい',
-    equip: '装備', evo: '進化', growf: '成長', swordt: 'つるぎ' + v, shieldt: 'たて', evot: 'しんか' + v, growt: 'せいちょう' })[k] || k;
-  var api = { label, needOf, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, capFaces, isTrigger, TRIGGER_NAME,
-    SHIELD_HEAL: 3, SWORD_SMALL: 5 };
+    equip: '装備', evo: '進化', growf: '成長', geart: '技', evot: 'しんか' + v, growt: 'せいちょう' })[k] || k;
+  var api = { label, needOf, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, capFaces, isTrigger, TRIGGER_NAME, EQUIP, equipOf };
+  // 前の形（つるぎキャップ・たてキャップ）で作った鉛筆は、装備キャップとして読む
+  api.fixCap = (id) => (id === 'sword' || id === 'shield' ? 'gear' : id);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RULES = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -395,12 +417,13 @@ const W = 360, HH = 640, LEN = 250, TS = 2.6;
 const byId = (id) => D.PENCILS.find((p) => p.id === id) || ((typeof save !== 'undefined' && save.custom) || []).find((p) => p.id === id);
 const label = ([k, v]) => ({ atk: 'こうげき ' + v, crit: 'かいしん ' + v, heal: 'かいふく ' + v, guard: 'まもり', miss: 'ミス',
   charge: 'ためる', drain: 'すいとり ' + v, poison: 'どく', again: 'もういっかい',
-  equip: '装備', evo: '進化', growf: '成長', swordt: 'つるぎ ' + v, shieldt: 'たて', evot: 'しんか ' + v, growt: 'せいちょう' })[k] || k;
+  equip: '装備', evo: '進化', growf: '成長', geart: '技', evot: 'しんか ' + v, growt: 'せいちょう' })[k] || k;
 const $ = (id) => document.getElementById(id);
 
 // ---------- 記録（この端末だけ） ----------
 let save = { owned: D.START.slice(), beaten: [] };
 try { const s = JSON.parse(localStorage.getItem('enpitsu-battle-v2') || 'null'); if (s && s.owned) save = s; } catch (e) {}
+for (const c of save.custom || []) c.cap = RULES.fixCap(c.cap);   // 前の「つるぎ/たてキャップ」→ 装備キャップ
 save.beaten2 = save.beaten2 || [];
 let lap = 1;   // ライバル戦の周回。2周目はライバルがキャップを付けてくる
 const lapDone = () => (lap === 2 ? save.beaten2 : save.beaten);
@@ -411,7 +434,7 @@ const rivalPencil = (rv) => {
   if (lap !== 2) return p;
   const faces = p.faces.map((f) => f.slice());
   faces[rv.cap2Slot] = [RULES.capOf(rv.cap2).trigger, 0];
-  return Object.assign({}, p, { cap: rv.cap2, faces });
+  return Object.assign({}, p, { cap: rv.cap2, item: rv.cap2Item || null, faces });
 };
 const store = () => { try { localStorage.setItem('enpitsu-battle-v2', JSON.stringify(save)); } catch (e) {} };
 
@@ -468,26 +491,55 @@ let pen = null, acc = 0, slow = 1, zoom = 1;
 const dust = [];
 
 function mkSide(pencil, name, human, ai) {
-  return { pencil, base: pencil, cap: pencil.cap || 'none', on: false, lv: 0,
+  return { pencil, base: pencil, cap: RULES.fixCap(pencil.cap || 'none'), on: false, lv: 0, item: null,
     name, human, ai, hp: pencil.hp, max: pencil.hp, guard: false, charge: false, poison: 0,
     chips: 1, sharpen: false, fence: false, usedInt: false };
+}
+// キャップの名前・しるし・色・小さな効果（装備キャップは選んだ剣・盾のもの）
+function capDesc(s) {
+  const c = RULES.capOf(s.cap), e = s.cap === 'gear' && RULES.equipOf(s.item);
+  if (e) return { name: e.name, icon: e.icon, color: e.color, small: e.smallNote, tech: e.techNote, note: `${e.type}「${e.name}」 ${e.note}` };
+  return { name: c.name, icon: c.icon, color: c.color, small: s.cap === 'grow' ? `こうげき・かいしん +${5 * Math.max(1, s.lv)}` : c.small, tech: c.techNote, note: c.note };
 }
 // キャップの面を作り直す（起動・せいちょう）
 function capRefresh(i) {
   const s = sides[i], old = s.pencil;
-  s.pencil = Object.assign({}, s.base, { faces: RULES.capFaces(s.base.faces, s.cap, s.lv), capOn: true, baseFaces: s.base.faces, lv: s.lv });
+  s.pencil = Object.assign({}, s.base, { faces: RULES.capFaces(s.base.faces, s.cap, s.lv, s.item), capOn: true, baseFaces: s.base.faces, lv: s.lv, item: s.item, cap: s.cap });
   if (pen && pen.side === old) pen.side = s.pencil;
 }
-// 起動の面（装備・進化・成長）が出た → キャップが起動する
-function activate(i) {
+// 起動の面（装備・進化・成長）が出た → キャップが起動する。装備キャップは item（選んだ剣・盾）
+function activate(i, item) {
   const s = sides[i], c = RULES.capOf(s.cap), word = RULES.TRIGGER_NAME[c.trigger];
-  s.on = true; s.lv = 1; capRefresh(i);
+  s.on = true; s.lv = 1; s.item = item || null; capRefresh(i);
+  const d = capDesc(s);
   capFire(i, word + '！'); buzz(120);
-  popup(`${word}！<small>${c.name}が起動</small>`, '#ffe066');
+  popup(s.item ? `装備！<small>${d.name}</small>` : `${word}！<small>${c.name}が起動</small>`, '#ffe066');
   [392, 523, 659, 784, 1046].forEach((f, k) => tone(f, 0.14, 'triangle', 0.1, 0, 0.1 + k * 0.07));
-  say(`${s.name}の${c.name}が起動！ ${word}の面 → ${c.techNote}／ほかの面 → ${c.small}`);
+  say(s.item ? `${s.name}は${d.name}を装備！ 装備の面 → ${d.tech}／ほかの面 → ${d.small}`
+    : `${s.name}の${c.name}が起動！ ${word}の面 → ${c.techNote}／ほかの面 → ${c.small}`);
 }
-
+// CPU が選ぶ剣・盾（ライバルの好み → なければ HP で決める）
+function cpuEquip(i) {
+  const s = sides[i];
+  if (s.base.item) return s.base.item;
+  return s.hp <= s.max * 0.5 ? 'bigshield' : 'great';
+}
+// 剣・盾を選ぶ画面（装備の面が出たとき）
+function chooseEquip(i, done) {
+  const s = sides[i];
+  const el = sheet(`<h2>装備をえらぶ</h2><p>${s.name}：剣か盾を1つ選んで装着する。装備の面はその技に変わり、ほかの面に小さな効果が付く（この対戦のあいだ）</p><div class="list" id="eql"></div>`);
+  let type = '';
+  for (const e of RULES.EQUIP) {
+    if (e.type !== type) { type = e.type; const h = document.createElement('p'); h.className = 'capttl'; h.textContent = type; el.querySelector('#eql').appendChild(h); }
+    const b = document.createElement('button'); b.className = 'capb';
+    b.innerHTML = '<span class="ic"></span><span><b></b><small></small><small></small></span>';
+    b.querySelector('.ic').textContent = e.icon; b.querySelector('.ic').style.background = e.color;
+    b.querySelector('b').textContent = e.name;
+    const sm = b.querySelectorAll('small'); sm[0].textContent = '技：' + e.techNote; sm[1].textContent = 'ほかの面：' + e.smallNote;
+    b.onclick = () => { hideSheet(); done(e.id); };
+    el.querySelector('#eql').appendChild(b);
+  }
+}
 // ---------- 鉛筆を描く ----------
 function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(c * k)));
@@ -519,7 +571,8 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
       g.save(); g.translate((x0 + x1) / 2, (s.yA + s.yB) / 2); g.scale(1, h);
       g.fillStyle = `rgba(255,255,255,${0.35 + 0.65 * s.c})`;
       g.font = '800 16px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(label(p.faces[s.j]), 0, 1);
+      const ff = p.faces[s.j];
+      g.fillText(ff[0] === 'geart' && p.item ? RULES.equipOf(p.item).name : label(ff), 0, 1);
       g.restore();
     }
   }
@@ -531,7 +584,7 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
   g.beginPath(); g.moveTo(x1, yTop); g.lineTo(x1 + tip, cy); g.lineTo(x1, yBot); g.closePath(); g.fill();
   g.fillStyle = '#3a3a3a';
   g.beginPath(); g.moveTo(x1 + tip * 0.68, cy - (cy - yTop) * 0.32); g.lineTo(x1 + tip, cy); g.lineTo(x1 + tip * 0.68, cy + (yBot - cy) * 0.32); g.closePath(); g.fill();
-  const capInfo = p.cap && p.cap !== 'none' && RULES.capOf(p.cap);
+  const capInfo = p.cap && p.cap !== 'none' && (RULES.equipOf(p.item) || RULES.capOf(RULES.fixCap(p.cap)));
   if (capInfo) { // 先にかぶせるキャップ（キャップにも6つの面がある）
     const cx0 = x1 - 34, cx1 = x1 + tip + 8, nose = 22, h = yBot - yTop, base = p.baseFaces || p.faces;
     g.fillStyle = shade(capInfo.color, 0.6);
@@ -540,7 +593,7 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
       g.fillStyle = shade(capInfo.color, (p.capOn ? 0.55 : 0.4) + 0.6 * st.c);
       g.fillRect(cx0, st.yA - 2 * (st.yA < cy ? 1 : 0), cx1 - nose - cx0, st.yB - st.yA + 0.6);
       g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(cx0, st.yA, cx1 - nose - cx0, 0.8);
-      const hh = (st.yB - st.yA) / R, t = capFaceLabel(p.cap, base[st.j], p.lv);
+      const hh = (st.yB - st.yA) / R, t = capFaceLabel(RULES.fixCap(p.cap), base[st.j], p.lv, p.item);
       if (hh > 0.12 && t) {
         g.save(); g.translate(cx0 + (cx1 - nose - cx0) / 2, (st.yA + st.yB) / 2); g.scale(1, hh);
         g.fillStyle = `rgba(255,255,255,${(p.capOn ? 0.45 : 0.25) + (p.capOn ? 0.55 : 0.3) * st.c})`;
@@ -562,12 +615,22 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
 }
 
 // キャップの面に書く字（起動の面は「技」、ほかは小さな効果）
-function capFaceLabel(cap, f, lv) {
+function capFaceLabel(cap, f, lv, item) {
   if (!f) return '';
-  const k = f[0];
+  const k = f[0], atk = k === 'atk' || k === 'crit' || k === 'drain';
   if (RULES.isTrigger(k)) return '技';
-  if (cap === 'sword') return k === 'atk' || k === 'crit' || k === 'drain' ? '+' + RULES.SWORD_SMALL : '';
-  if (cap === 'shield') return '回' + RULES.SHIELD_HEAL;
+  if (cap === 'gear') {
+    const e = RULES.equipOf(item);
+    if (!e) return '?';
+    const m = e.small;
+    if (m.atkPlus) return atk ? '+' + m.atkPlus : '';
+    if (m.critPlus) return k === 'crit' ? '+' + m.critPlus : '';
+    if (m.healOnAtk) return atk ? '回' + m.healOnAtk : '';
+    if (m.healEach) return '回' + m.healEach;
+    if (m.dmgCut) return '守' + m.dmgCut;
+    if (m.thorns) return '棘' + m.thorns;
+    return '';
+  }
   if (cap === 'evolve') return k === 'miss' ? '攻20' : '';
   if (cap === 'grow') return k === 'atk' || k === 'crit' ? '+' + 5 * (lv || 1) : '';
   return '';
@@ -693,9 +756,9 @@ function floatNum(i, text, color) {
 }
 // キャップの説明（HUD のしるしを押したとき）と、効いたときの光
 function capInfo(i) {
-  const s = sides[i], c = RULES.capOf(s.cap);
-  banner(c.name + (s.on ? '（起動中）' : '（まだ起動していない）'));
-  say(`${s.name}の${c.name}：${c.note}`);
+  const s = sides[i], c = RULES.capOf(s.cap), d = capDesc(s);
+  banner(d.name + (s.on ? '（起動中）' : '（まだ起動していない）'));
+  say(`${s.name}の${s.on ? d.note : c.note}`);
 }
 const fx = {}; // 光らせているしるし（hud() で作り直しても光が続くように）
 function stFire(i, key, text, color) {
@@ -731,9 +794,9 @@ function hud() {
     if (s.charge) tag('ため', '#d0571f');
     if (s.poison) tag(`☠ どく あと${s.poison}回`, '#7b4bb3', `どく。自分の番のはじめに 6ダメージ（あと${s.poison}回）`, 'poison');
     if (s.cap !== 'none') {
-      const c = RULES.capOf(s.cap), b = document.createElement('button');
-      b.className = 'capchip' + (fx[i + 'cap'] > performance.now() ? ' fire' : ''); b.style.background = c.color; b.setAttribute('aria-label', c.name + 'の説明');
-      b.textContent = c.icon + ' ' + (!s.on ? `「${RULES.TRIGGER_NAME[c.trigger]}」で起動` : s.cap === 'grow' ? `起動中 Lv${s.lv}` : '起動中');
+      const c = RULES.capOf(s.cap), d = capDesc(s), b = document.createElement('button');
+      b.className = 'capchip' + (fx[i + 'cap'] > performance.now() ? ' fire' : ''); b.style.background = d.color; b.setAttribute('aria-label', d.name + 'の説明');
+      b.textContent = d.icon + ' ' + (!s.on ? `「${RULES.TRIGGER_NAME[c.trigger]}」で起動` : s.item ? d.name : s.cap === 'grow' ? `起動中 Lv${s.lv}` : '起動中');
       if (!s.on) b.classList.add('off');
       b.onclick = (e) => { e.stopPropagation(); capInfo(i); };
       st.prepend(b);
@@ -746,45 +809,63 @@ function hud() {
 function finish(kind) {
   state = 'result';
   const me = sides[turn], foe = sides[1 - turn], p = me.pencil;
-  let again = false, shieldNote = '';
+  let again = false, shieldNote = '', choose = false;
+  const smOf = (x) => (x.on && x.item ? RULES.equipOf(x.item).small : {});
   const hurt = (target, idx, n) => {
     let d = n;
     if (target.guard) {
       d = Math.ceil(d / 2); stFire(idx, 'guard', '🛡 まもり 半分', '#a8d4ff');
       shieldNote += `（${target.name}のまもりで半分 ${n}→${d}）`; target.guard = false;
     }
-    target.hp = Math.max(0, target.hp - d); floatNum(idx, '-' + d, '#ff8a80'); return d;
+    const tm = smOf(target);
+    if (tm.dmgCut) { const d0 = d; d = Math.max(1, d - tm.dmgCut); capFire(idx, `守 −${d0 - d}`); shieldNote += `（${target.name}の${capDesc(target).name}で −${d0 - d}）`; }
+    target.hp = Math.max(0, target.hp - d); floatNum(idx, '-' + d, '#ff8a80');
+    if (tm.thorns) {
+      const atkr = target === sides[0] ? 1 : 0;
+      sides[atkr].hp = Math.max(0, sides[atkr].hp - tm.thorns); setTimeout(() => floatNum(atkr, '棘 -' + tm.thorns, '#ffb3a8'), 250);
+      capFire(idx, '棘！'); shieldNote += `（${target.name}の${capDesc(target).name}で 相手に${tm.thorns}ダメージ）`;
+    }
+    return d;
   };
+  const heal = (x, idx, h) => { x.hp = Math.min(x.max, x.hp + h); floatNum(idx, '+' + h, '#9ff0b8'); };
   if (kind === 'fall') { popup('落ちた！', '#ffb3a8'); say('机から落ちた…'); buzz(40); }
   else if (kind === 'short') { popup('とどかず', '#ddd'); tone(160, 0.25, 'sawtooth', 0.08, 110); say('白い線を越えなかった'); }
   else {
     pen.glow = 1;
     const fi = (((Math.round(pen.th / S)) % 6) + 6) % 6, f = p.faces[fi], k = f[0];
-    const capC = RULES.capOf(me.cap);
+    const capC = capDesc(me);
     // キャップの小さな効果が付いた面か（起動前の面と比べる）
     const smallOn = me.on && p.baseFaces && !RULES.isTrigger(p.baseFaces[fi][0]) && p.baseFaces[fi].join() !== f.join();
     let mult = kind === 'bonus' ? 2 : 1;
     if (me.charge && k !== 'charge' && !RULES.isTrigger(k)) { mult *= 2; me.charge = false; }
-    const isAtk = k === 'atk' || k === 'crit' || k === 'drain' || k === 'swordt' || k === 'evot';
+    const isAtk = k === 'atk' || k === 'crit' || k === 'drain' || k === 'evot';
     const sharp = me.sharpen && isAtk ? 15 : 0;
     const v = (f[1] + sharp) * mult;
-    const smallTxt = me.cap === 'grow' ? `+${5 * me.lv}` : capC.small;
+    const smallTxt = me.cap === 'grow' ? `+${5 * me.lv}` : me.item ? `+${f[1] - p.baseFaces[fi][1]}` : capC.small;
     const capNote = smallOn ? `（${capC.name}：${smallTxt}）` : '';
     const tag = (sharp ? '<small>とがらす +15</small>' : '') + (smallOn ? `<small>${capC.icon} ${smallTxt}</small>` : '') + (mult > 1 ? `<small>×${mult}</small>` : '');
-    if (smallOn && me.cap !== 'shield') capFire(turn, smallTxt);
+    if (smallOn) capFire(turn, smallTxt);
     if (RULES.isTrigger(k)) {
-      activate(turn);
-    } else if (k === 'swordt' || k === 'evot') {
+      if (me.cap !== 'gear') activate(turn);
+      else if (me.human) { choose = true; popup('装備！<small>剣か盾をえらぶ</small>', '#ffe066'); say('装備の面！ 剣か盾をえらぶ'); }
+      else activate(turn, cpuEquip(turn));
+    } else if (k === 'geart') {
+      const e = RULES.equipOf(me.item), tc = e.tech, parts = [];
+      if (tc.guard) { me.guard = true; parts.push('まもり中'); }
+      if (tc.heal) { heal(me, turn, tc.heal * mult); parts.push(`${tc.heal * mult}回復`); }
+      if (tc.atk) { const d = hurt(foe, 1 - turn, (tc.atk + sharp) * mult); parts.push(`${d}ダメージ`); shakeIt(); }
+      if (tc.drain) { const d = hurt(foe, 1 - turn, (tc.drain + sharp) * mult), h = Math.ceil(d / 2); heal(me, turn, h); parts.push(`${d}ダメージ・${h}回復`); shakeIt(); }
+      if (tc.poison) { foe.poison = 3; parts.push(`${foe.name}はどく`); }
+      popup(`${e.icon} ${e.name}の技！<small>${e.techNote}</small>` + (mult > 1 ? `<small>×${mult}</small>` : ''), '#ffe066');
+      buzz(120); tone(140, 0.25, 'sawtooth', 0.18, 50); tone(990, 0.15, 'square', 0.08, 0, 0.05);
+      capFire(turn, '技！');
+      say(`${me.name}の${e.name}の技：${parts.join('・')}` + shieldNote);
+    } else if (k === 'evot') {
       const d = hurt(foe, 1 - turn, v);
       popup(`${capC.icon} ${label(f)}！ ${d}` + tag, '#ffe066');
       shakeIt(); buzz(140); tone(140, 0.25, 'sawtooth', 0.22, 50); tone(990, 0.15, 'square', 0.08, 0, 0.05);
       capFire(turn, '技！');
       say(`${me.name}のキャップの技「${label(f)}」` + shieldNote);
-    } else if (k === 'shieldt') {
-      const h = f[1] * mult; me.guard = true; me.hp = Math.min(me.max, me.hp + h); floatNum(turn, '+' + h, '#9ff0b8');
-      popup(`${capC.icon} たて！<small>まもり＋かいふく${h}</small>`, '#a8d4ff'); tone(520, 0.2, 'triangle', 0.15, 780);
-      capFire(turn, '技！');
-      say(`${me.name}のキャップの技「たて」：まもり中になり、${h}回復`);
     } else if (k === 'growt') {
       me.lv++; capRefresh(turn);
       popup(`${capC.icon} せいちょう！<small>Lv${me.lv}：こうげき・かいしん +5</small>`, '#9ff0b8'); tone(523, 0.12, 'triangle', 0.12, 0); tone(784, 0.2, 'triangle', 0.12, 0, 0.1);
@@ -816,21 +897,27 @@ function finish(kind) {
     } else if (k === 'again') {
       again = true; popup('もういっかい！', '#8ff0f0'); tone(700, 0.1, 'square', 0.1, 1000); say('もう一度転がせる');
     } else { popup('ミス', '#ddd'); tone(200, 0.2, 'square', 0.06, 150); say('ミス…'); }
-    // たてキャップの小さな効果: 起動の面いがいが出るたび かいふく
-    if (me.on && me.cap === 'shield' && k !== 'shieldt' && !RULES.isTrigger(k)) {
-      me.hp = Math.min(me.max, me.hp + RULES.SHIELD_HEAL); capFire(turn, `かいふく +${RULES.SHIELD_HEAL}`);
-      const m = $('msg').textContent; say(m + `（たてキャップ：かいふく +${RULES.SHIELD_HEAL}）`);
+    // 剣・盾の小さな効果（面が出たときの回復）
+    const mm = smOf(me), hEach = k !== 'geart' && !RULES.isTrigger(k) ? (mm.healEach || 0) + (isAtk && mm.healOnAtk ? mm.healOnAtk : 0) : 0;
+    if (hEach) {
+      heal(me, turn, hEach); capFire(turn, `回 +${hEach}`);
+      say($('msg').textContent + `（${capC.name}：かいふく +${hEach}）`);
     }
   }
   me.sharpen = false; me.fence = false;
   hud(); renderSkills();
-  const my = bid;
-  setTimeout(() => {
+  const my = bid, next = () => {
     if (my !== bid) return;
     if (sides.some((s) => s.hp <= 0)) return end();
     if (!again) turn = 1 - turn;
     beginTurn();
-  }, 1450);
+  };
+  if (choose) {   // 人の装備: 選んでから次へ
+    const ti = turn;
+    state = 'choose';
+    return setTimeout(() => { if (my === bid) chooseEquip(ti, (id) => { state = 'result'; activate(ti, id); hud(); setTimeout(next, 1500); }); }, 700);
+  }
+  setTimeout(next, 1450);
 }
 
 function beginTurn() {
@@ -916,7 +1003,7 @@ function rivals() {
     b.innerHTML = `<span class="sw"></span><span><b></b><small></small></span><span class="tag"></span>`;
     b.querySelector('.sw').style.background = open ? p.color : '#999';
     b.querySelector('b').textContent = `${i + 1}. ${rv.name}`;
-    const capTxt = lap === 2 ? '＋' + RULES.capOf(rv.cap2).name : '';
+    const capTxt = lap === 2 ? '＋' + RULES.capOf(rv.cap2).name + (rv.cap2Item ? `（${RULES.equipOf(rv.cap2Item).name}）` : '') : '';
     b.querySelector('small').textContent = open ? `${won || lap === 2 ? p.name + capTxt : '？？？'}・机：${rv.desk}` : '前の相手に勝つと出てくる';
     b.querySelector('.tag').textContent = won ? '勝ち ✓' : open ? '挑戦' : '';
     b.onclick = () => { rival = rv; pick(0, []); };
@@ -971,8 +1058,9 @@ function start(chosen) {
     const c = RULES.capOf(x.cap), r = document.createElement('div'); r.className = 'capb';
     r.innerHTML = '<span class="ic"></span><span><b></b><small></small></span>';
     r.querySelector('.ic').textContent = c.icon; r.querySelector('.ic').style.background = c.color;
-    r.querySelector('b').textContent = `${x.name}：${c.name}`;
-    r.querySelector('small').textContent = c.note;
+    const e = RULES.equipOf(x.base.item);
+    r.querySelector('b').textContent = `${x.name}：${c.name}` + (e ? `（${x.human ? '' : '選ぶのは'}${e.name}）` : '');
+    r.querySelector('small').textContent = c.note + (e ? `　${e.name}：${e.note}` : '');
     el.querySelector('#capl').appendChild(r);
   }
   const my = bid;
@@ -1193,6 +1281,9 @@ function editPencil(orig) {
       b.querySelector('b').textContent = c.name + (c.kind ? `（${c.kind}）` : '');
       b.querySelector('small').textContent = c.note || 'なにも付けない';
       b.querySelector('.cost').textContent = c.cost + '点';
+      if (c.id === 'gear' && p.cap === 'gear') {   // 選べる剣・盾の一覧
+        b.querySelector('small').textContent = c.note + '　' + RULES.EQUIP.map((e) => `【${e.type}】${e.name}：${e.note}`).join('　');
+      }
       b.onclick = () => {
         p.cap = c.id;
         // 起動の面の種類をキャップに合わせる（なければ、ミスいがいで点数がいちばん低い面を起動の面にする）
