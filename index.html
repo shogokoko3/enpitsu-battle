@@ -514,6 +514,31 @@ body.two .hud:not(.turn){opacity:.8}
 .mksave{position:sticky;bottom:calc(-1 * (var(--sb) + 20px));padding:10px 0 calc(var(--sb) + 14px);background:linear-gradient(transparent,#36210f 30%);z-index:2}
 .rescard{background:#fff7e6!important;color:#3a2a1a!important}
 .rescard p{color:#3a2a1a!important}.rescard .mgain{color:#c2410c!important}.rescard .mgain small{color:#7a6450!important}
+/* r9 */
+.pmark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:17px;margin-right:6px;box-shadow:0 0 0 2px #fff,0 2px 0 2px rgba(0,0,0,.15);flex:none}
+.row.pc .ph b{flex:1;text-align:left}
+.mkempty{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border:3px dashed rgba(255,233,176,.35);border-radius:16px;background:rgba(255,255,255,.04);color:#e8d6b8;font:inherit;font-weight:900;font-size:15px}
+.mkempty b{font-size:26px;color:#ffe066}
+.gpeek{display:flex!important;flex-wrap:wrap;justify-content:center;max-width:236px;margin-left:auto;margin-right:auto}
+.gknob{cursor:pointer}
+.gknob::after{content:'タップ';position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);font-size:11px;font-weight:900;color:#fff;white-space:nowrap;text-shadow:0 1px 2px #000}
+.hud .kasu{font-size:14px!important;padding:2px 10px!important}
+.pname{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:900;color:#ffe9b0;margin:6px 0}
+.pname input{width:9em;font:inherit;font-size:17px;padding:6px 10px;border-radius:10px;border:2px dashed #b89a78;background:#fffaf0;color:#3a2716}
+.mkbar .meter{display:none}
+.pdots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:5px}
+.pdots i{width:13px;height:13px;border-radius:50%;background:#ffe066;box-shadow:inset 0 -2px 0 #d9a520}
+.pdots i.u{background:rgba(255,255,255,.18);box-shadow:none}
+.pdots i.x{background:#ff5a4a;box-shadow:none}
+#mkName{border:2px dashed #b89a78!important;background:#fffaf0!important}
+.mksave{padding-top:28px!important}
+.sheet.ov{background:#140c05!important}
+.sheet.ov h1.res{position:relative;z-index:3!important}
+.confetti{z-index:0!important}
+.dmg{top:50%!important;margin-top:-22px;right:3.4em!important}
+.dmg.hurt{color:#ff3b30!important;-webkit-text-stroke:6px #fff!important;font-size:38px!important;text-shadow:0 3px 0 rgba(0,0,0,.45)!important}
+body.busy .skills .sk{filter:grayscale(.9) brightness(.7);box-shadow:none!important;pointer-events:none}
+.cone .c2 .om{display:inline-block;background:#e8dccb;color:#5a4636;border-radius:6px;padding:0 6px;margin-right:4px;font-weight:900}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -710,7 +735,7 @@ body.two .hud:not(.turn){opacity:.8}
     { id: 'evolve', name: 'しんかキャップ', kind: '進化', rarity: 1, cost: 1, icon: '🔥', color: '#e0503c', trigger: 'evo', tech: ['evot', 40],
       techNote: 'しんか40：こうげき40', small: 'ミスの面が こうげき20 に' },
     { id: 'grow', name: 'せいちょうキャップ', kind: '成長', rarity: 1, cost: 0, icon: '🌱', color: '#3aa35c', trigger: 'growf', tech: ['growt', 5],
-      techNote: 'せいちょう：出るたび こうげき・かいしん +5（重なる）', small: 'こうげき・かいしん +5' },
+      techNote: 'せいちょう：出るたび こうげき・かいしん +5（重なる）', small: 'こうげき・かいしんの面が せいちょう1回ごとに +5' },
     { id: 'shave', name: 'えんぴつけずりキャップ', kind: 'スキル', rarity: 2, cost: 0, icon: '✏️', color: '#c98a2e', trigger: 'shave', tech: ['shavet', 3],
       techNote: 'けずりカス +3', small: '面が出るたび けずりカス +1' },
     { id: 'twin', name: 'ふたごキャップ', kind: 'スキル', rarity: 2, cost: 0, icon: '👯', color: '#d0559a', trigger: 'twin', tech: ['twint', 0],
@@ -722,7 +747,7 @@ body.two .hud:not(.turn){opacity:.8}
     { id: 'mag', name: 'じしゃくキャップ', kind: '転がり', rarity: 3, cost: 0, icon: '🧲', color: '#c8323a', trigger: 'mag', tech: ['magt', 0],
       techNote: '相手の次の転がりを 弱くする', small: '金色の線の少し手前でも 2倍になる' },
     { id: 'curse', name: 'のろいキャップ', kind: '相手', rarity: 3, cost: 0, icon: '💀', color: '#5b3a8a', trigger: 'curse', tech: ['curset', 0],
-      techNote: '相手の一番強い面に のろい（次にその面が出たら ミス）', small: 'こうげきが当たると 相手の「ためる」を消す' },
+      techNote: '相手の一番強い面に のろい（次にその面が出たら ミス）', small: 'こうげきが当たると 相手の「ためる（次の面が2倍）」を消す' },
     { id: 'erase', name: 'けしゴムキャップ', kind: '相手', rarity: 3, cost: 0, icon: '🧽', color: '#5a9ec9', trigger: 'erase', tech: ['eraset', 0],
       techNote: '相手のまもり・ためる・キャップのパワーアップと、自分のどくを消す', small: '自分は どくを受けない' },
     { id: 'mirror', name: 'かがみキャップ', kind: '相手', rarity: 3, cost: 0, icon: '🪞', color: '#7a8aa0', trigger: 'mirror', tech: ['mirrort', 0],
@@ -1204,6 +1229,9 @@ const $ = (id) => document.getElementById(id);
 // ---------- 記録（この端末だけ） ----------
 let save = { owned: D.START.slice(), beaten: [] };
 try { const s = JSON.parse(localStorage.getItem('enpitsu-battle-v2') || 'null'); if (s && s.owned) save = s; } catch (e) {}
+(save.custom || []).forEach((x) => { if (x.name === 'じぶんの鉛筆') x.name = 'つくった鉛筆'; });
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const twoName = (k) => ((save.twoNames || [])[k] || '').trim() || (k ? 'プレイヤー2' : 'プレイヤー1');
 for (const c of save.custom || []) c.cap = RULES.fixCap(c.cap);   // 前の「つるぎ/たてキャップ」→ 装備キャップ
 save.beaten2 = save.beaten2 || [];
 // キャップはガチャで手に入る。メダルで回す
@@ -1415,10 +1443,10 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
   const capInfo = p.cap && p.cap !== 'none' && (RULES.equipOf(p.item) || RULES.capOf(RULES.fixCap(p.cap)));
   if (capInfo) { // 先にかぶせるキャップ（キャップにも6つの面がある）
     const cx0 = x1 - 6, cx1 = x1 + tip + 8, nose = 22, h = yBot - yTop, base = p.baseFaces || p.faces;
-    g.fillStyle = shade(capInfo.color, 0.6);
+    g.fillStyle = shade(capInfo.color, 0.8);
     g.beginPath(); g.roundRect(cx0, yTop - 3, cx1 - cx0, h + 6, [3, h / 2 + 3, h / 2 + 3, 3]); g.fill();
     for (const st of strips) {
-      g.fillStyle = shade(capInfo.color, (p.capOn ? 0.55 : 0.4) + 0.6 * st.c);
+      g.fillStyle = shade(capInfo.color, 0.72 + 0.5 * st.c);
       g.fillRect(cx0, st.yA - 2 * (st.yA < cy ? 1 : 0), cx1 - nose - cx0, st.yB - st.yA + 0.6);
       g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(cx0, st.yA, cx1 - nose - cx0, 0.8);
       const hh = (st.yB - st.yA) / R, t = capFaceLabel(RULES.fixCap(p.cap), base[st.j], p.lv, p.item);
@@ -1429,10 +1457,11 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
         g.fillText(t, 0, 1); g.restore();
       }
     }
-    g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(cx0 + 3, yTop - 1, 2, h + 2);
-    g.fillStyle = '#fff'; g.font = '900 13px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(cx0 + 3, yTop - 1, 2, h + 2);
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.roundRect(cx0 + 2, yTop - 1, cx1 - cx0 - 8, Math.max(2, h * 0.22), 2); g.fill();
+    g.fillStyle = '#fff'; g.font = '900 15px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(capInfo.icon, cx1 - nose / 2 - 2, cy + 1);
-    if (!p.capOn) { g.fillStyle = 'rgba(30,30,40,.28)'; g.beginPath(); g.roundRect(cx0, yTop - 3, cx1 - cx0, h + 6, [3, h / 2 + 3, h / 2 + 3, 3]); g.fill(); }
+    if (!p.capOn) { g.fillStyle = 'rgba(30,30,40,.06)'; g.beginPath(); g.roundRect(cx0, yTop - 3, cx1 - cx0, h + 6, [3, h / 2 + 3, h / 2 + 3, 3]); g.fill(); }
   }
   if (p.capOn) { g.strokeStyle = 'rgba(255,224,102,.9)'; g.lineWidth = 2.5; g.strokeRect(x0 - 1, yTop - 1, x1 - x0 + 2, yBot - yTop + 2); }
   g.fillStyle = '#c9ccd2'; g.fillRect(x0 - 12, yTop, 12, yBot - yTop);
@@ -1614,7 +1643,7 @@ function shakeIt() { cv.classList.remove('shake'); void cv.offsetWidth; cv.class
 function floatNum(i, text, color) {
   const hud = $('hud' + i);
   hud.classList.remove('hit'); void hud.offsetWidth; if (color === '#ff8a80') hud.classList.add('hit');
-  const d = document.createElement('span'); d.className = 'dmg'; d.textContent = text; d.style.color = color;
+  const d = document.createElement('span'); d.className = 'dmg' + (color === '#ff8a80' ? ' hurt' : ''); d.textContent = text; d.style.color = color;
   hud.appendChild(d); setTimeout(() => d.remove(), 950);
 }
 // キャップの説明（HUD のしるしを押したとき）と、効いたときの光
@@ -1640,17 +1669,17 @@ function capFire(i, text) {
 function say(t) { $('msg').textContent = t; }
 function hud() {
   document.body.classList.toggle('two', mode === 'two' && state !== 'menu');
-  $('msg').dataset.p = mode === 'two' && state !== 'end' ? turn : '';
+  $('msg').dataset.p = mode === 'two' ? (state !== 'end' ? turn : '') : (turn === 0 && state === 'aim' && sides[0] && sides[0].human ? 0 : '');
   sides.forEach((s, i) => {
     const el = $('hud' + i);
     const pct = Math.max(0, s.hp / s.max * 100);
     el.classList.toggle('turn', i === turn && state !== 'end');
     const keep = [...el.querySelectorAll('.dmg')]; // 飛んでいる数字は消さない
-    el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${faceOf(s.name)}</span><span class="nm"></span><span class="st"></span>` +
+    el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${mode === 'two' ? (i === 0 ? '1P' : '2P') : faceOf(s.name)}</span><span class="nm"></span><span class="st"></span>` +
       `<span class="bar"><span class="fill" style="width:${pct}%;background:${pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)'}"></span></span><span class="hp">${s.hp}</span>`;
     el.querySelector('.nm').textContent = s.name;
     const shown = state === 'rolling' ? 1 - turn : turn;
-    if (mode === 'two' && i !== shown) { const k = document.createElement('span'); k.className = 'kasu'; k.textContent = 'けずりカス ' + s.chips; el.querySelector('.nm').after(k); }
+    if (mode === 'two') { const k = document.createElement('span'); k.className = 'kasu'; k.textContent = 'けずりカス ' + s.chips; el.querySelector('.nm').after(k); }
     const st = el.querySelector('.st');
     const tag = (t, c, info, key) => {
       const x = document.createElement(info ? 'button' : 'span'); x.textContent = t; x.style.background = c;
@@ -1839,6 +1868,7 @@ function pencilThumb(p, gray) {
   drawPencil(q, (h / k) / 2 - 4, 0, 1, 1, 0, 0, g, 150);
   return c;
 }
+const PENCIL_MARK = { tsubame: '🐦', kame: '🐢', kaminari: '⚡', dokudami: '🍄', himawari: '🌻', hayabusa: '🦅', oni: '👹', taisho: '👑' };
 function pencilRow(p, owned, extra) {
   const b = document.createElement('button'); b.className = 'row pc' + (owned ? '' : ' lock'); b.disabled = !owned;
   b.style.setProperty('--pc', owned ? p.color : '#6d645a');
@@ -1847,6 +1877,8 @@ function pencilRow(p, owned, extra) {
   const cap = owned && p.cap && p.cap !== 'none' && RULES.capOf(p.cap);
   b.querySelector('.pn').textContent = owned ? (cap ? cap.icon + ' ' + cap.name + ' 付き' : p.note) : '🔒 ライバルに勝つと手に入る';
   b.querySelector('.pb').appendChild(pencilThumb(p, !owned));
+  const mk = owned && (PENCIL_MARK[p.id] || (p.id && p.id[0] === 'c' ? '✏️' : ''));
+  if (mk) { const m = document.createElement('span'); m.className = 'pmark'; m.textContent = mk; m.style.background = p.color; b.querySelector('.ph').prepend(m); }
   b.querySelector('.pb').appendChild(b.querySelector('.pn'));
   if (owned) b.appendChild(faceChips(p.faces));
   const tg = b.querySelector('.tag'); tg.textContent = extra || ''; if (!extra) tg.remove();
@@ -1888,7 +1920,7 @@ const meText = () => {
 function online() {
   mode = 'online'; net.match = null;
   const el = sheet(`<h2>オンライン対戦</h2><div class="mecard" id="onMe">${meText()}</div>
-    <label class="nm">✎ 名前 <input id="onName" maxlength="10" placeholder="名前を入れてね"></label>
+    <label class="nm">✎ 名前 <input id="onName" maxlength="10" placeholder="入れなくてもOK"></label>
     <div class="list"><button class="btn big" id="onQ" disabled><span class="mi">⚔️</span><span>だれかと対戦<small>勝つとレートが上がる</small></span></button>
     <button class="btn sub" id="onR" disabled>🔑 あいことばで友だちと対戦</button>
     <button class="btn sub" id="onRank">🏆 ランキング</button>
@@ -1915,12 +1947,13 @@ function online() {
 const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // 0/O・1/I/L を除く
 function onlineCode() {
   const el = sheet(`<h2>あいことばで対戦</h2><p class="lead">友だちと同じあいことばを入れると対戦できる</p>
+    <button class="btn sub" id="mk">🎲 あいことばをつくる（はじめての人）</button>
+    <div class="or">または 友だちからもらった あいことばを入れる</div>
     <label class="clabel" for="code">あいことば（アルファベットか数字 6こ）</label>
     <input id="code" class="codein" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="------">
     <p class="gnote" id="cmsg"></p>
     <button class="btn" id="go">このあいことばで対戦</button><p class="gnote" id="gohint">6こ入れたら 押せるよ</p>
-    <div class="or">はじめての人は ↓ で作る</div>
-    <button class="btn sub" id="mk">🎲 あいことばをつくる</button><button class="btn sub" id="back">もどる</button>`);
+    <button class="btn sub" id="back">もどる</button>`);
   const inp = el.querySelector('#code');
   const goB = el.querySelector('#go'), upd = () => { goB.disabled = inp.value.length < 6; el.querySelector('#gohint').style.visibility = goB.disabled ? 'visible' : 'hidden'; };
   inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); upd(); }; upd();
@@ -2146,7 +2179,7 @@ function rollCap() {
 }
 const stars = (n) => '★'.repeat(n);
 // キャップの効果を短く2行で（一覧用）
-const CAP_SHORT = { gear: '剣か盾を1つえらんで そうび！', evolve: 'その面が こうげき40 に進化！', grow: '出るたび こうげき・かいしん +5', shave: 'けずりカス +3！',
+const CAP_SHORT = { gear: '剣か盾を1つえらんで そうび！', evolve: 'その面が こうげき40 に進化！', grow: 'せいちょう！ どんどん強くなる', shave: 'けずりカス +3！',
   twin: 'もういっかい＋次の面が2倍', lot: 'くじ！ こうげき60・かいふく30・ミスのどれか', jet: '次の自分の番は 机から落ちない',
   mag: '相手の次のはじく力を 弱くする', curse: '相手の一番強い面を のろう（次に出たらミス）', erase: '相手のまもり・ためる・パワーアップを消す', mirror: '次に受ける攻撃を はね返す' };
 function capLine(c, big) {
@@ -2156,7 +2189,7 @@ function capLine(c, big) {
   d.innerHTML = '<p class="c1"><span class="tg"></span><span class="ar">→</span><span class="ef"></span></p><p class="c2"></p>';
   d.querySelector('.tg').textContent = `「${t}」が出たら`;
   d.querySelector('.ef').textContent = CAP_SHORT[c.id] || c.techNote;
-  d.querySelector('.c2').textContent = 'おまけ：' + c.small;
+  d.querySelector('.c2').innerHTML = '<span class="om">ふだんも</span>'; d.querySelector('.c2').append(c.small);
   return d;
 }
 function confetti(el) {
@@ -2176,7 +2209,7 @@ function capHow(c) { return capLine(c, true); }
 function gacha(result) {
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
   const el = sheet(`<h2>キャップガチャ</h2>
-    <div class="gtop"><small>1回 ${GACHA_COST}メダル／もう持っているキャップが出たら ${DUP_BACK}メダルもどる</small></div>
+    <div class="gtop"><small>1回 ${GACHA_COST}メダル　かぶったら ${DUP_BACK}メダル もどる</small></div>
     <div class="gmach" id="gm"><div class="gdome" id="gdome"></div><div class="gbody"><span class="glabel">★ キャップガチャ ★</span><b class="gknob" id="gknob"></b><span class="gslot"></span></div><div class="gcap" id="gcap"><b class="gt"></b><b class="gb"></b><i>？</i></div></div>
     <button class="gpeekw" id="gpeekw"><span>キャップ図鑑 <b>${all.filter((c) => hasCap(c.id)).length} / ${all.length}</b> ▶</span><div class="gpeek" id="gpeek"></div></button>
     <div id="gres"></div>
@@ -2184,6 +2217,7 @@ function gacha(result) {
     <p class="gnote">メダルは対戦でもらえる（勝つと +40・負けても +10）<br>出やすさ ★ 50%・★★ 35%・★★★ 15%</p>
     <button class="btn sub" id="back">もどる</button>`);
   el.querySelector('#gpeekw').onclick = capBook;
+  el.querySelector('#gknob').onclick = () => { const b = el.querySelector('#spin'); if (!b.disabled) b.click(); };
   const dome = el.querySelector('#gdome'), bc = ['#7ab8e8', '#c48af0', '#ffcf3a', '#f19aa6', '#7fd38f'];
   [[8, 104], [46, 112], [86, 108], [126, 110], [150, 96], [24, 72], [66, 76], [106, 70], [140, 58], [44, 40], [92, 36], [8, 30]].forEach(([x, y], k) => {
     const b = document.createElement('i'); b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.setProperty('--c', bc[k % bc.length]); b.style.animationDelay = (k * 0.07) + 's'; dome.appendChild(b);
@@ -2293,13 +2327,25 @@ function rivals() {
 }
 
 function pick(who, chosen) {
-  const title = mode === 'online' ? 'つかう鉛筆をえらぶ' : mode === 'two' ? `${who === 0 ? 'プレイヤー1' : 'プレイヤー2'}の鉛筆` : `${lap === 2 ? '2周目 ' : ''}${rival.name}と勝負！`;
-  const lead = mode === 'two' ? (who === 0 ? '<p class="pbadge p1">🔵 プレイヤー1 がえらぶ</p><p class="lead">1台を2人で交代して使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="pbadge p2">🔴 交代！ プレイヤー2 がえらぶ</p><p class="lead">プレイヤー1 は「${chosen[0].name}」</p>`)
+  const title = mode === 'online' ? 'つかう鉛筆をえらぶ' : mode === 'two' ? 'ふたりで勝負' : `${lap === 2 ? '2周目 ' : ''}${rival.name}と勝負！`;
+  const lead = mode === 'two' ? ((who === 0 ? '<p class="pbadge p1">🔵 <span class="pnm"></span> がえらぶ</p>' : '<p class="pbadge p2">🔴 交代！ <span class="pnm"></span> がえらぶ</p>') +
+      `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
+      (who === 0 ? '<p class="lead">1台を2人で交代して使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">🔵 ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかう鉛筆をタップしてね</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか', 'キャップがパワーアップ']];
-  const legend = `<details class="legend"><summary>？ 面のいみ（色の札をタップしても見られる）</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
+  const legend = `<details class="legend"${save.legendSeen ? '' : ' open'}><summary>？ 面のいみ（色の札をタップしても見られる）</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
+  if (!save.legendSeen) { save.legendSeen = 1; store(); }
   const el = sheet(`<h2>${title}</h2>${lead}${legend}<div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
   const quickP = mode === 'rival' && D.PENCILS.find((x) => x.id === save.owned[save.owned.length - 1]);
+  if (mode === 'two') {
+    const nm = el.querySelector('#pName'), pn = el.querySelector('.pnm');
+    nm.value = (save.twoNames || [])[who] || ''; nm.placeholder = who ? 'プレイヤー2' : 'プレイヤー1'; pn.textContent = twoName(who);
+    nm.oninput = () => { save.twoNames = save.twoNames || ['', '']; save.twoNames[who] = nm.value.slice(0, 6); pn.textContent = twoName(who); store(); };
+    const own = D.PENCILS.filter((x) => save.owned.includes(x.id) && !x.boss);
+    const q = document.createElement('button'); q.className = 'btn quick'; q.innerHTML = '🎲 おまかせで えらぶ ▶';
+    q.onclick = () => { const p = own[(Math.random() * own.length) | 0]; const c = chosen.concat([p]); if (who === 0) pick(1, c); else start(c); };
+    el.querySelector('.legend').before(q);
+  }
   if (quickP) { const q = document.createElement('button'); q.className = 'btn quick'; q.innerHTML = `⚡ おすすめの「${quickP.name}」ですぐ勝負 ▶`; q.onclick = () => start([quickP]); el.querySelector('.legend').before(q); }
   const rec = mode === 'rival' ? save.owned[save.owned.length - 1] : null;
   const mine = (save.custom || []).filter((x) => RULES.check(x.faces, x.cap).ok);
@@ -2329,7 +2375,7 @@ function start(chosen) {
     sides = onlineSides(net.match);
   } else if (mode === 'two') {
     desk = { zones: [], rulers: [] };
-    sides = [mkSide(chosen[0], 'プレイヤー1', true), mkSide(chosen[1], 'プレイヤー2', true)];
+    sides = [mkSide(chosen[0], twoName(0), true), mkSide(chosen[1], twoName(1), true)];
   } else {
     desk = rival.stage;
     const ai = { skill: rival.skill, greed: rival.greed, meddle: Math.min(0.85, 0.15 + rival.greed), aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
@@ -2340,8 +2386,8 @@ function start(chosen) {
   if (!withCap.length) return beginTurn();
   // キャップがあるときは、はじめに何が自動で起きるかを見せる
   state = 'intro';
-  const el = overlay(`<h2>⭐ キャップの効果</h2><p class="lead">鉛筆の「キャップの面」が出ると、キャップが<b>パワーアップ</b>！</p><div class="list" id="capl"></div>
-    <p class="rule2">対戦中にこのマークを押すと、説明が出るよ<br><span class="capdemo" style="background:${RULES.capOf(withCap[0].cap).color}">${RULES.capOf(withCap[0].cap).icon} 「${RULES.TRIGGER_NAME[RULES.capOf(withCap[0].cap).trigger]}」が出たら</span></p><div class="list"><button class="btn" id="go">はじめる</button></div>`);
+  const el = overlay(`<div class="pcard"><h2>⭐ キャップの効果</h2><p class="lead">鉛筆の「キャップの面」が出ると、キャップが<b>パワーアップ</b>！</p><div class="list" id="capl"></div>
+    <p class="rule2">対戦中にこのマークを押すと、説明が出るよ<br><span class="capdemo" style="background:${RULES.capOf(withCap[0].cap).color}">${RULES.capOf(withCap[0].cap).icon} 「${RULES.TRIGGER_NAME[RULES.capOf(withCap[0].cap).trigger]}」が出たら</span></p><div class="list"><button class="btn" id="go">はじめる</button></div></div>`);
   for (const x of withCap) {
     const c = RULES.capOf(x.cap), r = document.createElement('div'); r.className = 'capb';
     r.innerHTML = '<span class="ic"></span><span><b></b><small></small></span>';
@@ -2547,6 +2593,10 @@ function makerList() {
     if (!ok) r.querySelector('.pn').textContent = '決まりに合わないので、直すまで使えません';
     el.querySelector('#lst').appendChild(r);
   }
+  for (let k = list.length; k < Math.min(MAX_CUSTOM, list.length + 3); k++) {
+    const e = document.createElement('button'); e.className = 'mkempty'; e.innerHTML = `<b>＋</b>あき ${k + 1} / ${MAX_CUSTOM}`;
+    e.onclick = () => editPencil(null); el.querySelector('#lst').appendChild(e);
+  }
   const nb = el.querySelector('#mkNew');
   if (list.length >= MAX_CUSTOM) { nb.disabled = true; nb.textContent = `作れるのは${MAX_CUSTOM}本まで`; }
   nb.onclick = () => editPencil(null);
@@ -2555,20 +2605,20 @@ function makerList() {
 
 function editPencil(orig) {
   const p = orig ? JSON.parse(JSON.stringify(orig))
-    : { id: 'c' + Date.now(), name: 'じぶんの鉛筆', color: MK_COLORS[(Math.random() * MK_COLORS.length) | 0], hp: 100, note: 'じぶんで作った鉛筆',
+    : { id: 'c' + Date.now(), name: 'つくった鉛筆', color: MK_COLORS[(Math.random() * MK_COLORS.length) | 0], hp: 100, note: 'じぶんで作った鉛筆',
         cap: 'none', faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] };
   mk = { p, slot: -1 };
   const el = sheet(`<h2>${orig ? '鉛筆をへんしゅう' : 'あたらしい鉛筆'}</h2>
     <div class="mkbar"><div class="pts" id="mkPts"></div><div class="meter"><i id="mkMeter"></i></div><div class="why" id="mkWhy"></div></div>
     <canvas class="prev" id="mkPrev"></canvas>
-    <p class="rule">ミスの面を1つ入れるごとに、つかえるポイントが +1</p>
+    <p class="rule">💡 ミスの面を入れると、つかえるポイントが ふえる</p>
     <p class="capttl">① 面をタップして変える</p>
     <div class="faces" id="mkFaces"></div>
     <div class="opts hidden" id="mkOpts"></div>
     <p class="capttl">② キャップをえらぶ（ガチャで手に入る）</p>
     <div class="caps" id="mkCaps"></div>
     <p class="capttl">③ 名前と色</p>
-    <input class="name" id="mkName" maxlength="8" autocomplete="off" aria-label="なまえ">
+    <input class="name" id="mkName" maxlength="8" autocomplete="off" aria-label="なまえ" placeholder="✎ なまえを入れる">
     <div class="colors" id="mkCol"></div>
     <div class="list mksave"><button class="btn" id="mkSave">保存する</button><button class="btn sub" id="mkBack">もどる</button></div>
     ${orig ? '<button class="btn danger" id="mkDel">🗑 この鉛筆を消す</button>' : ''}`);
@@ -2588,7 +2638,7 @@ function editPencil(orig) {
       const b = document.createElement('button'); b.className = 'face' + (mk.slot === k ? ' on' : '');
       b.innerHTML = '<b></b><small></small><i>✎</i>';
       b.style.setProperty('--fc', RULES.isTrigger(f[0]) ? '#5a4636' : (FACE_COL[f[0]] || '#6b5a48'));
-      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = RULES.isTrigger(f[0]) ? 'キャップの面' : f[0] === 'miss' ? `ポイント +${RULES.PER_MISS}` : costOf(f) + 'ポイント' + (RULES.needOf(f) ? `\nミス${RULES.needOf(f)}つ必要` : '');
+      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = RULES.isTrigger(f[0]) ? 'キャップの面' : f[0] === 'miss' ? `ポイント +${RULES.PER_MISS}` : costOf(f) + 'ポイント';
       b.onclick = () => { mk.slot = mk.slot === k ? -1 : k; paint(); };
       fx.appendChild(b);
     });
@@ -2628,7 +2678,8 @@ function editPencil(orig) {
     const pe = el.querySelector('#mkPts');
     const nm = RULES.missOf(p.faces);
     const left = ck.budget - ck.points;
-    pe.innerHTML = (left >= 0 ? `ポイント のこり <b>${left}</b> / ${ck.budget}` : `<b>${-left}</b> ポイント オーバー`) + (ck.ok ? ` <span class="okb">✅ ${left > 0 ? 'このままでも保存できる' : 'ぴったり！'}</span>` : '');
+    pe.innerHTML = (left >= 0 ? `あと <b>${left}</b> ポイント つかえる` : `<b>${-left}</b> ポイント つかいすぎ`) + (ck.ok ? ` <span class="okb">✅ ${left > 0 ? '保存できる' : 'ぴったり！'}</span>` : '') +
+      `<span class="pdots">${'<i class="u"></i>'.repeat(Math.min(ck.points, ck.budget))}${'<i></i>'.repeat(Math.max(0, left))}${'<i class="x"></i>'.repeat(Math.max(0, -left))}</span>`;
     el.querySelector('#mkMeter').style.width = Math.max(0, Math.min(100, left / ck.budget * 100)) + '%';
     el.querySelector('#mkMeter').classList.toggle('over', ck.points > ck.budget);
     pe.classList.toggle('over', ck.points > ck.budget);
@@ -2659,7 +2710,7 @@ function editPencil(orig) {
   }
   paint();
   el.querySelector('#mkSave').onclick = () => {
-    p.name = (p.name || '').trim().slice(0, 8) || 'じぶんの鉛筆';
+    p.name = (p.name || '').trim().slice(0, 8) || 'つくった鉛筆';
     save.custom = save.custom || [];
     const k = save.custom.findIndex((x) => x.id === p.id);
     if (k >= 0) save.custom[k] = p; else save.custom.push(p);
@@ -2759,13 +2810,15 @@ function frame(t) {
     const f = pen.falling ? Math.min(1, pen.falling / 0.7) : 0;
     drawPencil(pen.side, pen.y + (pen.drag || 0) - f * f * 30, pen.th, 1 - f, 1 - f * 0.45, pen.hop, pen.glow);
   }
+  const busy = !!pen && state !== 'menu' && popAt > performance.now();
+  if (busy !== document.body.classList.contains('busy')) document.body.classList.toggle('busy', busy);
   if (canFlick() && !pen.drag && !(popAt > performance.now())) {
     const y = START_Y - 50 - ((t / 12) % 40);
     ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = 0.9; ctx.fillText('👆', W / 2 + 70, y + 46);
-    ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t / 150);
+    ctx.globalAlpha = 1;
     ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 6;
     ctx.shadowBlur = 0; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(40,20,6,.9)'; ctx.font = '900 21px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center';
-    ctx.strokeText('↑ 上にはじく', W / 2, y); ctx.fillStyle = '#fff'; ctx.fillText('↑ 上にはじく', W / 2, y);
+    ctx.lineWidth = 7; ctx.strokeText('↑ 上にはじく', W / 2, y); ctx.fillStyle = '#ffe066'; ctx.fillText('↑ 上にはじく', W / 2, y);
     ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   }
   drawPreview(t);
