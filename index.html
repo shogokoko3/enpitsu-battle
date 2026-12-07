@@ -106,7 +106,15 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .sheet .pts.over{color:#ff8a80}
 .sheet .why{font-size:13px;white-space:pre-line;color:#9be7a8;margin-top:-4px}
 .sheet .why.over{color:#ff8a80}
-.sheet .rule{font-size:12px;opacity:.8}
+.sheet .rule{font-size:12px;opacity:.8;line-height:1.6}
+.sheet .capttl{margin:4px 0 -2px;font-weight:800}
+.sheet .caps{display:grid;gap:5px}
+.sheet .capb{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;padding:6px 10px;text-align:left;cursor:pointer;min-height:44px}
+.sheet .capb.on{outline:3px solid var(--gold)}
+.sheet .capb .ic{flex:none;width:28px;height:28px;border-radius:8px;color:#fff;font-weight:900;display:grid;place-items:center}
+.sheet .capb b{display:block;font-size:13px}
+.sheet .capb small{display:block;font-size:11px;color:#6b5a48}
+.sheet .capb .cost{margin-left:auto;font-weight:800;font-size:13px}
 .sheet .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px}
 .sheet .opts p{grid-column:1/-1}
 .sheet .opts.hidden{display:none}
@@ -265,6 +273,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
 </script>
 <script>
 // 鉛筆づくりの決まり（ゲームと計算の両方で使う）
+// 点数は balance.js で対戦を大量に計算して決めた。
+// 目安: どの組み合わせでも、一番強い自作がカミナリ丸と同じくらい（ふつうの鉛筆7本に約63%）
 (function (root) {
   'use strict';
   // [種類, 値, 点数]
@@ -273,30 +283,50 @@ input,textarea{-webkit-user-select:text;user-select:text}
     ['crit', 45, 4], ['crit', 60, 6], ['crit', 80, 8], ['heal', 20, 1], ['heal', 30, 2],
     ['guard', 0, 1], ['charge', 0, 2], ['drain', 20, 3], ['poison', 0, 1], ['again', 0, 3], ['miss', 0, 0],
   ];
-  // balance.js で計算して決めた: 一番強い自作でも、カミナリ丸と同じくらい（ふつうの鉛筆に約64%）
-  const BUDGET = 14;
+  // ミスの面の数で、使える点数が決まる（ミスが多いほど、ほかの面を強くできる）
+  const BUDGET_BY_MISS = [12, 13, 14, 15];
+  // キャップ: 鉛筆に1つかぶせる。武器を持つか、戦いの途中で進化する
+  const CAPS = [
+    { id: 'none', name: 'キャップなし', kind: '', cost: 0, note: '' },
+    { id: 'sword', name: 'つるぎキャップ', kind: '武器', cost: 4, icon: '剣', color: '#9aa3ad', note: 'こうげき・かいしん・すいとり +10' },
+    { id: 'shield', name: 'たてキャップ', kind: '武器', cost: 4, icon: '盾', color: '#3f74c9', note: '受けるダメージ いつも −8' },
+    { id: 'evolve', name: 'しんかキャップ', kind: '進化', cost: 3, icon: '進', color: '#e0503c', note: 'HPが半分以下で進化：ミスがぜんぶ こうげき30 に' },
+    { id: 'grow', name: 'せいちょうキャップ', kind: '進化', cost: 2, icon: '育', color: '#3aa35c', note: '3回転がすと進化：こうげき・かいしん +15' },
+  ];
   const LIMITS = {
     crit: { name: 'かいしん', max: 1 },
     again: { name: 'もういっかい', max: 1 },
-    miss: { name: 'ミス', max: 2 },
+    miss: { name: 'ミス', max: BUDGET_BY_MISS.length - 1 },
     poison: { name: 'どく', max: 2 },
   };
   const MIN_ATTACK = 2;   // こうげき・かいしん・すいとり を合わせて2面以上
 
   const costOf = (f) => (api.FACE_OPTS.find((o) => o[0] === f[0] && o[1] === f[1]) || [0, 0, 99])[2];
-  function check(faces) {
+  const capOf = (id) => api.CAPS.find((c) => c.id === (id || 'none')) || api.CAPS[0];
+  const missOf = (faces) => faces.filter((f) => f[0] === 'miss').length;
+  const budgetOf = (faces) => api.BUDGET_BY_MISS[Math.min(missOf(faces), api.BUDGET_BY_MISS.length - 1)];
+  function check(faces, cap) {
     const why = [];
-    const points = faces.reduce((a, f) => a + costOf(f), 0);
-    if (points > api.BUDGET) why.push(`点数が${points - api.BUDGET}点多い`);
+    const points = faces.reduce((a, f) => a + costOf(f), 0) + capOf(cap).cost;
+    const budget = budgetOf(faces);
+    if (points > budget) why.push(`点数が${points - budget}点多い`);
     const count = {};
     for (const f of faces) count[f[0]] = (count[f[0]] || 0) + 1;
     for (const k in api.LIMITS) if ((count[k] || 0) > api.LIMITS[k].max) why.push(`${api.LIMITS[k].name}は${api.LIMITS[k].max}面まで`);
     const atk = faces.filter((f) => f[0] === 'atk' || f[0] === 'crit' || f[0] === 'drain').length;
     if (atk < api.MIN_ATTACK) why.push(`攻撃の面（こうげき・かいしん・すいとり）は${api.MIN_ATTACK}面以上`);
-    return { ok: why.length === 0, why, points, count };
+    return { ok: why.length === 0, why, points, budget, count };
   }
 
-  var api = { FACE_OPTS, BUDGET, LIMITS, MIN_ATTACK, costOf, check };
+  // 進化したあとの面（ゲームと計算で同じものを使う）
+  function evolvedFaces(faces, cap) {
+    if (cap === 'evolve') return faces.map((f) => (f[0] === 'miss' ? ['atk', 30] : f.slice()));
+    if (cap === 'grow') return faces.map((f) => (f[0] === 'atk' || f[0] === 'crit' ? [f[0], f[1] + 15] : f.slice()));
+    return faces.map((f) => f.slice());
+  }
+
+  var api = { FACE_OPTS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, evolvedFaces,
+    SWORD: 10, SHIELD: 8, GROW_AT: 3 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RULES = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -370,8 +400,27 @@ let pen = null, acc = 0, slow = 1, zoom = 1;
 const dust = [];
 
 function mkSide(pencil, name, human, ai) {
-  return { pencil, name, human, ai, hp: pencil.hp, max: pencil.hp, guard: false, charge: false, poison: 0,
+  return { pencil, base: pencil, cap: pencil.cap || 'none', rolls: 0, evolved: false,
+    name, human, ai, hp: pencil.hp, max: pencil.hp, guard: false, charge: false, poison: 0,
     chips: 1, sharpen: false, fence: false, usedInt: false };
+}
+// 進化: 面が変わる（しんかキャップ・せいちょうキャップ）
+function evolve(i) {
+  const s = sides[i];
+  if (s.evolved) return;
+  const old = s.pencil;
+  s.evolved = true;
+  s.pencil = Object.assign({}, s.base, { faces: RULES.evolvedFaces(s.base.faces, s.cap), evolved: true });
+  if (pen && pen.side === old) pen.side = s.pencil;
+  floatNum(i, '進化！', '#ffe066'); buzz(120);
+  [392, 523, 659, 784, 1046].forEach((f, k) => tone(f, 0.14, 'triangle', 0.1, 0, 0.25 + k * 0.07));
+  const my = bid;
+  setTimeout(() => { if (my === bid) banner(`${s.name}の鉛筆が進化！`); }, 600);
+}
+// ダメージを受けたあと（しんかキャップは HP が半分以下で進化）
+function afterHurt(i) {
+  const s = sides[i];
+  if (s.cap === 'evolve' && !s.evolved && s.hp > 0 && s.hp <= s.max / 2) evolve(i);
 }
 
 // ---------- 鉛筆を描く ----------
@@ -417,6 +466,18 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
   g.beginPath(); g.moveTo(x1, yTop); g.lineTo(x1 + tip, cy); g.lineTo(x1, yBot); g.closePath(); g.fill();
   g.fillStyle = '#3a3a3a';
   g.beginPath(); g.moveTo(x1 + tip * 0.68, cy - (cy - yTop) * 0.32); g.lineTo(x1 + tip, cy); g.lineTo(x1 + tip * 0.68, cy + (yBot - cy) * 0.32); g.closePath(); g.fill();
+  const capInfo = p.cap && p.cap !== 'none' && RULES.capOf(p.cap);
+  if (capInfo) { // 先にかぶせるキャップ
+    const cx0 = x1 - 16, cx1 = x1 + tip + 8, h = yBot - yTop;
+    g.fillStyle = shade(capInfo.color, 0.75);
+    g.beginPath(); g.roundRect(cx0, yTop - 3, cx1 - cx0, h + 6, [3, h / 2 + 3, h / 2 + 3, 3]); g.fill();
+    g.fillStyle = capInfo.color;
+    g.beginPath(); g.roundRect(cx0, yTop - 3, cx1 - cx0, (h + 6) * 0.55, [3, h / 2 + 3, 0, 0]); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(cx0 + 4, yTop - 1, 3, h + 2);
+    g.fillStyle = '#fff'; g.font = '900 15px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(capInfo.icon, (cx0 + cx1) / 2 + 2, cy + 1);
+  }
+  if (p.evolved) { g.strokeStyle = 'rgba(255,224,102,.9)'; g.lineWidth = 2.5; g.strokeRect(x0 - 1, yTop - 1, x1 - x0 + 2, yBot - yTop + 2); }
   g.fillStyle = '#c9ccd2'; g.fillRect(x0 - 12, yTop, 12, yBot - yTop);
   g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x0 - 8, yTop, 2, yBot - yTop); g.fillRect(x0 - 4, yTop, 2, yBot - yTop);
   g.fillStyle = '#f19aa0';
@@ -558,6 +619,8 @@ function hud() {
     if (s.guard) tag('まもり', '#4f93d8');
     if (s.charge) tag('ため', '#d0571f');
     if (s.poison) tag('どく' + s.poison, '#7b4bb3');
+    if (s.evolved) tag('進化', '#c99a00');
+    else if (s.cap === 'grow') tag('進化まで' + (RULES.GROW_AT - s.rolls), '#3aa35c');
     keep.forEach((d) => el.appendChild(d));
   });
 }
@@ -569,7 +632,8 @@ function finish(kind) {
   let again = false;
   const hurt = (target, idx, n) => {
     let d = n; if (target.guard) { d = Math.ceil(d / 2); target.guard = false; }
-    target.hp = Math.max(0, target.hp - d); floatNum(idx, '-' + d, '#ff8a80'); return d;
+    if (target.cap === 'shield') { d = Math.max(1, d - RULES.SHIELD); floatNum(idx, 'たて', '#a8d4ff'); }
+    target.hp = Math.max(0, target.hp - d); floatNum(idx, '-' + d, '#ff8a80'); afterHurt(idx); return d;
   };
   if (kind === 'fall') { popup('落ちた！', '#ffb3a8'); say('机から落ちた…'); buzz(40); }
   else if (kind === 'short') { popup('とどかず', '#ddd'); tone(160, 0.25, 'sawtooth', 0.08, 110); say('白い線を越えなかった'); }
@@ -578,8 +642,11 @@ function finish(kind) {
     const f = p.faces[(((Math.round(pen.th / S)) % 6) + 6) % 6], k = f[0];
     let mult = kind === 'bonus' ? 2 : 1;
     if (me.charge && k !== 'charge') { mult *= 2; me.charge = false; }
-    const sharp = me.sharpen && (k === 'atk' || k === 'crit' || k === 'drain') ? 15 : 0;
-    const v = (f[1] + sharp) * mult, tag = (sharp ? '<small>とがらす +15</small>' : '') + (mult > 1 ? `<small>×${mult}</small>` : '');
+    const isAtk = k === 'atk' || k === 'crit' || k === 'drain';
+    const sharp = me.sharpen && isAtk ? 15 : 0;
+    const sword = me.cap === 'sword' && isAtk ? RULES.SWORD : 0;
+    const v = (f[1] + sharp + sword) * mult;
+    const tag = (sharp ? '<small>とがらす +15</small>' : '') + (sword ? `<small>つるぎ +${sword}</small>` : '') + (mult > 1 ? `<small>×${mult}</small>` : '');
     if (k === 'atk' || k === 'crit') {
       const d = hurt(foe, 1 - turn, v);
       popup((k === 'crit' ? 'かいしん！ ' : '') + d + tag, k === 'crit' ? '#ffe066' : '#fff');
@@ -606,6 +673,8 @@ function finish(kind) {
     } else { popup('ミス', '#ddd'); tone(200, 0.2, 'square', 0.06, 150); say('ミス…'); }
   }
   me.sharpen = false; me.fence = false;
+  me.rolls++;
+  if (me.cap === 'grow' && !me.evolved && me.rolls >= RULES.GROW_AT) evolve(turn);
   hud(); renderSkills();
   const my = bid;
   setTimeout(() => {
@@ -622,6 +691,7 @@ function beginTurn() {
   s.chips = Math.min(MAX_CHIPS, s.chips + 1); s.sharpen = false; s.fence = false;
   if (s.poison) {
     s.hp = Math.max(0, s.hp - 6); s.poison--; floatNum(turn, '-6', '#d6b3ff'); tone(240, 0.2, 'triangle', 0.1, 160);
+    afterHurt(turn); if (s.evolved && pen.side !== s.pencil) resetPencil(s.pencil);
     if (s.hp <= 0) { hud(); const my = bid; return setTimeout(() => { if (my === bid) end(); }, 700); }
   }
   state = 'aim'; hud(); renderSkills();
@@ -647,7 +717,7 @@ function pencilRow(p, owned, extra) {
   b.querySelector('.sw').style.background = owned ? p.color : '#999';
   b.querySelector('b').textContent = owned ? p.name : '？？？';
   const sm = b.querySelectorAll('small');
-  sm[0].textContent = owned ? p.note + (p.hp !== 100 ? '' : '') : 'ライバルに勝つと手に入る';
+  sm[0].textContent = owned ? (p.cap && p.cap !== 'none' ? RULES.capOf(p.cap).name + '：' + RULES.capOf(p.cap).note : p.note) : 'ライバルに勝つと手に入る';
   sm[1].textContent = owned ? p.faces.map(label).join('・') : '';
   b.querySelector('.tag').textContent = extra || '';
   return b;
@@ -705,7 +775,7 @@ function pick(who, chosen) {
     };
     el.querySelector('#lst').appendChild(r);
   }
-  for (const p of (save.custom || []).filter((x) => RULES.check(x.faces).ok)) {
+  for (const p of (save.custom || []).filter((x) => RULES.check(x.faces, x.cap).ok)) {
     const r = pencilRow(p, true, 'じぶん作');
     r.onclick = () => {
       const c = chosen.concat([p]);
@@ -739,9 +809,9 @@ function end() {
     const my = bid;
     setTimeout(() => {
       if (my !== bid) return;
-      const el = sheet(`<h1>${sides[w].name}の勝ち！</h1><p>${sides[0].pencil.name} 対 ${sides[1].pencil.name}</p>
+      const el = sheet(`<h1>${sides[w].name}の勝ち！</h1><p>${sides[0].base.name} 対 ${sides[1].base.name}</p>
         <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="back">メニュー</button></div>`);
-      el.querySelector('#again').onclick = () => start([sides[0].pencil, sides[1].pencil]);
+      el.querySelector('#again').onclick = () => start([sides[0].base, sides[1].base]);
       el.querySelector('#back').onclick = menu;
     }, 1300);
     return;
@@ -871,8 +941,9 @@ function drawFence() {
 }
 
 // ---------- 鉛筆をつくる ----------
-const { FACE_OPTS, BUDGET, costOf } = RULES, MAX_CUSTOM = 6;
-const RULE_TEXT = `合計${BUDGET}点まで・こうげき/かいしん/すいとりを2面以上・かいしんともういっかいは1面まで・ミスとどくは2面まで`;
+const { FACE_OPTS, costOf } = RULES, MAX_CUSTOM = 6;
+const RULE_TEXT = 'ミスの面が多いほど、使える点数が増える（' + RULES.BUDGET_BY_MISS.map((b, i) => `ミス${i}面 ${b}点`).join('・') + '）' +
+  '<br>こうげき/かいしん/すいとりを2面以上・かいしんともういっかいは1面まで・どくは2面まで・キャップは1つ';
 const MK_COLORS = ['#2f6fd0', '#2f9a58', '#e3a000', '#7b4bb3', '#e8762b', '#1aa3a3', '#c8323a', '#d0559a', '#5a6270', '#7a5230'];
 let mk = null; // つくっている鉛筆（見本を回す）
 
@@ -882,7 +953,7 @@ function makerList() {
   const el = sheet(`<h2>鉛筆をつくる</h2><p>6つの面を選んで、じぶんだけの鉛筆を作ろう</p><p class="rule">${RULE_TEXT}</p><div class="list" id="lst"></div>
     <div class="list"><button class="btn" id="mkNew">＋ あたらしく作る</button><button class="btn sub" id="back">もどる</button></div>`);
   for (const p of list) {
-    const ok = RULES.check(p.faces).ok;
+    const ok = RULES.check(p.faces, p.cap).ok;
     const r = pencilRow(p, true, ok ? '直す' : '直してね'); r.onclick = () => editPencil(p);
     if (!ok) r.querySelectorAll('small')[0].textContent = '決まりに合わないので、直すまで使えません';
     el.querySelector('#lst').appendChild(r);
@@ -896,13 +967,15 @@ function makerList() {
 function editPencil(orig) {
   const p = orig ? JSON.parse(JSON.stringify(orig))
     : { id: 'c' + Date.now(), name: 'じぶんの鉛筆', color: MK_COLORS[(Math.random() * MK_COLORS.length) | 0], hp: 100, note: 'じぶんで作った鉛筆',
-        faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] };
+        cap: 'none', faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] };
   mk = { p, slot: -1 };
   const el = sheet(`<h2>${orig ? '鉛筆を直す' : 'あたらしい鉛筆'}</h2>
     <canvas class="prev" id="mkPrev"></canvas>
     <input class="name" id="mkName" maxlength="8" autocomplete="off" aria-label="なまえ">
     <div class="colors" id="mkCol"></div>
     <div class="faces" id="mkFaces"></div>
+    <p class="capttl">キャップ（武器を持つ・進化する）</p>
+    <div class="caps" id="mkCaps"></div>
     <div class="pts" id="mkPts"></div>
     <div class="why" id="mkWhy"></div>
     <div class="opts hidden" id="mkOpts"></div>
@@ -925,12 +998,24 @@ function editPencil(orig) {
       b.onclick = () => { mk.slot = mk.slot === k ? -1 : k; paint(); };
       fx.appendChild(b);
     });
-    const ck = RULES.check(p.faces);
+    const cx = el.querySelector('#mkCaps'); cx.innerHTML = '';
+    for (const c of RULES.CAPS) {
+      const b = document.createElement('button'); b.className = 'capb' + ((p.cap || 'none') === c.id ? ' on' : '');
+      b.innerHTML = '<span class="ic"></span><span><b></b><small></small></span><span class="cost"></span>';
+      const ic = b.querySelector('.ic'); ic.textContent = c.icon || '－'; ic.style.background = c.color || '#999';
+      b.querySelector('b').textContent = c.name + (c.kind ? `（${c.kind}）` : '');
+      b.querySelector('small').textContent = c.note || 'なにも付けない';
+      b.querySelector('.cost').textContent = c.cost + '点';
+      b.onclick = () => { p.cap = c.id; knock(0.4); paint(); };
+      cx.appendChild(b);
+    }
+    const ck = RULES.check(p.faces, p.cap);
     const pe = el.querySelector('#mkPts');
-    pe.textContent = `ポイント ${ck.points} / ${BUDGET}`;
-    pe.classList.toggle('over', ck.points > BUDGET);
+    pe.textContent = `ポイント ${ck.points} / ${ck.budget}（ミス${RULES.missOf(p.faces)}面）`;
+    pe.classList.toggle('over', ck.points > ck.budget);
     const wy = el.querySelector('#mkWhy');
-    wy.textContent = ck.ok ? 'OK！ この鉛筆で戦えます' : ck.why.join('\n');
+    const hint = p.cap === 'evolve' && !RULES.missOf(p.faces) ? '\n（ミスの面がないと、進化しても変わりません）' : '';
+    wy.textContent = (ck.ok ? 'OK！ この鉛筆で戦えます' : ck.why.join('\n')) + hint;
     wy.classList.toggle('over', !ck.ok);
     el.querySelector('#mkSave').disabled = !ck.ok;
     const op = el.querySelector('#mkOpts');
