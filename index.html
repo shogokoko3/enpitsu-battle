@@ -123,6 +123,26 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .sheet .caps{display:grid;gap:5px}
 .sheet .capb{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;padding:6px 10px;text-align:left;cursor:pointer;min-height:44px}
 .sheet .capb.on{outline:3px solid var(--gold)}
+.sheet .capb.lock{opacity:.55;filter:grayscale(.7)}
+.gtop{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0}
+.gtop .medal{font-size:22px;font-weight:900;color:var(--gold)}
+.gtop small,.gnote{font-size:11px;opacity:.85;text-align:center}
+.medalGet{font-weight:900;color:var(--gold)}
+.gmach{height:110px;display:grid;place-items:center}
+.gcap{--gc:#7ab8e8;width:84px;height:84px;border-radius:50%;background:linear-gradient(180deg,var(--gc) 0 50%,#fff 50% 100%);box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 0 rgba(0,0,0,.25);position:relative}
+.gcap::after{content:'';position:absolute;left:0;right:0;top:calc(50% - 3px);height:6px;background:rgba(0,0,0,.2)}
+.gcap.roll{animation:gshake .22s ease-in-out 5}
+.gcap.open{animation:gpop .6s ease-out forwards}
+@keyframes gshake{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) translateY(-4px)}75%{transform:rotate(14deg) translateY(-4px)}}
+@keyframes gpop{0%{transform:scale(1)}40%{transform:scale(1.3);filter:brightness(1.6)}100%{transform:scale(0);opacity:0}}
+.gget{text-align:center;animation:gin .4s ease-out}
+.gget.r3{background:linear-gradient(135deg,#fff3b0,#ffd24a)!important}
+.gget.r2{background:linear-gradient(135deg,#f1e2ff,#d7b8f5)!important}
+.gstars{color:#e8a000;font-size:20px;font-weight:900;letter-spacing:2px}
+.gbig{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px}
+.gbig .ic{width:36px;height:36px;border-radius:10px;color:#fff;font-weight:900;display:grid;place-items:center}
+.gk{display:block;opacity:.8}.gtx,.gtx2{margin:4px 0;font-size:13px}.gtx2{font-weight:900}
+@keyframes gin{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 .sheet .capb .ic{flex:none;width:28px;height:28px;border-radius:8px;color:#fff;font-weight:900;display:grid;place-items:center}
 .sheet .capb b{display:block;font-size:13px}
 .sheet .capb small{display:block;font-size:11px;color:#6b5a48}
@@ -301,7 +321,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
     ['crit', 45, 4, 1], ['crit', 60, 6, 2], ['crit', 80, 8, 3], ['heal', 20, 1, 0], ['heal', 30, 2, 0],
     ['guard', 0, 1, 0], ['charge', 0, 2, 0], ['drain', 20, 3, 0], ['poison', 0, 1, 0], ['again', 0, 3, 0], ['miss', 0, 0, 0],
     // キャップを起動する面（点数はキャップの方にふくまれる）
-    ['equip', 0, 0, 0], ['evo', 0, 0, 0], ['growf', 0, 0, 0],
+    ['equip', 0, 0, 0], ['evo', 0, 0, 0], ['growf', 0, 0, 0], ['shave', 0, 0, 0], ['twin', 0, 0, 0], ['lot', 0, 0, 0],
+    ['jet', 0, 0, 0], ['mag', 0, 0, 0], ['curse', 0, 0, 0], ['erase', 0, 0, 0], ['mirror', 0, 0, 0],
   ];
   // ミスの面を1つ入れるごとに、使える点数の枠が増える（ミスが多いほど、ほかの面を強くできる）
   const BASE_BUDGET = 13, PER_MISS = 1, MAX_MISS = 3;
@@ -309,16 +330,33 @@ input,textarea{-webkit-user-select:text;user-select:text}
   // キャップ: 鉛筆に1つかぶせる。キャップにも鉛筆と同じ6つの面がある。
   //  - 鉛筆の「起動の面」（装備・進化・成長）が出ると、キャップが起動する。それまでは何もしない
   //  - 起動すると、起動の面は「技の面」(tech)に変わる。ほかの5面には小さな効果(small)が付く
+  // rarity: ガチャのレア度（1〜3）
   const CAPS = [
     { id: 'none', name: 'キャップなし', kind: '', cost: 0, note: '' },
-    { id: 'gear', name: '装備キャップ', kind: '剣・盾', cost: 0, icon: '装', color: '#8a7a5a', trigger: 'equip', tech: ['geart', 0],
+    { id: 'gear', name: '装備キャップ', kind: '剣・盾', rarity: 1, cost: 0, icon: '装', color: '#8a7a5a', trigger: 'equip', tech: ['geart', 0],
       techNote: '選んだ剣・盾の技', small: '選んだ剣・盾の小さな効果' },
-    { id: 'evolve', name: 'しんかキャップ', kind: '進化', cost: 1, icon: '進', color: '#e0503c', trigger: 'evo', tech: ['evot', 40],
+    { id: 'evolve', name: 'しんかキャップ', kind: '進化', rarity: 1, cost: 1, icon: '進', color: '#e0503c', trigger: 'evo', tech: ['evot', 40],
       techNote: 'しんか40：こうげき40', small: 'ミスの面が こうげき20 に' },
-    { id: 'grow', name: 'せいちょうキャップ', kind: '成長', cost: 0, icon: '育', color: '#3aa35c', trigger: 'growf', tech: ['growt', 5],
+    { id: 'grow', name: 'せいちょうキャップ', kind: '成長', rarity: 1, cost: 0, icon: '育', color: '#3aa35c', trigger: 'growf', tech: ['growt', 5],
       techNote: 'せいちょう：出るたび こうげき・かいしん +5（重なる）', small: 'こうげき・かいしん +5' },
+    { id: 'shave', name: 'えんぴつけずりキャップ', kind: 'スキル', rarity: 2, cost: 0, icon: '削', color: '#c98a2e', trigger: 'shave', tech: ['shavet', 3],
+      techNote: 'けずりカス +3', small: '面が出るたび けずりカス +1' },
+    { id: 'twin', name: 'ふたごキャップ', kind: 'スキル', rarity: 2, cost: 0, icon: '双', color: '#d0559a', trigger: 'twin', tech: ['twint', 0],
+      techNote: 'もういっかい＋ためる（次の面が2倍）', small: 'ためる・もういっかいの面で かいふく8' },
+    { id: 'lot', name: 'くじキャップ', kind: '運', rarity: 2, cost: 0, icon: '籤', color: '#e3a000', trigger: 'lot', tech: ['lott', 0],
+      techNote: 'くじ：出るたび こうげき60／かいふく30／ミス のどれか', small: 'ミスの面が 半分の確率で こうげき20' },
+    { id: 'jet', name: 'ロケットキャップ', kind: '転がり', rarity: 2, cost: 0, icon: '噴', color: '#e8762b', trigger: 'jet', tech: ['jett', 0],
+      techNote: '次の自分の転がりは 落ちない（さく）＋けずりカス +1', small: '白い線にとどかなくても こうげき10' },
+    { id: 'mag', name: 'じしゃくキャップ', kind: '転がり', rarity: 3, cost: 0, icon: '磁', color: '#c8323a', trigger: 'mag', tech: ['magt', 0],
+      techNote: '相手の次の転がりを 弱くする', small: '金色の線の少し手前でも 2倍になる' },
+    { id: 'curse', name: 'のろいキャップ', kind: '相手', rarity: 3, cost: 0, icon: '呪', color: '#5b3a8a', trigger: 'curse', tech: ['curset', 0],
+      techNote: '相手の一番強い面に のろい（次にその面が出たら ミス）', small: '攻撃が当たると 相手の「ため」を消す' },
+    { id: 'erase', name: 'けしゴムキャップ', kind: '相手', rarity: 3, cost: 0, icon: '消', color: '#5a9ec9', trigger: 'erase', tech: ['eraset', 0],
+      techNote: '相手のまもり・ため・キャップの起動と、自分のどくを消す', small: '自分は どくを受けない' },
+    { id: 'mirror', name: 'かがみキャップ', kind: '相手', rarity: 3, cost: 0, icon: '鏡', color: '#7a8aa0', trigger: 'mirror', tech: ['mirrort', 0],
+      techNote: '次に受ける攻撃を そのまま相手に返す', small: '受けたダメージの1割を 相手に返す' },
   ];
-  const TRIGGER_NAME = { equip: '装備', evo: '進化', growf: '成長' };
+  const TRIGGER_NAME = { equip: '装備', evo: '進化', growf: '成長', shave: 'けずる', twin: '分身', lot: 'くじ', jet: '噴射', mag: '引く', curse: 'のろう', erase: '消す', mirror: '映す' };
   for (const c of CAPS) if (c.trigger) {
     c.note = c.id === 'gear'
       ? '「装備」の面が出たら、剣か盾を1つ選んで装着。装備の面 → その剣・盾の技／ほかの面 → 小さな効果'
@@ -400,7 +438,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
 
   const label = ([k, v]) => ({ atk: 'こうげき' + v, crit: 'かいしん' + v, heal: 'かいふく' + v, guard: 'まもり', miss: 'ミス',
     charge: 'ためる', drain: 'すいとり' + v, poison: 'どく', again: 'もういっかい',
-    equip: '装備', evo: '進化', growf: '成長', geart: '技', evot: 'しんか' + v, growt: 'せいちょう' })[k] || k;
+    equip: '装備', evo: '進化', growf: '成長', geart: '技', shave: 'けずる', twin: '分身', lot: 'くじ', jet: '噴射', mag: '引く', curse: 'のろう', erase: '消す', mirror: '映す',
+    shavet: 'けずりカス+3', twint: '分身', lott: 'くじ', jett: 'ロケット', magt: 'じしゃく', curset: 'のろい', eraset: 'けしゴム', mirrort: 'かがみ', evot: 'しんか' + v, growt: 'せいちょう' })[k] || k;
   var api = { label, needOf, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, capFaces, isTrigger, TRIGGER_NAME, EQUIP, equipOf };
   // 前の形（つるぎキャップ・たてキャップ）で作った鉛筆は、装備キャップとして読む
   api.fixCap = (id) => (id === 'sword' || id === 'shield' ? 'gear' : id);
@@ -417,7 +456,9 @@ const W = 360, HH = 640, LEN = 250, TS = 2.6;
 const byId = (id) => D.PENCILS.find((p) => p.id === id) || ((typeof save !== 'undefined' && save.custom) || []).find((p) => p.id === id);
 const label = ([k, v]) => ({ atk: 'こうげき ' + v, crit: 'かいしん ' + v, heal: 'かいふく ' + v, guard: 'まもり', miss: 'ミス',
   charge: 'ためる', drain: 'すいとり ' + v, poison: 'どく', again: 'もういっかい',
-  equip: '装備', evo: '進化', growf: '成長', geart: '技', evot: 'しんか ' + v, growt: 'せいちょう' })[k] || k;
+  equip: '装備', evo: '進化', growf: '成長', geart: '技', evot: 'しんか ' + v, growt: 'せいちょう',
+  shave: 'けずる', twin: '分身', lot: 'くじ', jet: '噴射', mag: '引く', curse: 'のろう', erase: '消す', mirror: '映す',
+  shavet: 'けずりカス+3', twint: '分身', lott: 'くじ', jett: 'ロケット', magt: 'じしゃく', curset: 'のろい', eraset: 'けしゴム', mirrort: 'かがみ' })[k] || k;
 const $ = (id) => document.getElementById(id);
 
 // ---------- 記録（この端末だけ） ----------
@@ -425,6 +466,12 @@ let save = { owned: D.START.slice(), beaten: [] };
 try { const s = JSON.parse(localStorage.getItem('enpitsu-battle-v2') || 'null'); if (s && s.owned) save = s; } catch (e) {}
 for (const c of save.custom || []) c.cap = RULES.fixCap(c.cap);   // 前の「つるぎ/たてキャップ」→ 装備キャップ
 save.beaten2 = save.beaten2 || [];
+// キャップはガチャで手に入る。メダルで回す
+if (typeof save.medals !== 'number') save.medals = 150;
+if (!save.caps) save.caps = [...new Set((save.custom || []).map((c) => c.cap).filter((c) => c && c !== 'none'))];
+const hasCap = (id) => id === 'none' || save.caps.includes(id);
+const GACHA_COST = 50, DUP_BACK = 20;
+const RARITY_W = { 1: 50, 2: 35, 3: 15 };
 let lap = 1;   // ライバル戦の周回。2周目はライバルがキャップを付けてくる
 const lapDone = () => (lap === 2 ? save.beaten2 : save.beaten);
 const lap2Open = () => save.beaten.includes(D.RIVALS[D.RIVALS.length - 1].id);
@@ -492,6 +539,7 @@ const dust = [];
 
 function mkSide(pencil, name, human, ai) {
   return { pencil, base: pencil, cap: RULES.fixCap(pencil.cap || 'none'), on: false, lv: 0, item: null,
+    weak: false, jet: false, cursed: -1, mirror: false,
     name, human, ai, hp: pencil.hp, max: pencil.hp, guard: false, charge: false, poison: 0,
     chips: 1, sharpen: false, fence: false, usedInt: false };
 }
@@ -507,7 +555,7 @@ function capRefresh(i) {
   s.pencil = Object.assign({}, s.base, { faces: RULES.capFaces(s.base.faces, s.cap, s.lv, s.item), capOn: true, baseFaces: s.base.faces, lv: s.lv, item: s.item, cap: s.cap });
   if (pen && pen.side === old) pen.side = s.pencil;
 }
-// 起動の面（装備・進化・成長）が出た → キャップが起動する。装備キャップは item（選んだ剣・盾）
+// 起動の面（キャップごとに1つ）が出た → キャップが起動する。装備キャップは item（選んだ剣・盾）
 function activate(i, item) {
   const s = sides[i], c = RULES.capOf(s.cap), word = RULES.TRIGGER_NAME[c.trigger];
   s.on = true; s.lv = 1; s.item = item || null; capRefresh(i);
@@ -572,7 +620,9 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
       g.fillStyle = `rgba(255,255,255,${0.35 + 0.65 * s.c})`;
       g.font = '800 16px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       const ff = p.faces[s.j];
-      g.fillText(ff[0] === 'geart' && p.item ? RULES.equipOf(p.item).name : label(ff), 0, 1);
+      const cs = typeof sides !== 'undefined' && sides && sides.find((x) => x && x.pencil === p && x.cursed === s.j);
+      if (cs) { g.fillStyle = 'rgba(120,60,200,.55)'; g.fillRect(-(x1 - x0) / 2, -R / 2, x1 - x0, R); g.fillStyle = '#f0e0ff'; }
+      g.fillText((cs ? '呪 ' : '') + (ff[0] === 'geart' && p.item ? RULES.equipOf(p.item).name : label(ff)), 0, 1);
       g.restore();
     }
   }
@@ -632,6 +682,14 @@ function capFaceLabel(cap, f, lv, item) {
     return '';
   }
   if (cap === 'evolve') return k === 'miss' ? '攻20' : '';
+  if (cap === 'shave') return '削+1';
+  if (cap === 'twin') return k === 'charge' || k === 'again' ? '回8' : '';
+  if (cap === 'lot') return k === 'miss' ? '½当' : '';
+  if (cap === 'jet') return '噴';
+  if (cap === 'mag') return '磁';
+  if (cap === 'curse') return k === 'atk' || k === 'crit' || k === 'drain' ? '呪' : '';
+  if (cap === 'erase') return '毒無';
+  if (cap === 'mirror') return '返';
   if (cap === 'grow') return k === 'atk' || k === 'crit' ? '+' + 5 * (lv || 1) : '';
   return '';
 }
@@ -706,6 +764,8 @@ const ev = {
 };
 function launch(w0) {
   audio();
+  const ls = sides[turn];
+  if (ls && ls.weak) { ls.weak = false; w0 *= 0.75; say('じしゃくに引っぱられて、転がりが弱い…'); hud(); }
   pen.body = P.body(w0, 0.9 + Math.random() * 0.2, pen.th);
   pen.body.fence = !!sides[turn].fence;
   if (sides[1 - turn]) sides[1 - turn].usedInt = false;
@@ -790,6 +850,10 @@ function hud() {
       if (info) { x.className = 'stchip' + (fx[i + key] > performance.now() ? ' fire' : ''); x.dataset.k = key; x.setAttribute('aria-label', t + 'の説明'); x.onclick = (e) => { e.stopPropagation(); banner(t); say(`${s.name}：${info}`); }; }
       st.appendChild(x);
     };
+    if (s.weak) tag('磁 次の転がりが弱い', '#c8323a', 'じしゃく。次にはじく力が弱くなる（1回で消える）', 'weak');
+    if (s.cursed >= 0) tag(`呪 ${label(s.pencil.faces[s.cursed])}にのろい`, '#5b3a8a', `のろい。「${label(s.pencil.faces[s.cursed])}」の面が次に出たらミスになる（1回で消える）`, 'curse');
+    if (s.mirror) tag('鏡 はね返す', '#7a8aa0', 'かがみ。次に受ける攻撃をそのまま相手に返す（1回で消える）', 'mirror');
+    if (s.jet) tag('噴 次は落ちない', '#e8762b', 'ロケット。次の自分の転がりは「さく」付きで落ちない', 'jet');
     if (s.guard) tag('🛡 まもり中', '#4f93d8', 'まもり中。次に受けるダメージが半分になる（1回で消える）', 'guard');
     if (s.charge) tag('ため', '#d0571f');
     if (s.poison) tag(`☠ どく あと${s.poison}回`, '#7b4bb3', `どく。自分の番のはじめに 6ダメージ（あと${s.poison}回）`, 'poison');
@@ -811,7 +875,19 @@ function finish(kind) {
   const me = sides[turn], foe = sides[1 - turn], p = me.pencil;
   let again = false, shieldNote = '', choose = false;
   const smOf = (x) => (x.on && x.item ? RULES.equipOf(x.item).small : {});
+  const capOn = (x, id) => x.on && x.cap === id;
+  // じしゃくキャップの小さな効果: 金色の線の少し手前でも2倍
+  let magNote = '';
+  if (kind === 'ok' && capOn(me, 'mag') && pen.body && pen.body.y < P.BONUS_Y + R) {
+    kind = 'bonus'; magNote = '（じしゃくキャップ：金色に引きよせて2倍）'; capFire(turn, '磁 2倍');
+  }
   const hurt = (target, idx, n) => {
+    const atkr = sides[1 - idx];
+    if (target.mirror) {   // かがみの技: そのまま返す
+      target.mirror = false; atkr.hp = Math.max(0, atkr.hp - n);
+      setTimeout(() => floatNum(1 - idx, '鏡 -' + n, '#ffb3a8'), 250); capFire(idx, 'はね返し！');
+      shieldNote += `（${target.name}のかがみで ${n}ダメージをそのまま返した）`; return 0;
+    }
     let d = n;
     if (target.guard) {
       d = Math.ceil(d / 2); stFire(idx, 'guard', '🛡 まもり 半分', '#a8d4ff');
@@ -820,6 +896,12 @@ function finish(kind) {
     const tm = smOf(target);
     if (tm.dmgCut) { const d0 = d; d = Math.max(1, d - tm.dmgCut); capFire(idx, `守 −${d0 - d}`); shieldNote += `（${target.name}の${capDesc(target).name}で −${d0 - d}）`; }
     target.hp = Math.max(0, target.hp - d); floatNum(idx, '-' + d, '#ff8a80');
+    if (capOn(target, 'mirror') && d > 0) {
+      const r = Math.ceil(d / 10); atkr.hp = Math.max(0, atkr.hp - r);
+      setTimeout(() => floatNum(1 - idx, '鏡 -' + r, '#ffb3a8'), 250); capFire(idx, `返 ${r}`);
+      shieldNote += `（${target.name}のかがみキャップで ${r}返した）`;
+    }
+    if (capOn(atkr, 'curse') && target.charge) { target.charge = false; capFire(1 - idx, 'ため消し'); shieldNote += `（のろいキャップ：${target.name}の「ため」を消した）`; }
     if (tm.thorns) {
       const atkr = target === sides[0] ? 1 : 0;
       sides[atkr].hp = Math.max(0, sides[atkr].hp - tm.thorns); setTimeout(() => floatNum(atkr, '棘 -' + tm.thorns, '#ffb3a8'), 250);
@@ -828,11 +910,22 @@ function finish(kind) {
     return d;
   };
   const heal = (x, idx, h) => { x.hp = Math.min(x.max, x.hp + h); floatNum(idx, '+' + h, '#9ff0b8'); };
+  // どくをかける（けしゴムキャップは受けない）
+  const poisonTo = (x, idx) => {
+    if (capOn(x, 'erase')) { capFire(idx, 'どく無効'); return false; }
+    x.poison = 3; return true;
+  };
   if (kind === 'fall') { popup('落ちた！', '#ffb3a8'); say('机から落ちた…'); buzz(40); }
-  else if (kind === 'short') { popup('とどかず', '#ddd'); tone(160, 0.25, 'sawtooth', 0.08, 110); say('白い線を越えなかった'); }
+  else if (kind === 'short') {
+    popup('とどかず', '#ddd'); tone(160, 0.25, 'sawtooth', 0.08, 110); say('白い線を越えなかった');
+    if (capOn(me, 'jet')) { const d = hurt(foe, 1 - turn, 10); capFire(turn, '噴 10'); say(`とどかなかったけど、ロケットキャップで ${d}ダメージ` + shieldNote); }
+  }
   else {
     pen.glow = 1;
-    const fi = (((Math.round(pen.th / S)) % 6) + 6) % 6, f = p.faces[fi], k = f[0];
+    const fi = (((Math.round(pen.th / S)) % 6) + 6) % 6;
+    let f = p.faces[fi], cursedHit = false;
+    if (me.cursed === fi) { f = ['miss', 0]; me.cursed = -1; cursedHit = true; }
+    const k = f[0];
     const capC = capDesc(me);
     // キャップの小さな効果が付いた面か（起動前の面と比べる）
     const smallOn = me.on && p.baseFaces && !RULES.isTrigger(p.baseFaces[fi][0]) && p.baseFaces[fi].join() !== f.join();
@@ -855,7 +948,7 @@ function finish(kind) {
       if (tc.heal) { heal(me, turn, tc.heal * mult); parts.push(`${tc.heal * mult}回復`); }
       if (tc.atk) { const d = hurt(foe, 1 - turn, (tc.atk + sharp) * mult); parts.push(`${d}ダメージ`); shakeIt(); }
       if (tc.drain) { const d = hurt(foe, 1 - turn, (tc.drain + sharp) * mult), h = Math.ceil(d / 2); heal(me, turn, h); parts.push(`${d}ダメージ・${h}回復`); shakeIt(); }
-      if (tc.poison) { foe.poison = 3; parts.push(`${foe.name}はどく`); }
+      if (tc.poison && poisonTo(foe, 1 - turn)) parts.push(`${foe.name}はどく`);
       popup(`${e.icon} ${e.name}の技！<small>${e.techNote}</small>` + (mult > 1 ? `<small>×${mult}</small>` : ''), '#ffe066');
       buzz(120); tone(140, 0.25, 'sawtooth', 0.18, 50); tone(990, 0.15, 'square', 0.08, 0, 0.05);
       capFire(turn, '技！');
@@ -866,6 +959,49 @@ function finish(kind) {
       shakeIt(); buzz(140); tone(140, 0.25, 'sawtooth', 0.22, 50); tone(990, 0.15, 'square', 0.08, 0, 0.05);
       capFire(turn, '技！');
       say(`${me.name}のキャップの技「${label(f)}」` + shieldNote);
+    } else if (k === 'shavet') {
+      me.chips = Math.min(MAX_CHIPS, me.chips + 3); capFire(turn, 'けずりカス +3');
+      popup(`${capC.icon} けずる！<small>けずりカス +3</small>`, '#ffd28a'); tone(1200, 0.15, 'triangle', 0.1, 1800);
+      say(`${me.name}のキャップの技：けずりカス +3（スキルが使える）`);
+    } else if (k === 'twint') {
+      again = true; me.charge = true; capFire(turn, '分身！');
+      popup(`${capC.icon} 分身！<small>もういっかい＋ためる</small>`, '#ffb3d9'); tone(700, 0.1, 'square', 0.1, 1000); tone(200, 0.4, 'sawtooth', 0.06, 600);
+      say(`${me.name}のキャップの技：もう一度転がせて、次の面は2倍`);
+    } else if (k === 'lott') {
+      const r = Math.random(); capFire(turn, 'くじ！');
+      if (r < 1 / 3) { const d = hurt(foe, 1 - turn, 60 * mult); popup(`${capC.icon} 大当たり！ ${d}`, '#ffe066'); shakeIt(); buzz(140); fanfare(); say(`くじ：大当たり！ こうげき60` + shieldNote); }
+      else if (r < 2 / 3) { heal(me, turn, 30 * mult); popup(`${capC.icon} 中当たり！<small>かいふく${30 * mult}</small>`, '#9ff0b8'); tone(660, 0.25, 'sine', 0.15, 990); say('くじ：中当たり！ かいふく30'); }
+      else { popup(`${capC.icon} はずれ…`, '#ddd'); tone(200, 0.3, 'square', 0.06, 120); say('くじ：はずれ…'); }
+    } else if (k === 'jett') {
+      me.jet = true; me.chips = Math.min(MAX_CHIPS, me.chips + 1); capFire(turn, '噴射！');
+      popup(`${capC.icon} 噴射！<small>次の転がりは落ちない</small>`, '#ffb07a'); tone(300, 0.4, 'sawtooth', 0.08, 900);
+      say(`${me.name}のキャップの技：次の自分の転がりは「さく」付きで落ちない・けずりカス +1`);
+    } else if (k === 'magt') {
+      foe.weak = true; capFire(turn, 'じしゃく！');
+      popup(`${capC.icon} じしゃく！<small>${foe.name}の次の転がりが弱くなる</small>`, '#ff9a9a'); tone(150, 0.5, 'sine', 0.15, 90);
+      say(`${me.name}のキャップの技：${foe.name}の次の転がりは、はじく力が弱くなる`);
+    } else if (k === 'curset') {
+      let best = -1, bv = -1;
+      foe.pencil.faces.forEach((g, j) => {
+        const val = ['atk', 'crit', 'drain', 'evot'].includes(g[0]) ? g[1] : g[0] === 'geart' || g[0] === 'lott' ? 40 : 0;
+        if (val > bv) { bv = val; best = j; }
+      });
+      foe.cursed = best; capFire(turn, 'のろい！');
+      popup(`${capC.icon} のろい！<small>${label(foe.pencil.faces[best])} がのろわれた</small>`, '#c9a8ff'); tone(180, 0.6, 'triangle', 0.12, 90);
+      say(`${me.name}のキャップの技：${foe.name}の「${label(foe.pencil.faces[best])}」にのろい（次にその面が出たらミス）`);
+    } else if (k === 'eraset') {
+      const gone = [];
+      if (foe.guard) { foe.guard = false; gone.push('まもり'); }
+      if (foe.charge) { foe.charge = false; gone.push('ため'); }
+      if (foe.on) { const old = foe.pencil; foe.on = false; foe.lv = 0; foe.item = null; foe.pencil = foe.base; if (pen && pen.side === old) pen.side = foe.base; gone.push('キャップの起動'); }
+      if (me.poison) { me.poison = 0; gone.push('自分のどく'); }
+      capFire(turn, '消す！');
+      popup(`${capC.icon} けしゴム！<small>${gone.length ? gone.join('・') + 'を消した' : '消すものがなかった'}</small>`, '#a8d8ff'); tone(900, 0.2, 'triangle', 0.1, 400);
+      say(`${me.name}のキャップの技：` + (gone.length ? `${foe.name}の${gone.join('・')}を消した` : '消すものがなかった'));
+    } else if (k === 'mirrort') {
+      me.mirror = true; capFire(turn, 'かがみ！');
+      popup(`${capC.icon} かがみ！<small>次に受ける攻撃をはね返す</small>`, '#d8e4f0'); tone(1320, 0.3, 'sine', 0.1, 1760);
+      say(`${me.name}のキャップの技：次に受ける攻撃を、そのまま相手に返す`);
     } else if (k === 'growt') {
       me.lv++; capRefresh(turn);
       popup(`${capC.icon} せいちょう！<small>Lv${me.lv}：こうげき・かいしん +5</small>`, '#9ff0b8'); tone(523, 0.12, 'triangle', 0.12, 0); tone(784, 0.2, 'triangle', 0.12, 0, 0.1);
@@ -892,11 +1028,21 @@ function finish(kind) {
     } else if (k === 'charge') {
       me.charge = true; popup('ためる', '#ffb07a'); tone(200, 0.5, 'sawtooth', 0.08, 600); say('次の技が2倍になる');
     } else if (k === 'poison') {
-      const had = foe.poison; foe.poison = 3; popup('どく！', '#d6b3ff'); tone(240, 0.4, 'triangle', 0.12, 120);
-      say(had ? `${foe.name}のどくが、あと3回にもどった` : `${foe.name}はどく：自分の番のはじめに6ダメージ（3回）`);
+      const had = foe.poison; popup('どく！', '#d6b3ff'); tone(240, 0.4, 'triangle', 0.12, 120);
+      if (!poisonTo(foe, 1 - turn)) say(`${foe.name}はけしゴムキャップで どくを受けない`);
+      else say(had ? `${foe.name}のどくが、あと3回にもどった` : `${foe.name}はどく：自分の番のはじめに6ダメージ（3回）`);
     } else if (k === 'again') {
       again = true; popup('もういっかい！', '#8ff0f0'); tone(700, 0.1, 'square', 0.1, 1000); say('もう一度転がせる');
+    } else if (capOn(me, 'lot') && Math.random() < 0.5) {
+      const d = hurt(foe, 1 - turn, 20 * mult); capFire(turn, 'くじ 当たり');
+      popup(`${capC.icon} ミス…のはずが当たり！ ${d}`, '#ffe066'); shakeIt(); say(`くじキャップ：ミスの面が当たって こうげき20` + shieldNote);
+    } else if (cursedHit) {
+      popup('のろい…ミス', '#c9a8ff'); tone(160, 0.4, 'triangle', 0.1, 90); say(`のろわれた面が出た… ミス（のろいは消えた）`);
     } else { popup('ミス', '#ddd'); tone(200, 0.2, 'square', 0.06, 150); say('ミス…'); }
+    // スキル系キャップの小さな効果
+    if (capOn(me, 'shave') && k !== 'shavet') { me.chips = Math.min(MAX_CHIPS, me.chips + 1); capFire(turn, 'けずりカス +1'); }
+    if (capOn(me, 'twin') && (k === 'charge' || k === 'again')) { heal(me, turn, 8); capFire(turn, '回 +8'); say($('msg').textContent + '（ふたごキャップ：かいふく8）'); }
+    if (magNote) say($('msg').textContent + magNote);
     // 剣・盾の小さな効果（面が出たときの回復）
     const mm = smOf(me), hEach = k !== 'geart' && !RULES.isTrigger(k) ? (mm.healEach || 0) + (isAtk && mm.healOnAtk ? mm.healOnAtk : 0) : 0;
     if (hEach) {
@@ -924,6 +1070,7 @@ function beginTurn() {
   const s = sides[turn];
   resetPencil(s.pencil);
   s.chips = Math.min(MAX_CHIPS, s.chips + 1); s.sharpen = false; s.fence = false;
+  if (s.jet) { s.jet = false; s.fence = true; }   // ロケットキャップの技: この転がりは落ちない
   let poisonMsg = '';
   if (s.poison) {
     s.hp = Math.max(0, s.hp - 6); s.poison--; tone(240, 0.2, 'triangle', 0.1, 160);
@@ -969,11 +1116,76 @@ function menu() {
     <div class="list" style="margin-top:8px"><button class="btn" id="mRival">ライバルと勝負</button>
     <button class="btn sub" id="mTwo">ふたりで勝負（1台で交代）</button>
     <button class="btn sub" id="mMake">鉛筆をつくる</button>
+    <button class="btn sub" id="mGacha">キャップガチャ　🪙${save.medals}</button>
     <button class="btn sub" id="mBook">あつめた鉛筆 ${save.owned.length} / ${D.PENCILS.length}</button></div>`);
   el.querySelector('#mRival').onclick = () => { audio(); rivals(); };
   el.querySelector('#mTwo').onclick = () => { audio(); mode = 'two'; pick(0, []); };
   el.querySelector('#mBook').onclick = book;
   el.querySelector('#mMake').onclick = makerList;
+  el.querySelector('#mGacha').onclick = () => { audio(); gacha(); };
+}
+
+// ---------- キャップガチャ ----------
+function rollCap() {
+  const pool = RULES.CAPS.filter((c) => c.id !== 'none' && c.rarity);
+  let r = Math.random() * 100, tier = 3;
+  for (const t of [1, 2, 3]) { if (r < RARITY_W[t]) { tier = t; break; } r -= RARITY_W[t]; }
+  const list = pool.filter((c) => c.rarity === tier);
+  return list[Math.floor(Math.random() * list.length)];
+}
+const stars = (n) => '★'.repeat(n);
+function gacha(result) {
+  const all = RULES.CAPS.filter((c) => c.id !== 'none');
+  const el = sheet(`<h2>キャップガチャ</h2>
+    <div class="gtop"><span class="medal">🪙 ${save.medals}</span><small>1回 ${GACHA_COST}メダル・もう持っているキャップは ${DUP_BACK}メダルもどる</small></div>
+    <div class="gmach" id="gm"><div class="gcap" id="gcap"></div></div>
+    <div id="gres"></div>
+    <button class="btn" id="spin" ${save.medals < GACHA_COST ? 'disabled' : ''}>回す（${GACHA_COST}メダル）</button>
+    <p class="gnote">メダルは対戦でもらえる：ライバルに勝つ +40・2周目で勝つ +60・負けても +10・ふたりで勝負 +10<br>出やすさ：★ 50%・★★ 35%・★★★ 15%</p>
+    <h3>あつめたキャップ ${all.filter((c) => hasCap(c.id)).length} / ${all.length}</h3><div class="list" id="gcol"></div>
+    <button class="btn sub" id="back">もどる</button>`);
+  for (const c of all) {
+    const own = hasCap(c.id);
+    const b = document.createElement('div'); b.className = 'capb' + (own ? '' : ' lock');
+    b.innerHTML = '<span class="ic"></span><span><b></b><small></small></span><span class="cost"></span>';
+    const ic = b.querySelector('.ic'); ic.textContent = own ? c.icon : '？'; ic.style.background = own ? c.color : '#999';
+    b.querySelector('b').textContent = own ? c.name : '？？？';
+    b.querySelector('small').textContent = own ? c.note : 'まだ持っていない';
+    b.querySelector('.cost').textContent = stars(c.rarity);
+    el.querySelector('#gcol').appendChild(b);
+  }
+  if (result) { showGot(el, result); el.querySelector('#gm').style.display = 'none'; el.querySelector('#spin').textContent = `もう1回（${GACHA_COST}メダル）`; }
+  el.querySelector('#back').onclick = menu;
+  el.querySelector('#spin').onclick = () => {
+    if (save.medals < GACHA_COST) return;
+    save.medals -= GACHA_COST;
+    const c = rollCap(), dup = hasCap(c.id);
+    if (dup) save.medals += DUP_BACK; else save.caps.push(c.id);
+    store();
+    const btn = el.querySelector('#spin'); btn.disabled = true;
+    el.querySelector('#gres').innerHTML = '';
+    const cap = el.querySelector('#gcap');
+    cap.style.setProperty('--gc', ['#7ab8e8', '#7ab8e8', '#c48af0', '#ffcf3a'][c.rarity]);
+    cap.className = 'gcap roll';
+    [0, 0.15, 0.3, 0.45, 0.6].forEach((t) => tone(500 + Math.random() * 300, 0.06, 'square', 0.05, 0, t));
+    knock(0.5);
+    setTimeout(() => {
+      cap.className = 'gcap open';
+      if (c.rarity === 3) fanfare(); else [523, 659, 784].forEach((f, k) => tone(f, 0.14, 'triangle', 0.1, 0, k * 0.08));
+      buzz(60);
+      setTimeout(() => gacha({ c, dup }), 650);
+    }, 1100);
+  };
+}
+function showGot(el, { c, dup }) {
+  const g = document.createElement('div'); g.className = 'get gget r' + c.rarity;
+  g.innerHTML = `<div class="gstars">${stars(c.rarity)}</div><div class="gbig"><span class="ic"></span><b></b></div><small class="gk"></small><p class="gtx"></p><p class="gtx2"></p>`;
+  const ic = g.querySelector('.ic'); ic.textContent = c.icon; ic.style.background = c.color;
+  g.querySelector('b').textContent = c.name;
+  g.querySelector('.gk').textContent = `起動の面「${RULES.TRIGGER_NAME[c.trigger]}」が出たら起動`;
+  g.querySelector('.gtx').textContent = c.note;
+  g.querySelector('.gtx2').textContent = dup ? `もう持っていた → ${DUP_BACK}メダルもどった` : 'NEW！ 鉛筆をつくるで付けられる';
+  el.querySelector('#gres').appendChild(g);
 }
 
 function book() {
@@ -1052,7 +1264,7 @@ function start(chosen) {
   if (!withCap.length) return beginTurn();
   // キャップがあるときは、はじめに何が自動で起きるかを見せる
   state = 'intro';
-  const el = sheet(`<h2>キャップの効果</h2><p>キャップは鉛筆の「装備」「進化」「成長」の面が出ると<b>起動</b>する。起動するまでは何もしない。</p><p>起動すると、その面は<b>キャップの技</b>に変わり、ほかの面にも<b>小さな効果</b>が付く（キャップの面に書いてある）。</p><div class="list" id="capl"></div>
+  const el = sheet(`<h2>キャップの効果</h2><p>キャップは鉛筆の<b>起動の面</b>（キャップごとに決まった面）が出ると<b>起動</b>する。起動するまでは何もしない。</p><p>起動すると、その面は<b>キャップの技</b>に変わり、ほかの面にも<b>小さな効果</b>が付く（キャップの面に書いてある）。</p><div class="list" id="capl"></div>
     <p class="rule">対戦中は、名前の横のしるしを押すと、いつでも説明が見られる</p><div class="list"><button class="btn" id="go">はじめる</button></div>`);
   for (const x of withCap) {
     const c = RULES.capOf(x.cap), r = document.createElement('div'); r.className = 'capb';
@@ -1072,11 +1284,12 @@ function end() {
   const win = sides[1].hp <= 0 && sides[0].hp > 0;
   if (mode === 'two') {
     const w = sides[0].hp > 0 ? 0 : 1;
+    save.medals += 10; store();
     popup(sides[w].name + 'の勝ち！', '#ffe066'); fanfare();
     const my = bid;
     setTimeout(() => {
       if (my !== bid) return;
-      const el = sheet(`<h1>${sides[w].name}の勝ち！</h1><p>${sides[0].base.name} 対 ${sides[1].base.name}</p>
+      const el = sheet(`<h1>${sides[w].name}の勝ち！</h1><p>${sides[0].base.name} 対 ${sides[1].base.name}</p><p class="medalGet">🪙 メダル +10（いま ${save.medals}）</p>
         <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="back">メニュー</button></div>`);
       el.querySelector('#again').onclick = () => start([sides[0].base, sides[1].base]);
       el.querySelector('#back').onclick = menu;
@@ -1085,6 +1298,8 @@ function end() {
   }
   popup(win ? 'かち！' : 'まけ…', win ? '#ffe066' : '#ccc');
   let got = null, opened = false;
+  const gain = win ? (lap === 2 ? 60 : 40) : 10;
+  save.medals += gain; store();
   if (win) {
     fanfare();
     const before = lap2Open();
@@ -1096,7 +1311,7 @@ function end() {
   const my = bid;
   setTimeout(() => {
     if (my !== bid) return;
-    const el = sheet(`<h1>${win ? 'かち！' : 'まけ…'}</h1><p>${lap === 2 ? '2周目 ' : ''}${rival.name}（${byId(rival.pencil).name}${lap === 2 ? '＋' + RULES.capOf(rival.cap2).name : ''}）</p><div id="gotBox"></div>
+    const el = sheet(`<h1>${win ? 'かち！' : 'まけ…'}</h1><p>${lap === 2 ? '2周目 ' : ''}${rival.name}（${byId(rival.pencil).name}${lap === 2 ? '＋' + RULES.capOf(rival.cap2).name : ''}）</p><p class="medalGet">🪙 メダル +${gain}（いま ${save.medals}）</p><div id="gotBox"></div>
       <div class="list"><button class="btn" id="again">${win ? '次の相手へ' : 'もういちど'}</button><button class="btn sub" id="back">メニュー</button></div>`);
     if (got) {
       const g = document.createElement('div'); g.className = 'get';
@@ -1249,7 +1464,7 @@ function editPencil(orig) {
     <input class="name" id="mkName" maxlength="8" autocomplete="off" aria-label="なまえ">
     <div class="colors" id="mkCol"></div>
     <div class="faces" id="mkFaces"></div>
-    <p class="capttl">キャップ（「装備・進化・成長」の面が出ると起動）</p>
+    <p class="capttl">キャップ（キャップごとの起動の面が出ると起動。ガチャで手に入る）</p>
     <div class="caps" id="mkCaps"></div>
     <div class="pts" id="mkPts"></div>
     <div class="why" id="mkWhy"></div>
@@ -1281,6 +1496,12 @@ function editPencil(orig) {
       b.querySelector('b').textContent = c.name + (c.kind ? `（${c.kind}）` : '');
       b.querySelector('small').textContent = c.note || 'なにも付けない';
       b.querySelector('.cost').textContent = c.cost + '点';
+      if (!hasCap(c.id)) {   // ガチャで手に入れるまで使えない
+        b.classList.add('lock'); b.querySelector('b').textContent = c.name + ' ' + stars(c.rarity);
+        b.querySelector('small').textContent = 'ガチャで手に入る'; b.querySelector('.cost').textContent = '🔒';
+        b.onclick = () => { tone(200, 0.15, 'square', 0.05); };
+        cx.appendChild(b); continue;
+      }
       if (c.id === 'gear' && p.cap === 'gear') {   // 選べる剣・盾の一覧
         b.querySelector('small').textContent = c.note + '　' + RULES.EQUIP.map((e) => `【${e.type}】${e.name}：${e.note}`).join('　');
       }
