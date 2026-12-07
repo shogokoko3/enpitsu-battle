@@ -3257,7 +3257,7 @@ if (save.net.live && Date.now() - save.net.live < 15 * 60 * 1000) {
   netConnect(() => setTimeout(() => { if (!net.match) { save.net.live = 0; store(); } }, 3000));
 }
 // 画面の撮影用（?shot=1 のときだけ）
-if (/[?&]shot=1/.test(location.search)) window.__dev = { get sides() { return sides; }, get save() { return save; }, end, hud, renderSkills, say, floatNum, popup, shakeIt, topLabel: () => { const n = pen.side.faces.length; return label(pen.side.faces[((Math.round(pen.th / P.sOf(n)) % n) + n) % n]); }, atkTop: () => { const j = pen.side.faces.findIndex((f) => f[0] === 'atk'); if (j >= 0) pen.th = j * P.sOf(pen.side.faces.length); } };
+if (/[?&]shot=1/.test(location.search)) window.__dev = { get sides() { return sides; }, get state() { return state; }, get turn() { return turn; }, get mode() { return mode; }, launch: (w) => launch(w), aimFor, get save() { return save; }, end, hud, renderSkills, say, floatNum, popup, shakeIt, topLabel: () => { const n = pen.side.faces.length; return label(pen.side.faces[((Math.round(pen.th / P.sOf(n)) % n) + n) % n]); }, atkTop: () => { const j = pen.side.faces.findIndex((f) => f[0] === 'atk'); if (j >= 0) pen.th = j * P.sOf(pen.side.faces.length); } };
 }
 </script>
 </body>
