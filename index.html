@@ -459,7 +459,7 @@ body.two .hud.turn{background:rgba(255,224,102,.14);border-radius:12px;box-shado
 .sheet.solid>.topbar{max-width:none;width:auto;align-self:stretch;margin-left:calc(-1 * (var(--sl) + 18px));margin-right:calc(-1 * (var(--sr) + 18px));padding-left:calc(var(--sl) + 14px);padding-right:calc(var(--sr) + 14px)}
 .btn:disabled{opacity:.45}
 .capb .ic,.gbig .ic,.gpeek .ic{border-radius:50% 50% 30% 30% / 62% 62% 26% 26%!important;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 3px 3px 0 rgba(255,255,255,.3)}
-.sheet .capb .cost{flex:none;width:4.6em;text-align:right}
+.sheet .capb .cost{flex:none;width:5.8em;text-align:right;white-space:nowrap}
 .row.pc .pn,.row.pc .note{word-break:auto-phrase;text-wrap:pretty}
 .gget .gbig{flex-direction:column;gap:6px;position:relative;padding:8px 0}
 .gget .gbig .ic{width:84px!important;height:84px!important;font-size:46px!important;position:relative;z-index:1;animation:gicon .7s cubic-bezier(.3,1.6,.5,1)}
@@ -485,6 +485,23 @@ body.two .hud.turn{background:rgba(255,224,102,.14);border-radius:12px;box-shado
 body.two .hud:not(.turn){opacity:.8}
 .sheet .colors{display:grid!important;grid-template-columns:repeat(5,40px);justify-content:center;gap:10px}
 .sheet .col.on{transform:none!important}
+.av .fimg{width:118%;height:118%;margin-top:6%;display:block;pointer-events:none}
+.av{overflow:hidden}
+.lead .fimg{width:28px;height:28px;vertical-align:middle;background:#f3e2c8;border-radius:50%}
+.sheet.ov{background:rgba(20,12,5,.985)!important}
+.pcard{background:#3a2716;border-radius:20px;padding:20px 16px;box-shadow:0 0 0 3px rgba(255,224,102,.35),0 10px 20px rgba(0,0,0,.5)}
+.pcard .list{margin-top:10px}.pnote{font-size:13px;color:#f1dfc6;margin-top:8px}
+.hud .kasu{font-size:12px;font-weight:900;background:rgba(255,255,255,.18);border-radius:999px;padding:1px 8px;color:#ffe9b0}
+.skills .sk{position:relative}
+.skills .sk:disabled{background:#4a3a2c!important;color:#a8998a!important;opacity:.85}
+.skills .sk:disabled small{color:#bfb0a0!important}
+.skills .sk .need{position:absolute;top:-7px;right:-4px;font-style:normal;font-size:11px;font-weight:900;background:#d9412f;color:#fff;border-radius:999px;padding:1px 6px}
+.skills .sk b .dots{color:#e0a100!important}
+.skills .sk:not(:disabled){box-shadow:0 4px 0 #b8860b,0 0 10px rgba(255,224,102,.5)!important}
+.mecard b{color:#c2410c!important}
+.capb.rr1{box-shadow:inset 0 0 0 2px #b9cde0}.capb.rr2{box-shadow:inset 0 0 0 2px #b98ae6}.capb.rr3{box-shadow:inset 0 0 0 2px #e8b400}
+.capb .cost small{font-size:10px;font-weight:800;color:#7a6450}
+.capb.lock .cost small{color:#d6c7b0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -636,7 +653,7 @@ body.two .hud:not(.turn){opacity:.8}
     { id: 'yui', cap2: 'gear', cap2Item: 'dagger', cap2Slot: 2, name: 'ユイ', pencil: 'dokudami', skill: 0.11, greed: 0.2,
       desk: 'ものさしの段差', stage: { zones: [], rulers: [430] } },
     { id: 'kenji', cap2: 'gear', cap2Item: 'bigshield', cap2Slot: 4, name: 'ケンジ', pencil: 'himawari', skill: 0.1, greed: 0.3,
-      desk: 'ノート（すべりにくい）', stage: { zones: [{ type: 'note', y0: 480, y1: 370 }], rulers: [] } },
+      desk: 'ノート（止まりやすい）', stage: { zones: [{ type: 'note', y0: 480, y1: 370 }], rulers: [] } },
     { id: 'mio', cap2: 'grow', cap2Slot: 3, name: 'ミオ', pencil: 'hayabusa', skill: 0.08, greed: 0.35,
       desk: 'したじき（よくすべる）', stage: { zones: [{ type: 'ice', y0: 300, y1: 205 }], rulers: [] } },
     { id: 'go', cap2: 'evolve', cap2Slot: 2, name: 'ゴウ', pencil: 'oni', skill: 0.07, greed: 0.5,
@@ -948,7 +965,7 @@ body.two .hud:not(.turn){opacity:.8}
     if (capOn(x, 'erase')) { fx.capFire(idx, 'どく無効'); return false; }
     x.poison = 3; return true;
   };
-  if (kind === 'fall') { fx.popup('落ちた！', '#ff5a4a'); say('💡「さく」を使うと 落ちない'); fx.buzz(40); }
+  if (kind === 'fall') { fx.popup('落ちた！', '#ff5a4a'); say('💡 けずりカスが3こ たまったら「さく」で 落ちない'); fx.buzz(40); }
   else if (kind === 'short') {
     fx.popup('とどかず', '#ddd'); fx.tone(160, 0.25, 'sawtooth', 0.08, 110); say('白い線を越えなかった');
     if (capOn(me, 'jet')) { const d = hurt(foe, 1 - turn, 10); fx.capFire(turn, '噴 10'); say(`とどかなかったけど、ロケットキャップで ${d}ダメージ` + shieldNote); }
@@ -1363,7 +1380,7 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
     const h = (s.yB - s.yA) / R;
     if (h > 0.3) {
       // となりの面も読めるように、つぶれすぎない・濃い縁どり
-      g.save(); g.translate((x0 + x1) / 2, (s.yA + s.yB) / 2); g.scale(1, Math.min(1, Math.max(h, Math.min(0.62, h * 1.6))));
+      g.save(); g.translate((x0 + x1) / 2, (s.yA + s.yB) / 2); if (h < 0.8) g.scale(0.82, 0.82 * Math.min(1, h * 1.25));
       g.fillStyle = `rgba(255,255,255,${0.75 + 0.25 * s.c})`;
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.lineJoin = 'round';
       g.font = '800 16px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1486,7 +1503,7 @@ function drawDesk() {
       ctx.fillStyle = 'rgba(255,255,255,.4)';
       ctx.beginPath(); ctx.moveTo(40, z.y1); ctx.lineTo(80, z.y1); ctx.lineTo(30, z.y0); ctx.lineTo(10, z.y0); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(95, z.y1); ctx.lineTo(108, z.y1); ctx.lineTo(58, z.y0); ctx.lineTo(45, z.y0); ctx.closePath(); ctx.fill();
-      txt('したじき：よくすべる', W - 20, z.y1 + 16, 'rgba(255,255,255,.95)', 11, 'right');
+      txt('したじき：ここはよくすべる', W - 20, z.y1 + 16, 'rgba(255,255,255,.95)', 14, 'right');
     }
   }
   for (const y of desk.rulers) {
@@ -1620,6 +1637,7 @@ function hud() {
     el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${faceOf(s.name)}</span><span class="nm"></span><span class="st"></span>` +
       `<span class="bar"><span class="fill" style="width:${pct}%;background:${pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)'}"></span></span><span class="hp">${s.hp}</span>`;
     el.querySelector('.nm').textContent = s.name;
+    if (mode === 'two') { const k = document.createElement('span'); k.className = 'kasu'; k.textContent = 'カス ' + s.chips; el.querySelector('.nm').after(k); }
     const st = el.querySelector('.st');
     const tag = (t, c, info, key) => {
       const x = document.createElement(info ? 'button' : 'span'); x.textContent = t; x.style.background = c;
@@ -1726,7 +1744,60 @@ function overlay(html) { const el = sheet(html); el.classList.remove('solid'); e
 function hideSheet() { $('sheet').classList.add('hidden'); }
 const TIPS = ['奥の金色の帯「ギリギリ」で止まると2倍！', '「とがらす」で次の攻撃が +15', '「さく」を使うと机から落ちない', '相手が転がしている間に「ふーっ」「ドン」で邪魔できる', '鉛筆を変えてみよう。ミスの少ない鉛筆は安定する'];
 const RIVAL_FACE = { 'ソウタ': '😄', 'ユイ': '😊', 'ケンジ': '🤓', 'ミオ': '😎', 'ゴウ': '😤', 'ばんちょう': '😈', 'あなた': '🙂', 'プレイヤー1': '1P', 'プレイヤー2': '2P' };
-const faceOf = (name) => RIVAL_FACE[name] || [...name][0];
+// ライバルの顔（かんたんな絵をcanvasで描く）
+const FACE_DEF = {
+  'ソウタ': { hair: '#2b2b2b', style: 'spike', mouth: 'grin' },
+  'ユイ': { hair: '#8a4b26', style: 'tails', mouth: 'smile', cheek: 1 },
+  'ケンジ': { hair: '#3b3024', style: 'neat', mouth: 'flat', glasses: 1 },
+  'ミオ': { hair: '#6b3fa0', style: 'long', mouth: 'smirk', shades: 1 },
+  'ゴウ': { hair: '#1e1e1e', style: 'buzz', mouth: 'grr', brow: 1 },
+  'ばんちょう': { hair: '#141414', style: 'pomp', mouth: 'grr', brow: 1, scar: 1 },
+  'あなた': { hair: '#5a3a1e', style: 'cap', mouth: 'smile' },
+};
+const faceCache = {};
+function faceURL(name) {
+  if (faceCache[name]) return faceCache[name];
+  const d = FACE_DEF[name]; if (!d) return null;
+  const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+  const skin = '#f7d2ad', ink = '#2a1b10';
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // うしろ髪
+  g.fillStyle = d.hair;
+  if (d.style === 'long') { g.beginPath(); g.roundRect(18, 30, 60, 58, 22); g.fill(); }
+  if (d.style === 'tails') { g.beginPath(); g.arc(16, 50, 11, 0, 7); g.arc(80, 50, 11, 0, 7); g.fill(); }
+  // 顔
+  g.fillStyle = skin; g.beginPath(); g.ellipse(48, 54, 28, 30, 0, 0, 7); g.fill();
+  g.fillStyle = '#f0bf95'; g.beginPath(); g.arc(20, 56, 5, 0, 7); g.arc(76, 56, 5, 0, 7); g.fill();
+  // 前髪
+  g.fillStyle = d.hair; g.beginPath();
+  if (d.style === 'spike') { g.moveTo(18, 46); for (let k = 0; k <= 6; k++) g.lineTo(20 + k * 9.5, k % 2 ? 22 : 8 + (k === 3 ? -4 : 0)); g.lineTo(78, 46); g.quadraticCurveTo(48, 30, 18, 46); }
+  else if (d.style === 'pomp') { g.moveTo(20, 46); g.quadraticCurveTo(14, 14, 56, 8); g.quadraticCurveTo(92, 12, 76, 46); g.quadraticCurveTo(48, 34, 20, 46); }
+  else if (d.style === 'buzz') { g.ellipse(48, 34, 28, 16, 0, Math.PI, 0); }
+  else if (d.style === 'cap') { g.fillStyle = '#d9412f'; g.ellipse(48, 32, 29, 18, 0, Math.PI, 0); g.fill(); g.beginPath(); g.roundRect(44, 28, 40, 8, 4); }
+  else { g.moveTo(19, 50); g.quadraticCurveTo(18, 18, 48, 18); g.quadraticCurveTo(80, 18, 77, 50); g.quadraticCurveTo(64, 34, 48, 38); g.quadraticCurveTo(30, 32, 19, 50); }
+  g.fill();
+  // まゆ
+  g.strokeStyle = ink; g.lineWidth = 3.2;
+  if (d.brow) { g.beginPath(); g.moveTo(29, 42); g.lineTo(42, 47); g.moveTo(67, 42); g.lineTo(54, 47); g.stroke(); }
+  // 目
+  if (d.shades) { g.fillStyle = '#1b1b25'; g.beginPath(); g.roundRect(26, 46, 18, 10, 4); g.roundRect(52, 46, 18, 10, 4); g.fill(); g.fillRect(43, 49, 10, 2.5); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(29, 48, 5, 2); g.fillRect(55, 48, 5, 2); }
+  else {
+    g.fillStyle = ink; g.beginPath(); g.ellipse(36, 53, 3.6, 4.6, 0, 0, 7); g.ellipse(60, 53, 3.6, 4.6, 0, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(37, 51.5, 1.3, 0, 7); g.arc(61, 51.5, 1.3, 0, 7); g.fill();
+    if (d.glasses) { g.strokeStyle = '#3058a8'; g.lineWidth = 2.6; g.beginPath(); g.arc(36, 53, 9, 0, 7); g.moveTo(69, 53); g.arc(60, 53, 9, 0, 7); g.moveTo(45, 52); g.lineTo(51, 52); g.stroke(); }
+  }
+  if (d.cheek) { g.fillStyle = 'rgba(240,110,120,.45)'; g.beginPath(); g.ellipse(28, 64, 5, 3, 0, 0, 7); g.ellipse(68, 64, 5, 3, 0, 0, 7); g.fill(); }
+  if (d.scar) { g.strokeStyle = '#b35a4a'; g.lineWidth = 2; g.beginPath(); g.moveTo(62, 60); g.lineTo(70, 68); g.moveTo(63, 66); g.lineTo(68, 62); g.stroke(); }
+  // 口
+  g.strokeStyle = ink; g.lineWidth = 3; g.beginPath();
+  if (d.mouth === 'grin') { g.fillStyle = '#8a2a20'; g.moveTo(37, 66); g.quadraticCurveTo(48, 80, 59, 66); g.closePath(); g.fill(); g.stroke(); }
+  else if (d.mouth === 'smile') { g.moveTo(40, 68); g.quadraticCurveTo(48, 75, 56, 68); g.stroke(); }
+  else if (d.mouth === 'smirk') { g.moveTo(41, 70); g.quadraticCurveTo(52, 72, 58, 66); g.stroke(); }
+  else if (d.mouth === 'grr') { g.moveTo(39, 72); g.quadraticCurveTo(48, 66, 57, 72); g.stroke(); }
+  else { g.moveTo(42, 70); g.lineTo(54, 70); g.stroke(); }
+  return (faceCache[name] = c.toDataURL());
+}
+const faceOf = (name) => { const u = faceURL(name); return u ? `<img class="fimg" src="${u}" alt="">` : (RIVAL_FACE[name] || [...name][0]); };
 const FACE_COL = { atk: '#d9412f', crit: '#e98a12', heal: '#2f9a58', guard: '#2f6fd0', miss: '#7d828b', charge: '#8e4fcf', drain: '#c9478c', poison: '#5e3a99', again: '#14968f' };
 function faceChips(faces) {
   const d = document.createElement('span'); d.className = 'fchips';
@@ -2117,7 +2188,7 @@ function capBookRows(el, all) {
     const ic = b.querySelector('.ic'); ic.textContent = own ? c.icon : '？'; ic.style.background = own ? c.color : '#999';
     b.querySelector('b').textContent = own ? c.name : '？？？';
     if (own) b.querySelector('small').replaceWith(capLine(c)); else b.querySelector('small').textContent = '🔒 ガチャで手に入る';
-    b.querySelector('.cost').textContent = stars(c.rarity);
+    b.querySelector('.cost').innerHTML = `${stars(c.rarity)}<br><small>${['', 'ノーマル', 'レア', 'スーパーレア'][c.rarity]}</small>`; b.classList.add('rr' + c.rarity);
     el.querySelector('#gcol').appendChild(b);
   }
   el.querySelector('#back').onclick = () => gacha();
@@ -2158,6 +2229,7 @@ function showGot(el, { c, dup }) {
   const ic = g.querySelector('.ic'); ic.textContent = c.icon; ic.style.background = c.color;
   g.querySelector('b').textContent = c.name;
   g.querySelector('.gtx').appendChild(capHow(c));
+  if (dup) g.querySelector('.gbig').after(g.querySelector('.gnew'));
   el.querySelector('#gres').appendChild(g);
 }
 
@@ -2187,7 +2259,7 @@ function rivals() {
     const b = document.createElement('button'); b.className = 'row'; b.disabled = !open;
     b.className = 'row rv' + (open ? '' : ' lock') + (open && !won ? ' next' : '');
     b.innerHTML = `<span class="av"></span><span><b></b><small></small></span><span class="tag"></span>`;
-    const av = b.querySelector('.av'); av.style.background = open ? p.color : '#6d645a'; av.textContent = open ? faceOf(rv.name) : '？';
+    const av = b.querySelector('.av'); av.style.background = open ? p.color : '#6d645a'; av.innerHTML = open ? faceOf(rv.name) : '？';
     b.querySelector('b').textContent = `${i + 1}. ${open ? rv.name : '？？？'}`;
     const capTxt = lap === 2 ? '＋' + RULES.capOf(rv.cap2).name + (rv.cap2Item ? `（${RULES.equipOf(rv.cap2Item).name}）` : '') : '';
     const sm = b.querySelector('small');
@@ -2205,7 +2277,7 @@ function pick(who, chosen) {
   const lead = mode === 'two' ? (who === 0 ? '<p class="pbadge p1">🔵 プレイヤー1 がえらぶ</p><p class="lead">1台を2人で交代して使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="pbadge p2">🔴 交代！ プレイヤー2 がえらぶ</p><p class="lead">プレイヤー1 は「${chosen[0].name}」</p>`)
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかう鉛筆をタップしてね</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか', 'キャップがパワーアップ']];
-  const legend = `<details class="legend"><summary>？ 面のいみを見る（こうげき・かいしん・どく…）</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
+  const legend = `<details class="legend"><summary>？ 面のいみ</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
   const el = sheet(`<h2>${title}</h2>${lead}${legend}<div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
   const rec = mode === 'rival' ? save.owned[save.owned.length - 1] : null;
   const mine = (save.custom || []).filter((x) => RULES.check(x.faces, x.cap).ok);
@@ -2394,6 +2466,7 @@ function renderSkills() {
       b.querySelector('b').textContent = SK[k].name;
       const dots = document.createElement('i'); dots.className = 'dots'; dots.textContent = '●'.repeat(Math.min(SK[k].cost, s.chips)) + '○'.repeat(Math.max(0, SK[k].cost - s.chips)); b.querySelector('b').appendChild(dots);
       b.querySelector('small').textContent = (k === 'fence' && s.fence) || (k === 'sharpen' && s.sharpen) ? '使用中' : SK[k].desc;
+      if (b.disabled && s.chips < SK[k].cost) { const t = document.createElement('em'); t.className = 'need'; t.textContent = 'あと' + (SK[k].cost - s.chips); b.appendChild(t); }
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); useSkill(i, k); });
       el.appendChild(b);
     }
@@ -2463,7 +2536,7 @@ function editPencil(orig) {
     : { id: 'c' + Date.now(), name: 'じぶんの鉛筆', color: MK_COLORS[(Math.random() * MK_COLORS.length) | 0], hp: 100, note: 'じぶんで作った鉛筆',
         cap: 'none', faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] };
   mk = { p, slot: -1 };
-  const el = sheet(`<h2>${orig ? '鉛筆を直す' : 'あたらしい鉛筆'}</h2>
+  const el = sheet(`<h2>${orig ? '鉛筆をへんしゅう' : 'あたらしい鉛筆'}</h2>
     <div class="mkbar"><div class="pts" id="mkPts"></div><div class="meter"><i id="mkMeter"></i></div><div class="why" id="mkWhy"></div></div>
     <canvas class="prev" id="mkPrev"></canvas>
     <p class="rule">ミスの面を1つ入れるごとに、つかえるポイントが +1</p>
@@ -2617,7 +2690,7 @@ $('quit').onclick = () => {
     return;
   }
   paused = true;
-  const el = overlay(`<h2>ちょっと休けい</h2><div class="list"><button class="btn" id="resume">つづける</button><button class="btn sub" id="giveup">やめてメニューへ</button></div>`);
+  const el = overlay(`<div class="pcard"><h2>⏸ ちょっと休けい</h2><div class="list"><button class="btn" id="resume">▶ つづける</button><button class="btn sub" id="giveup">やめてメニューへ</button></div><p class="pnote">やめると この勝負は おしまいになるよ</p></div>`);
   el.querySelector('#resume').onclick = () => { paused = false; hideSheet(); };
   el.querySelector('#giveup').onclick = () => { paused = false; menu(); };
 };
