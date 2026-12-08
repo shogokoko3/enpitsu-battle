@@ -591,6 +591,8 @@ body.two .hud.turn.pl0,body.two .hud.turn.pl1{outline:3px solid rgba(255,224,102
 .gpeek{display:flex!important;flex-wrap:wrap;justify-content:center;max-width:236px;margin-left:auto;margin-right:auto}
 .gknob{cursor:pointer}
 .hud .kasu{font-size:14px!important;padding:2px 10px!important}
+.hud .st .kasu{font-size:12px!important;padding:2px 9px!important;background:rgba(0,0,0,.28);color:#ffe9b0}
+.hud .kasu{border:0;font-family:inherit;cursor:pointer;line-height:1.4;white-space:nowrap}.hud .kasu b{font-size:1.15em;color:#fff;margin-left:2px}.hud .kasu small{font-size:.8em;opacity:.8}
 .pname{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:900;color:#ffe9b0;margin:6px 0}
 .pname input{width:9em;font:inherit;font-size:17px;padding:6px 10px;border-radius:10px;border:2px dashed #b89a78;background:#fffaf0;color:#3a2716}
 .mkbar .meter{display:none}
@@ -2008,7 +2010,13 @@ function hud() {
       `<span class="bar"><span class="fill" style="width:${pct}%;background:${pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)'}"></span></span><span class="hp">${s.hp}</span>`;
     el.querySelector('.nm').textContent = s.name;
     const shown = state === 'rolling' ? 1 - turn : turn;
-    if (false) { const k = document.createElement('span'); k.className = 'kasu'; k.textContent = 'けずりカス ' + s.chips; el.querySelector('.nm').after(k); }
+    // 相手のけずりカス（ふーっ・ドンなどをどれだけ使えるか）。タップで説明
+    if (mode !== 'two' && i === 1 && state !== 'menu') {
+      const k = document.createElement('button'); k.className = 'kasu'; k.setAttribute('aria-label', '相手のけずりカスの説明');
+      k.innerHTML = `けずりカス <b>${s.chips}</b><small>/${MAX_CHIPS}</small>`;
+      k.onclick = (e) => { e.stopPropagation(); say(`${s.name}のけずりカスは ${s.chips}こ（最大${MAX_CHIPS}）。これでスキルや割りこみ（ふーっ・ドン）を使う`); };
+      el.querySelector('.st').appendChild(k);
+    }
     const st = el.querySelector('.st');
     const tag = (t, c, info, key, ic) => {
       const x = document.createElement(info ? 'button' : 'span'); x.innerHTML = ic ? AI(ic, '#fff') : ''; x.append(t); x.style.background = c;
