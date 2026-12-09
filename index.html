@@ -728,6 +728,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .dlab{display:flex;align-items:baseline;gap:8px;justify-content:center;font-weight:900;color:#4a2f17;margin:2px 0}.dlab small{font-size:12px;opacity:.7}
 .dlab.me{margin-top:10px;color:#2f6fd0}
 .dsub{font-size:13px;font-weight:800;color:#4a2f17;text-align:center;margin:2px 0}
+.sheet.solid>p.vdesk,.sheet .vdesk{margin:8px 0 2px;padding:6px 14px;border-radius:999px;background:#5a3d22;color:#ffe9b0!important;font-weight:900;font-size:15px;text-align:center}
 .vs{font-size:30px;font-weight:900;color:#d9412f;text-align:center;margin:2px 0;letter-spacing:.1em}
 .dtime{font-weight:800}
 </style>
@@ -1349,14 +1350,23 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   //     { k:'land', kind, th } 止まった結果（審判が計算して確かめる） / { k:'equip', id } つるぎ・たて
   // 手を出すのはいつも「番の側」。割りこみだけは番でない側のスキルだが、転がす側の画面が当てた歩数を書く
   const STAGE = { zones: [], rulers: [] };
+  // オンラインの盤面（机）。対戦ごとにサーバーがランダムに1つ決めて、番号で両方に送る（-1 は何もない机）
+  const DESKS = [
+    { name: 'ものさしのだんさ', stage: { zones: [], rulers: [430] } },
+    { name: 'ノート（止まりやすい）', stage: { zones: [{ type: 'note', y0: 480, y1: 370 }], rulers: [] } },
+    { name: 'したじき（よくすべる）', stage: { zones: [{ type: 'ice', y0: 300, y1: 205 }], rulers: [] } },
+    { name: 'ものさし2本', stage: { zones: [], rulers: [480, 340] } },
+    { name: 'ノート・ものさし・したじき', stage: { zones: [{ type: 'note', y0: 540, y1: 460 }, { type: 'ice', y0: 290, y1: 205 }], rulers: [400] } },
+  ];
+  const deskOf = (i) => DESKS[i] || { name: '何もない机', stage: STAGE };
   // 後手は HP+10・けずりカス+1 から始める（先手が有利になりすぎないように）
   const SECOND_HP = 10, SECOND_CHIPS = 1;
   function handicap(sides, first) {
     const s = sides[1 - first]; if (!s || s.second) return;
     s.second = true; s.hp += SECOND_HP; s.max += SECOND_HP; s.chips = Math.min(MAX_CHIPS, s.chips + SECOND_CHIPS);
   }
-  function createMatch(pencils, seed, first) {
-    const M = { sides: [mkSide(pencils[0], '', false), mkSide(pencils[1], '', false)], turn: first, rnd: mulberry32(seed), th: 0,
+  function createMatch(pencils, seed, first, deskNo) {
+    const M = { stage: deskOf(deskNo).stage, sides: [mkSide(pencils[0], '', false), mkSide(pencils[1], '', false)], turn: first, rnd: mulberry32(seed), th: 0,
       phase: 'aim', launch: null, ints: [], winner: null, n: 0 };
     handicap(M.sides, first);
     afterTurnStart(M, startTurn(M));
@@ -1414,11 +1424,11 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
     const L = M.launch;
     const body = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n);
     body.fence = L.fence;
-    return rollOut(body, STAGE, M.ints, (it, b) => (it.s === 'blow' ? P.blow(b) : P.bang(b)));
+    return rollOut(body, M.stage || STAGE, M.ints, (it, b) => (it.s === 'blow' ? P.blow(b) : P.bang(b)));
   }
 
   const api = { MAX_CHIPS, SK, nOf, sOfSide, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
-    STAGE, createMatch, handicap, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
+    STAGE, DESKS, deskOf, createMatch, handicap, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ENGINE = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -2332,7 +2342,7 @@ function onlineSeek(ps) {
     if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
   };
   el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); online(); };
-  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, pencil: pencils[0] }, room ? { code: net.seek.code } : {})));
+  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, pencil: pencils[0], desk: 1 }, room ? { code: net.seek.code } : {})));
 }
 // れんしゅう相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
 // CPU のねらう強さ（机と、えんぴつの形ごとに覚えておく）
@@ -2344,7 +2354,7 @@ function aimFor(s, want) {
 }
 function botAi(b) {
   const k = Math.max(0, Math.min(1, (b.rating - 1200) / 600));
-  return { skill: 0.32 - 0.2 * k, greed: 0.25 + 0.3 * k, meddle: 0.3 + 0.4 * k, aimOk: P.aim(E.STAGE, 'ok'), aimBonus: P.aim(E.STAGE, 'bonus') };
+  return { skill: 0.32 - 0.2 * k, greed: 0.25 + 0.3 * k, meddle: 0.3 + 0.4 * k, aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
 }
 function onlineSides(m) {
   const a = E.mkSide(m.me.pencil, m.me.name, true), b = E.mkSide(m.opp.pencil, m.opp.name + (m.bot ? '（れんしゅう相手）' : ''), false, m.bot ? botAi(m.opp) : undefined);
@@ -2354,7 +2364,7 @@ function onlineSides(m) {
 function onlineReset(m) {
   net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed);
   net.endMsg = null; net.paid = false; net.waitEquip = null; net.localEnd = false; net.again = false;
-  mode = 'online'; net.onMsg = null; desk = { zones: [], rulers: [] };
+  mode = 'online'; net.onMsg = null; desk = E.deskOf(m.desk).stage;   // 対戦ごとにランダムな机
   save.net.live = Date.now(); store();   // 開きなおしたときに続きを探す印
 }
 // マッチした: お互いの2本を見せ合って、使う1本を決める
@@ -2394,8 +2404,10 @@ function onlineStart(m) {
   onlineReset(m);
   tone(880, 0.12, 'triangle', 0.12, 1320); buzz(80);
   const el = sheet(`<h2>このえんぴつで 勝負！</h2><p class="dsub">${'x'}</p><div class="list" id="vOpp"></div><p class="vs">VS</p><div class="list" id="vMe"></div><p class="dsub">あなた</p>
+    <p class="vdesk"></p>
     <button class="btn" id="vGo">はじめる</button><p class="gnote" id="vTime"></p>`);
   el.querySelector('.dsub').textContent = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
+  el.querySelector('.vdesk').textContent = '机：' + E.deskOf(m.desk).name;
   const ro = pencilRow(m.opp.pencil, true, ''); ro.classList.add('dview'); el.querySelector('#vOpp').appendChild(ro);
   const rm = pencilRow(m.me.pencil, true, ''); rm.classList.add('dview'); el.querySelector('#vMe').appendChild(rm);
   let gone = false, n = 6;
@@ -2519,7 +2531,7 @@ function onlineDropped() {
 function onlineResume(m) {
   net.retrying = false;
   onlineReset(m);
-  const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat);
+  const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat, m.desk);
   for (const e of m.log) E.apply(M, e.seat, e.d);
   const mine = M.sides[seat], his = M.sides[1 - seat], fresh = onlineSides(m);
   for (const k of ['name', 'human', 'ai', 'remote']) { mine[k] = fresh[0][k]; his[k] = fresh[1][k]; }
@@ -2820,7 +2832,7 @@ let twoSel = [], toggleTwo = () => {};
 function start(chosen) {
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
   if (mode === 'online') {
-    desk = { zones: [], rulers: [] };
+    desk = E.deskOf(net.match.desk).stage;   // サーバーが決めたランダムな机
     sides = onlineSides(net.match);
   } else if (mode === 'two') {
     desk = { zones: [], rulers: [] };
