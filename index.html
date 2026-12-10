@@ -3111,7 +3111,7 @@ function drawFence() {
 
 // ---------- えんぴつをつくる ----------
 const { FACE_OPTS, costOf } = RULES, MAX_CUSTOM = 6;
-const RULE_TEXT = `・はじめ ${RULES.BASE_BUDGET}ポイント。ミスの面を1つ入れるごとに +${RULES.PER_MISS}ポイント（ミスは${RULES.MAX_MISS}つまで）` +
+const RULE_TEXT = `・はじめ ${RULES.BASE_BUDGET}コスト。ミスの面を1つ入れるごとに +${RULES.PER_MISS}コスト（ミスは${RULES.MAX_MISS}つまで）` +
   '<br>・ミス1つで：こうげき40・かいしん45　ミス2つで：こうげき50・かいしん60　ミス3つで：かいしん80' +
   '<br>・こうげきの面（こうげき・かいしん・すいとり）は2つ以上いる' +
   '<br>・かいしんと もういっかいは1つまで、どくは2つまで' +
@@ -3151,7 +3151,7 @@ function editPencil(orig) {
     <div class="mk-scroll"><div class="mk-content">
     <canvas class="prev" id="mkPrev"></canvas>
     <div class="mkstep" data-s="0">
-    <p class="rule">${AI('bulb', '#ffe066')}強い面ほど ●（ポイント）を使う。ミスの面を入れると ● がふえる</p>
+    <p class="rule">${AI('bulb', '#ffe066')}強い面ほどコストがかかる。ミスの面を入れると使えるコストがふえる</p>
     <button class="btn sub mkauto" id="mkAuto"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで 面をきめる</button>
     <p class="capttl">えんぴつの形</p>
     <div class="shapes" id="mkShape"></div>
@@ -3162,11 +3162,11 @@ function editPencil(orig) {
           <input type="radio" name="maker-hp" value="${hp}" ${Number(hp) === (p.hp ?? 100) ? 'checked' : ''}>
           <span class="mk-hp-card">
             <span class="mk-hp-value"><small>HP</small> <b>${hp}</b></span>
-            <span class="mk-hp-cost">${points} ポイント</span>
+            <span class="mk-hp-cost">${points} コスト</span>
           </span>
         </label>`).join('')}
       </div>
-      <p id="mkHpHelp">HPのポイントは、面やキャップと共通です。</p>
+      <p id="mkHpHelp">HP・面・キャップは同じコスト枠を使います。</p>
     </fieldset>
     <p class="capttl">面をタップして変える</p>
     <div class="faces" id="mkFaces"></div>
@@ -3248,7 +3248,7 @@ function editPencil(orig) {
       const b = document.createElement('button'); b.className = 'face' + (mk.slot === k ? ' on' : '');
       b.innerHTML = '<b></b><small></small><i>✎</i>';
       b.style.setProperty('--fc', RULES.isTrigger(f[0]) ? '#5a4636' : (FACE_COL[f[0]] || '#6b5a48'));
-      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = RULES.isTrigger(f[0]) ? 'キャップの面' : f[0] === 'miss' ? `● +${RULES.PER_MISS}` : ('●'.repeat(costOf(f)) || 'ポイントなし');
+      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = RULES.isTrigger(f[0]) ? 'キャップの面' : f[0] === 'miss' ? `● +${RULES.PER_MISS}` : ('●'.repeat(costOf(f)) || 'コストなし');
       b.onclick = () => { mk.slot = mk.slot === k ? -1 : k; paint(); };
       fx.appendChild(b);
     });
@@ -3260,7 +3260,7 @@ function editPencil(orig) {
       const ic = b.querySelector('.ic'); if (c.id === 'none') { ic.innerHTML = ART.mark('none', '#fff'); ic.style.background = '#9a8f84'; } else { ic.innerHTML = ART.cap(c.id, c.color); ic.classList.add('capart'); }
       b.querySelector('b').textContent = c.name;
       if (c.trigger) b.querySelector('small').replaceWith(capLine(c)); else b.querySelector('small').textContent = 'なにも付けない';
-      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>● ${c.cost} ポイント</small>` : '');
+      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>● ${c.cost} コスト</small>` : '');
       if (!hasCap(c.id)) continue;   // ガチャで手に入れるまで使えない（下にまとめて出す）
       if (c.id === 'gear' && p.cap === 'gear') {   // 選べるつるぎ・たての一覧
         // 説明の欄は capLine に置きかわっているので、その下に一覧を足す
@@ -3291,7 +3291,7 @@ function editPencil(orig) {
     const pe = el.querySelector('#mkPts');
     const nm = RULES.missOf(p.faces);
     const left = ck.budget - ck.points;
-    pe.innerHTML = (left >= 0 ? `あと <b>${left}</b> ポイント つかえる` : `<b>${-left}</b> ポイント つかいすぎ`) + (ck.ok ? ` <span class="okb">${AI('check', '#3aa565')}${left > 0 ? '保存できる' : 'ぴったり！'}</span>` : '') ;
+    pe.innerHTML = (left >= 0 ? `あと <b>${left}</b> コスト つかえる` : `<b>${-left}</b> コスト つかいすぎ`) + (ck.ok ? ` <span class="okb">${AI('check', '#3aa565')}${left > 0 ? '保存できる' : 'ぴったり！'}</span>` : '') ;
     el.querySelector('#mkMeter').style.width = Math.max(0, Math.min(100, left / ck.budget * 100)) + '%';
     el.querySelector('#mkMeter').classList.toggle('over', ck.points > ck.budget);
     pe.classList.toggle('over', ck.points > ck.budget);
@@ -3307,12 +3307,12 @@ function editPencil(orig) {
       const head = document.createElement('p'); head.textContent = `${mk.slot + 1}つ目の面を選ぶ`; op.appendChild(head);
       for (const o of FACE_OPTS) {
         const b = document.createElement('button'); b.className = 'opt';
-        b.textContent = o[0] === 'miss' ? `${label(o)}（ポイント +${RULES.PER_MISS}）` : `${label(o)}（${o[2]}ポイント${o[3] ? `・ミス${o[3]}つ必要` : ''}）`;
+        b.textContent = o[0] === 'miss' ? `${label(o)}（コスト +${RULES.PER_MISS}）` : `${label(o)}（${o[2]}コスト${o[3] ? `・ミス${o[3]}つ必要` : ''}）`;
         if (o[3] > RULES.missOf(p.faces.filter((x, j) => j !== mk.slot))) b.classList.add('lock');
         if (RULES.isTrigger(o[0])) {
           const users = RULES.CAPS.filter((c) => c.trigger === o[0]);
           if (!users.some((c) => c.id === (p.cap || 'none'))) continue;   // 今のキャップで使う起動の面だけ出す
-          b.textContent = `${label(o)}（0ポイント・キャップの面）`;
+          b.textContent = `${label(o)}（0コスト・キャップの面）`;
         }
         const help = { guard: '次に受けるダメージが半分（1回）', poison: '相手の番のはじめに6ダメージ×3回' }[o[0]];
         if (help) { const sm = document.createElement('small'); sm.textContent = help; b.appendChild(sm); }
