@@ -1990,7 +1990,8 @@ function launch(w0, dampK) {
   const weak = sides[turn].weak, fence = !!sides[turn].fence;
   const mkb = E.makeBody(G, w0, dampK);
   if (mkb.weak) { say('じしゃくに引っぱられて、転がりが弱い…'); hud(); }
-  pen.body = mkb.body; pen.ticks = 0; pen.ints = []; pen.intsJ = 0; pen.req = null; pen.waitLand = null;
+  pen.body = mkb.body; pen.ticks = 0; pen.ints = []; pen.intsJ = 0; pen.req = null; pen.waitLand = null; pen.landAt = 0;
+  if (mode === 'online') net.roll++;
   pen.launchP = { w0, dk: dampK, th: G.th, fence, weak, n: E.nOf(sides[turn]) };
   pen.cpuTrigY = PASS_Y + R * (1 + Math.random() * 5); pen.cpuChecked = false;
   pen.drag = 0; acc = 0; state = 'rolling';
@@ -2005,7 +2006,10 @@ function step(dt) {
   if (state !== 'rolling') { slow += (1 - slow) * 0.1; zoom += (1 - zoom) * 0.08; return; }
   const b = pen.body;
   const remoteRoll = mode === 'online' && turn === 1 && !net.bot;
-  if (pen.waitLand && !pen.falling) return;   // 相手の転がり: 止まった結果が届くまで待つ
+  if (pen.waitLand && !pen.falling) {
+    if (!remoteRoll && performance.now() >= pen.landAt) settleRoll(pen.waitLand);
+    return;
+  }
   if (pen.falling) {
     pen.falling += dt; b.th += b.w * dt * TS * 0.5; b.y -= R * b.w * dt * TS * 0.5;
     pen.th = b.th; pen.y = b.y;
@@ -2027,8 +2031,19 @@ function step(dt) {
   }
   pen.th = b.th; pen.y = b.y;
   if (!res && !pen.cpuChecked && b.y < pen.cpuTrigY) { pen.cpuChecked = true; cpuInterrupt(); }
-  if (res && remoteRoll && !net.bot) { pen.waitLand = res; return; }
-  if (res) canon({ k: 'land', kind: res, th: b.th });
+  if (!res) return;
+  if (remoteRoll) { pen.waitLand = res; return; }
+  // 相手の画面で止まる前に押された割りこみを、短い通信猶予の間に受け取る。
+  if (mode === 'online' && !net.bot && ['blow', 'bang'].some((k) => E.canSkill(G, 1, k, true))) {
+    pen.waitLand = res;
+    pen.landAt = performance.now() + 650;
+    return;
+  }
+  settleRoll(res);
+}
+function settleRoll(res) {
+  pen.waitLand = null;
+  canon({ k: 'land', kind: res, th: pen.body.th });
   if (res === 'fall') { pen.falling = 0.0001; tone(520, 0.7, 'triangle', 0.15, 80); renderSkills(); return; }
   if (res) finish(res);
 }
@@ -2446,7 +2461,7 @@ function onlineSides(m) {
   return [a, b];
 }
 function onlineReset(m) {
-  net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed);
+  net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed); net.roll = 0;
   net.endMsg = null; net.paid = false; net.waitEquip = null; net.localEnd = false; net.again = false;
   mode = 'online'; net.onMsg = null; desk = E.deskOf(m.desk).stage;   // 対戦ごとにランダムな机
   save.net.live = Date.now(); store();   // 開きなおしたときに続きを探す印
@@ -2510,14 +2525,12 @@ function netPump() {
     const d = net.q[0], remoteAim = state === 'aim' && turn === 1;
     if (d.k === 'skill' && SK[d.s]) { if (!remoteAim) break; applySkill(1, d.s); }
     else if (d.k === 'req' && SK[d.s]) {
-      // 自分が転がしている最中に、相手が割りこんだ。今の歩数で当てて、歩数を返す（止まったあとなら返す）
-      if (state === 'rolling' && turn === 0 && pen && pen.body && !pen.falling && E.canSkill(G, 1, d.s, true)) applySkill(1, d.s);
-      else netSend({ t: 'g', d: { k: 'late', s: d.s } });
+      if (!receiveInterrupt(d)) netSend({ t: 'g', d: { k: 'late', s: d.s, id: d.id } });
     } else if (d.k === 'int' && SK[d.s]) {
-      // 相手の画面が決めた歩数。手元で先に当てた分を、その歩数で当てなおす
+      // 確定した歩数を使い、同じ位置から転がりを計算する
       if (state === 'rolling' && turn === 1 && pen && pen.launchP) { pen.ints.push({ s: d.s, at: d.at }); pen.req = null; reRoll(); }
     } else if (d.k === 'late' && SK[d.s]) {
-      if (pen && pen.req === d.s) { const me = sides[0]; me.chips = Math.min(MAX_CHIPS, me.chips + SK[d.s].cost); me.usedInt = false; pen.req = null; if (state === 'rolling' && turn === 1) reRoll(); hud(); renderSkills(); say('割りこみが間に合わなかった（けずりカスはもどった）'); }
+      if (pen && pen.req === d.s && (d.id == null || d.id === String(net.roll))) { const me = sides[0]; me.chips = Math.min(MAX_CHIPS, me.chips + SK[d.s].cost); me.usedInt = false; pen.req = null; if (state === 'rolling' && turn === 1) reRoll(); hud(); renderSkills(); say('割りこみが間に合わなかった（けずりカスはもどった）'); }
     } else if (d.k === 'launch') { if (!remoteAim) break; launch(d.w0, d.dk); }
     else if (d.k === 'land') {
       if (!(state === 'rolling' && turn === 1 && pen && pen.body)) break;
@@ -2538,16 +2551,39 @@ function netPump() {
     if (left !== net.warned) { net.warned = left; say(`はやく はじいて！ あと${left}秒で負けになる`); }
   }
 }
-// 相手の転がりを、はじめから今の歩数まで計算しなおす（割りこみの歩数が届いたとき）
+// 押した側が送った歩数で当てる。旧版からの要求は受け取った歩数を使う。
+function receiveInterrupt(d) {
+  if (d.id != null && d.id !== String(net.roll)) return false;
+  if (state !== 'rolling' || turn !== 0 || !pen?.launchP || pen.falling || SK[d.s]?.when !== 'int' ||
+      !E.canSkill(G, 1, d.s, true)) return false;
+  const at = d.at ?? pen.ticks;
+  if (!Number.isInteger(at) || at < 0 || at >= 480 * 60) return false;
+  if (pen.waitLand && at >= pen.ticks) return false;
+  if (at > pen.ticks) {
+    const L = pen.launchP;
+    const body = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n);
+    body.fence = L.fence;
+    if (at >= E.rollOut(body, desk, pen.ints, intOn).ticks) return false;
+  }
+  E.skill(G, 1, d.s, null);
+  pen.ints.push({ s: d.s, at });
+  if (at < pen.ticks) reRoll();
+  if (pen.waitLand) pen.landAt = performance.now();
+  intFx(1, d.s);
+  hud(); renderSkills();
+  canon({ k: 'int', s: d.s, at });
+  return true;
+}
+// 確定した割りこみを含めて、今の歩数まで転がりを計算しなおす。
 function reRoll() {
   const L = pen.launchP, b = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n); b.fence = L.fence;
   const ints = pen.ints.slice().sort((x, y) => x.at - y.at); pen.ints = ints;
-  let j = 0, res = null;
-  for (let t = 0; t < pen.ticks; t++) {
+  let j = 0, res = null, t = 0;
+  for (; t < pen.ticks && !res; t++) {
     while (j < ints.length && ints[j].at <= t) { intOn(ints[j], b); j++; }
-    res = P.tick(b, desk); if (res) break;
+    res = P.tick(b, desk);
   }
-  pen.body = b; pen.intsJ = j; pen.th = b.th; pen.y = b.y;
+  pen.body = b; pen.ticks = t; pen.intsJ = j; pen.th = b.th; pen.y = b.y;
   pen.waitLand = res || null;
 }
 const onlineReason = (m) => ({ left: m.winner ? '相手が抜けた' : '通信が切れたまま戻れなかった', idle: m.winner ? '相手が時間切れ' : '時間切れ', resign: m.winner ? '相手がやめた' : 'とちゅうでやめた',
@@ -2616,7 +2652,10 @@ function onlineResume(m) {
   net.retrying = false;
   onlineReset(m);
   const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat, m.desk);
-  for (const e of m.log) E.apply(M, e.seat, e.d);
+  for (const e of m.log) {
+    E.apply(M, e.seat, e.d);
+    if (e.d.k === 'launch') net.roll++;
+  }
   const mine = M.sides[seat], his = M.sides[1 - seat], fresh = onlineSides(m);
   for (const k of ['name', 'human', 'ai', 'remote']) { mine[k] = fresh[0][k]; his[k] = fresh[1][k]; }
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
@@ -2632,8 +2671,8 @@ function onlineResume(m) {
     const b0 = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n || E.nOf(sides[turn])); b0.fence = L.fence;
     const r = E.rollOut(b0, desk, pen.ints, intOn);
     pen.body = b0; pen.th = b0.th; pen.y = b0.y; pen.ticks = r.ticks; pen.intsJ = pen.ints.length;
-    if (turn === 0) { canon({ k: 'land', kind: r.r, th: r.th }); setTimeout(() => finish(r.r), 300); }
-    else pen.waitLand = r.r;
+    pen.waitLand = r.r;
+    if (turn === 0 || net.bot) pen.landAt = performance.now();
   } else if (M.phase === 'choose') {
     state = 'choose';
     const my = bid, next = () => { if (my !== bid) return; if (sides.some((s) => s.hp <= 0)) return end(); if (!M.again) turn = 1 - turn; beginTurn(); };
@@ -3033,13 +3072,14 @@ function canUse(i, k) {
   if (d.when === 'pre') return state === 'aim' && turn === i && !(pen && pen.drag) && (k === 'rotate' || !s[k]);
   return state === 'rolling' && turn !== i && !s.usedInt && pen && pen.body && !pen.falling && !pen.waitLand;
 }
-// 割りこみ（ふーっ/ドン）。転がす側の画面が「何歩目で当てたか」を決めて記録する
+// 割りこみ（ふーっ/ドン）は押したときの歩数で当てる。
 function applySkill(i, k) {
   const s = sides[i], d = SK[k];
   if (d.when === 'pre') { canon({ k: 'skill', s: k }); G.th = pen.th; E.skill(G, i, k, null); pen.th = G.th; }
   else if (mode === 'online' && !net.bot && i === 0) {
-    // オンラインで相手が転がしている: 手元で先に当てて見せ、相手の画面に当ててもらう（歩数は相手が決める）
-    E.skill(G, i, k, pen.body); pen.req = k; netSend({ t: 'g', d: { k: 'req', s: k } });
+    // 手元の反応を先に出し、同じ歩数を相手の画面へ送る。
+    E.skill(G, i, k, pen.body); pen.req = k;
+    netSend({ t: 'g', d: { k: 'req', s: k, at: pen.ticks, id: String(net.roll) } });
   } else {
     // 自分が転がす側（またはひとり用・Bot 戦）: 今の歩数で当てる
     E.skill(G, i, k, null);
