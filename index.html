@@ -133,8 +133,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .spin{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,255,255,.2);border-top-color:var(--gold);animation:spin 1s linear infinite;margin:8px auto}
 @keyframes spin{to{transform:rotate(360deg)}}
 .rk{display:flex;flex-direction:column;gap:4px;width:100%}
-.rkr{display:grid;grid-template-columns:34px 1fr auto auto;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 10px}
-.rkr .no{font-weight:900;text-align:center}.rkr .rt{font-weight:900}.rkr small{opacity:.7;font-size:11px}
+.rkr{display:grid;grid-template-columns:minmax(3em,max-content) minmax(0,1fr) auto;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 10px}
+.rkr .no{font-weight:900;text-align:center}.rkr .rt{font-weight:900}.rkr b{overflow-wrap:anywhere}.ranking-sheet .tmedal{visibility:hidden}
 .rkr.top1{background:#ffe066}.rkr.top2{background:#e3e7ee}.rkr.top3{background:#f0c9a0}
 .rkr.me{outline:3px solid #2f6fd0}
 .gtop{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0}
@@ -2722,18 +2722,19 @@ function beginTurnCpu() {
 }
 async function ranking() {
   const el = sheet(`<h2>ランキング</h2><p class="onme" id="rkMe">読みこみ中…</p><div class="rk" id="rk"></div><button class="btn sub" id="back">もどる</button>`);
+  el.classList.add('ranking-sheet');
   el.querySelector('#back').onclick = online;
   try {
     const r = await fetch(API + '/api/ranking?id=' + encodeURIComponent(save.net.id)).then((x) => x.json());
     const me = r.me;
-    el.querySelector('#rkMe').textContent = me && me.rank ? `あなた：${me.rank}位 / ${r.total}人　レート ${me.rating}（${me.wins}勝${me.losses}敗）` : `レート戦をすると、のる（いま ${r.total}人）`;
+    el.querySelector('#rkMe').textContent = me && me.rank ? `あなた：${me.rank}位　レート ${me.rating}` : 'レート戦をすると、ランキングにのるよ';
     const box = el.querySelector('#rk');
     if (!r.top.length) box.innerHTML = '<p class="gnote">まだだれもいない</p>';
     for (const p of r.top) {
       const d = document.createElement('div'); d.className = 'rkr' + (p.me ? ' me' : '') + (p.rank <= 3 ? ' top' + p.rank : '');
-      d.innerHTML = '<span class="no"></span><b></b><span class="rt"></span><small></small>';
-      d.querySelector('.no').textContent = p.rank; d.querySelector('b').textContent = p.name;
-      d.querySelector('.rt').textContent = p.rating; d.querySelector('small').textContent = `${p.wins}勝${p.losses}敗`;
+      d.innerHTML = '<span class="no"></span><b></b><span class="rt"></span>';
+      d.querySelector('.no').textContent = `${p.rank}位`; d.querySelector('b').textContent = p.name;
+      d.querySelector('.rt').textContent = `レート ${p.rating}`;
       box.appendChild(d);
     }
   } catch (e) { el.querySelector('#rkMe').textContent = 'サーバーにつながりません'; }
