@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>えんぴつバトルを更新</title>
+<style>body{margin:3rem 1.25rem;background:#f3eedf;color:#223633;font:1rem/1.6 system-ui,sans-serif;text-align:center}button{font:inherit;padding:.5rem 1.5rem}</style>
+<p role="status" id="status">ゲームを読み込み直しています…</p>
+<button type="button" id="retry" hidden>もう一度読み込む</button>
+<noscript>ゲームを開くにはJavaScriptを有効にしてください。</noscript>
+<script>
+const game = new URL('./', location.href);
+async function refreshGame() {
+  const retry = document.getElementById('retry');
+  const status = document.getElementById('status');
+  retry.hidden = true;
+  status.textContent = 'ゲームを読み込み直しています…';
+  try {
+    const response = await fetch(game, { cache: 'reload', headers: { Accept: 'text/html' } });
+    if (!response.ok || !response.headers.get('Content-Type')?.includes('text/html')) throw new Error();
+    await response.arrayBuffer();
+    location.replace(game.href);
+  } catch {
+    status.textContent = 'ゲームを読み込めませんでした。通信状況を確認してください。';
+    retry.hidden = false;
+  }
+}
+document.getElementById('retry').addEventListener('click', refreshGame);
+refreshGame();
+</script>
+</html>
