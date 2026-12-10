@@ -1523,18 +1523,59 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 (function (root) {
   const D = '#3a2716';
   // しるし（中心 32,32・半径24ほどに収める。fill は currentColor）
+  // 大きなガチャ絵と、小さな鉛筆面・図鑑で共通のしるし。
+  const CAP_MOTIFS = {
+    gear: `<g stroke="#253c53" stroke-width="3.4" stroke-linejoin="round">
+      <path fill="#4585b3" d="M6 20q12-1 18-7 7 6 18 7v12q0 15-18 24Q6 47 6 32z"/>
+      <path fill="#a3d6e1" stroke="none" d="M12 24q7-1 12-5v30q-12-7-12-17z"/>
+      <path fill="#f5f0cb" d="m26 39 23-29 10-4-1 12-25 28z"/>
+      <path fill="#92b6c4" stroke="none" d="m30 40 24-28-1 6-21 25z"/>
+      <path fill="#a5643a" d="m28 41 6 5-10 12-6-5z"/>
+      <path fill="#f5bf58" d="m22 34 16 13-4 5-16-13z"/>
+    </g>`,
+    evolve: `<g stroke="#633728" stroke-width="3.1" stroke-linejoin="round">
+      <path fill="#df6949" d="m19 39 1-13-6-9 12 3 3-13 7 10 9-10 1 12q5 2 6 8l7 1-2 8q-6 5-15 4l-4 7z"/>
+      <path fill="#f5be62" d="m19 31-9-5 2 11 11 6z"/>
+      <path fill="#ed9b65" stroke="none" d="M42 32q7-4 15-3l-2 6q-6 3-13 2z"/>
+      <circle cx="54" cy="31" r="1.6" fill="#553021" stroke="none"/>
+      <circle cx="43" cy="25" r="4.1" fill="#fff3ce" stroke="none"/>
+      <circle cx="44" cy="25" r="2.4" fill="#432e29" stroke="none"/>
+      <path fill="#fff0ce" d="m8 34 11 5 5-9 8 12 9-9 4 7 7-5q-2 22-22 23Q12 57 8 34z"/>
+      <path fill="#e7bd86" stroke="none" d="M14 44q7 13 28 7-6 6-13 5-10-1-15-12z"/>
+    </g>`,
+    lot: `<g stroke="#634526" stroke-width="3.2" stroke-linejoin="round">
+      <path fill="#efd093" d="m7 27 18-8 27 5-16 10z"/>
+      <path fill="#514335" stroke="none" d="m18 27 9-4 13 2-8 5z"/>
+      <path fill="#f9d18c" d="m26 26 17-22 6 4-16 20z"/>
+      <path fill="#cf503c" stroke="none" d="m39 12 5-6 4 2-5 7z"/>
+      <path fill="#f2b858" d="m7 27 24 7v24L8 50z"/>
+      <path fill="#c4803b" d="m31 34 21-10-1 25-20 9z"/>
+      <path fill="#c34a37" stroke="none" d="m19 34 2 5 5 2-4 2v5l-4-4-4 1 1-5-3-4 5 1z"/>
+    </g>`,
+    erase: `<g stroke="#31465a" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="none" stroke="#856f5e" stroke-width="3.6" d="M6 54h17m9 0h5"/>
+      <path fill="#f2a3a5" d="M9 38 35 10q2-2 5 0l14 8 4 11-27 28-17-8z"/>
+      <path fill="#ffdad1" d="m9 38 26-28 19 8-28 29z"/>
+      <path fill="#4e94b8" d="m20 26 14-16q2-2 5-1l15 9-15 16z"/>
+      <path fill="#33709b" d="m39 34 15-16 4 11-15 16z"/>
+      <path d="m26 47 5 10" fill="none"/>
+      <path d="m24 24 14 7" fill="none" stroke="#f9f2d9" stroke-width="3"/>
+    </g>`,
+    mirror: `<g transform="rotate(27 32 32)" stroke="#3e4558" stroke-width="3.5" stroke-linejoin="round">
+      <rect x="28" y="39" width="9" height="21" rx="4" fill="#dbac62"/>
+      <ellipse cx="32" cy="23.5" rx="17" ry="21" fill="#ebc880"/>
+      <ellipse cx="32" cy="23.5" rx="12" ry="16" fill="#86c8d8" stroke-width="2.5"/>
+      <path d="m24 23 7-9m-3 15 10-12" fill="none" stroke="#f7ffff" stroke-width="4" stroke-linecap="round"/>
+    </g>`,
+  };
   const MARK = {
-    gear: '<path d="M32 10l5 6 8-2 1 8 7 4-4 7 4 7-7 4-1 8-8-2-5 6-5-6-8 2-1-8-7-4 4-7-4-7 7-4 1-8 8 2z"/><circle cx="32" cy="32" r="8" fill="#fff"/>',
-    evolve: '<path d="M32 6c4 10 16 14 16 30a16 16 0 0 1-32 0c0-8 5-12 7-18 2 6 6 7 6 7s-2-9 3-19z"/><path d="M32 34c2 5 7 6 7 12a7 7 0 0 1-14 0c0-4 4-6 7-12z" fill="#fff" opacity=".85"/>',
+    ...CAP_MOTIFS,
     grow: '<path d="M30 58V34h4v24z"/><path d="M32 36C20 38 10 30 10 16c14 0 22 8 22 20z"/><path d="M32 30c0-12 8-20 22-20 0 14-10 22-22 20z"/>',
     shave: '<rect x="12" y="24" width="40" height="22" rx="5"/><circle cx="24" cy="35" r="6" fill="#fff"/><path d="M40 8l6 16H34z"/><rect x="36" y="46" width="12" height="8" rx="2"/>',
     twin: '<circle cx="22" cy="30" r="13"/><circle cx="42" cy="30" r="13"/><path d="M8 56c2-10 8-14 14-14s12 4 14 14zM28 56c2-10 8-14 14-14s12 4 14 14z"/><circle cx="18" cy="29" r="2" fill="#fff"/><circle cx="26" cy="29" r="2" fill="#fff"/><circle cx="38" cy="29" r="2" fill="#fff"/><circle cx="46" cy="29" r="2" fill="#fff"/>',
-    lot: '<rect x="10" y="10" width="44" height="44" rx="10"/><g fill="#fff"><circle cx="22" cy="22" r="5"/><circle cx="42" cy="22" r="5"/><circle cx="32" cy="32" r="5"/><circle cx="22" cy="42" r="5"/><circle cx="42" cy="42" r="5"/></g>',
     jet: '<path d="M32 4c10 8 14 20 12 34H20C18 24 22 12 32 4z"/><circle cx="32" cy="22" r="5" fill="#fff"/><path d="M20 30l-8 12 8-2zM44 30l8 12-8-2z"/><path d="M24 42h16l-4 16-4-6-4 6z" opacity=".75"/>',
     mag: '<path d="M10 14h14v20a8 8 0 0 0 16 0V14h14v20a22 22 0 0 1-44 0z"/><path d="M10 14h14v8H10zM40 14h14v8H40z" fill="#fff"/>',
     curse: '<path d="M32 8c12 0 20 9 20 20 0 6-2 9-4 11v9H16v-9c-2-2-4-5-4-11C12 17 20 8 32 8z"/><circle cx="24" cy="29" r="6" fill="#fff"/><circle cx="40" cy="29" r="6" fill="#fff"/><path d="M22 48v8h6v-8zM36 48v8h6v-8z"/>',
-    erase: '<path d="M8 40l22-24 26 20-16 18H22z"/><path d="M8 40l14 14h18l4-5-24-18z" fill="#fff" opacity=".85"/>',
-    mirror: '<ellipse cx="32" cy="24" rx="16" ry="18"/><ellipse cx="32" cy="24" rx="11" ry="13" fill="#fff"/><path d="M26 18l6-4M24 24l10-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><rect x="29" y="40" width="6" height="18" rx="3"/>',
     sword: '<path d="M30 4h4l2 36h-8z"/><rect x="18" y="40" width="28" height="6" rx="3"/><rect x="29" y="46" width="6" height="12" rx="2"/>',
     great: '<rect x="29" y="18" width="6" height="40" rx="3"/><path d="M34 6c14 2 20 12 20 22-8-2-14 0-20 4z"/><path d="M30 6C16 8 10 18 10 28c8-2 14 0 20 4z" opacity=".75"/>',
     dagger: '<path d="M30 10h4l3 26h-10z"/><rect x="20" y="36" width="24" height="5" rx="2.5"/><rect x="29" y="41" width="6" height="10" rx="2"/><circle cx="32" cy="55" r="4"/><circle cx="46" cy="14" r="5" opacity=".7"/>',
@@ -1578,6 +1619,15 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   // 六角軸に沿うキャップと、道具の印刷面。
   const capOutline = 'M7 23l9-9h39l7 8v20l-7 8H16l-9-9z';
   function cap(id, color = '#888888') {
+    if (Object.hasOwn(CAP_MOTIFS, id)) {
+      const edge = shade(color, .47);
+      return svg(
+        `<g stroke="${edge}" stroke-width="2.2" stroke-linejoin="round">` +
+        `<path d="M4 42l7-6h42l7 6v10l-7 6H11l-7-6z" fill="${color}"/>` +
+        `<path d="M5 43l7 2h40l7-3M12 45v11m40-11v11" fill="none"/>` +
+        `<path d="M15 52h34" fill="none" stroke="${shade(color, 1.6)}" stroke-width="3"/></g>` +
+        `<g transform="translate(4 -1) scale(.88)">${CAP_MOTIFS[id]}</g>`, 'art cap');
+    }
     const ink = shade(color, 0.46);
     return svg(
       `<g transform="translate(0 3.5) scale(1 .89)"><path d="${capOutline}" fill="${color}" stroke="${ink}" stroke-width="2"/>` +
