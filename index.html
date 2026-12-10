@@ -746,7 +746,28 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .cap-intro #go{width:100%;margin-top:12px}
 @media(max-width:350px){.intro-cap dl{grid-template-columns:1fr;gap:1px}.intro-cap dd+dt{margin-top:4px}}
 
-.mkhp{width:100%;min-height:44px;padding:8px 10px;border:1px solid #94856e;border-radius:8px;background:#fffcf1;color:#223633;font:inherit;font-weight:700}
+.sheet.maker-sheet{padding:0;gap:0;overflow:hidden;overscroll-behavior:none}
+.sheet.maker-sheet::after{display:none}
+.sheet.maker-sheet>.topbar{position:relative;top:auto;margin:0;width:100%;max-width:none}
+.sheet.maker-sheet>.mk-scroll{flex:1 1 0;min-height:0;max-width:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;overflow-anchor:none}
+.mk-content{width:100%;max-width:460px;margin:0 auto;box-sizing:border-box;padding:12px calc(18px + var(--sr)) 18px calc(18px + var(--sl))}
+.maker-sheet .mkstep{padding-bottom:0!important}
+.sheet.maker-sheet>.mksave{position:relative;bottom:auto!important;margin:0!important;padding:10px calc(18px + var(--sr)) calc(10px + var(--sb)) calc(18px + var(--sl))!important;background:#fff5db!important}
+.mk-hp{margin:12px 0 10px;padding:0;border:0;min-width:0;text-align:left}
+.mk-hp legend{padding:0;margin-bottom:5px;font-size:15px;font-weight:900}
+.mk-hp-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mk-hp-option{position:relative;min-width:0;cursor:pointer}
+.mk-hp-option input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.mk-hp-card{display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;box-sizing:border-box;padding:6px 2px;border:2px solid #cbbca3;border-radius:10px;background:#fffcf2;box-shadow:0 2px 0 #d9ccb6;color:#4a3220;text-align:center}
+.mk-hp-value{line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mk-hp-value small{font-size:10px;font-weight:800}
+.mk-hp-value b{font-size:19px;font-weight:900}
+.mk-hp-cost{font-size:11px;font-weight:800;white-space:nowrap}
+.mk-hp-option input:checked+.mk-hp-card{border-color:#98600c;background:#ffe294;box-shadow:0 2px 0 #98600c;color:#3b260a}
+.mk-hp-option input:checked+.mk-hp-card .mk-hp-cost::before{content:'✓ ';font-weight:900}
+.mk-hp-option input:focus-visible+.mk-hp-card{outline:2px solid #245ba0;outline-offset:2px}
+#mkHpHelp{color:#6b533d;font-size:12px;margin-top:6px}
+@media(max-width:340px){.mk-hp-value b{font-size:17px}.mk-hp-options{gap:4px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -3127,15 +3148,26 @@ function editPencil(orig) {
   const el = sheet(`<h2>${orig ? 'えんぴつをへんしゅう' : 'あたらしいえんぴつ'}</h2>
     <div class="mkbar"><div class="pts" id="mkPts"></div><div class="meter"><i id="mkMeter"></i></div><div class="why" id="mkWhy"></div>
       <div class="mktabs"><button data-t="0" class="on">① 面</button><button data-t="1">② キャップ</button><button data-t="2">③ 名前と色</button></div></div>
+    <div class="mk-scroll"><div class="mk-content">
     <canvas class="prev" id="mkPrev"></canvas>
     <div class="mkstep" data-s="0">
     <p class="rule">${AI('bulb', '#ffe066')}強い面ほど ●（ポイント）を使う。ミスの面を入れると ● がふえる</p>
     <button class="btn sub mkauto" id="mkAuto"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで 面をきめる</button>
     <p class="capttl">えんぴつの形</p>
     <div class="shapes" id="mkShape"></div>
-    <label class="capttl" for="mkHp">基礎HP</label>
-    <select id="mkHp" class="mkhp">${Object.entries(RULES.HP_COST).map(([hp, points]) => `<option value="${hp}">HP ${hp}（${points}ポイント）</option>`).join('')}</select>
-    <p class="shpnote">HPに使った分だけ、面やキャップに使えるポイントが減るよ</p>
+    <fieldset class="mk-hp" aria-describedby="mkHpHelp">
+      <legend>基礎HP</legend>
+      <div class="mk-hp-options">
+        ${Object.entries(RULES.HP_COST).map(([hp, points]) => `<label class="mk-hp-option">
+          <input type="radio" name="maker-hp" value="${hp}" ${Number(hp) === (p.hp ?? 100) ? 'checked' : ''}>
+          <span class="mk-hp-card">
+            <span class="mk-hp-value"><small>HP</small> <b>${hp}</b></span>
+            <span class="mk-hp-cost">${points} ポイント</span>
+          </span>
+        </label>`).join('')}
+      </div>
+      <p id="mkHpHelp">HPのポイントは、面やキャップと共通です。</p>
+    </fieldset>
     <p class="capttl">面をタップして変える</p>
     <div class="faces" id="mkFaces"></div>
     <div class="opts hidden" id="mkOpts"></div>
@@ -3149,12 +3181,15 @@ function editPencil(orig) {
     <input class="name" id="mkName" maxlength="8" autocomplete="off" aria-label="なまえ" placeholder="✎ なまえを入れる">
     <div class="colors" id="mkCol"></div>
     ${orig ? `<button class="btn danger" id="mkDel">${AI('trash', '#ff8a80')}このえんぴつを消す</button>` : ''}</div>
+    </div></div>
     <div class="list mksave"><button class="btn" id="mkSave">保存する</button><button class="btn sub" id="mkBack">もどる</button></div>`);
+  el.classList.add('maker-sheet');
+  const scroll = el.querySelector('.mk-scroll');
   const tb = el.querySelector('.topbar'); if (tb) tb.appendChild(el.querySelector('.mkbar'));
   const goStep = (t) => {
     el.querySelectorAll('.mktabs button').forEach((b) => b.classList.toggle('on', +b.dataset.t === t));
     el.querySelectorAll('.mkstep').forEach((d) => d.classList.toggle('hidden', +d.dataset.s !== t));
-    el.scrollTop = 0;
+    scroll.scrollTop = 0;
   };
   mk.go = goStep;
   el.querySelectorAll('.mktabs button').forEach((b) => { b.onclick = () => goStep(+b.dataset.t); });
@@ -3168,9 +3203,10 @@ function editPencil(orig) {
     }
     paint();
   };
-  const hpSelect = el.querySelector('#mkHp');
-  hpSelect.value = p.hp ?? 100;
-  hpSelect.onchange = () => { p.hp = Number(hpSelect.value); paint(); };
+  el.querySelector('.mk-hp-options').addEventListener('change', (event) => {
+    p.hp = Number(event.target.value);
+    paint();
+  });
   const nameIn = el.querySelector('#mkName'); nameIn.value = p.name;
   nameIn.oninput = () => { p.name = nameIn.value; };
   const COLS = MK_COLORS.includes(p.color) ? MK_COLORS : [p.color].concat(MK_COLORS.slice(0, 9));
