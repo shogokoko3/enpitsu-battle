@@ -746,6 +746,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .cap-intro #go{width:100%;margin-top:12px}
 @media(max-width:350px){.intro-cap dl{grid-template-columns:1fr;gap:1px}.intro-cap dd+dt{margin-top:4px}}
 
+.mkhp{width:100%;min-height:44px;padding:8px 10px;border:1px solid #94856e;border-radius:8px;background:#fffcf1;color:#223633;font:inherit;font-weight:700}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1010,10 +1011,13 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   ];
   const shapeOf = (n) => SHAPES.find((x) => x.n === n) || null;
   const budgetOf = (faces) => api.BUDGET_BY_MISS[Math.min(missOf(faces), api.BUDGET_BY_MISS.length - 1)] + ((shapeOf(faces.length) || SHAPES[1]).budget);
-  function check(faces, cap) {
+  const HP_COST = Object.freeze({ 100: 0, 110: 1, 120: 2, 130: 4 });
+  function check(faces, cap, hp = 100) {
     const why = [];
     if (!shapeOf(faces.length)) why.push('面の数は5・6・7のどれか');
-    const points = faces.reduce((a, f) => a + costOf(f), 0) + capOf(cap).cost;
+    const hpCost = HP_COST[hp];
+    if (hpCost === undefined) why.push('HPは100・110・120・130から選んでね');
+    const points = faces.reduce((a, f) => a + costOf(f), 0) + capOf(cap).cost + (hpCost ?? 0);
     const budget = budgetOf(faces);
     if (points > budget) why.push(`点数が${points - budget}点多い`);
     const miss = missOf(faces);
@@ -1055,7 +1059,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
     charge: 'ためる', drain: 'すいとり' + v, poison: 'どく', again: 'もういっかい',
     equip: 'そうび', evo: 'しんか', growf: 'せいちょう', geart: 'わざ', shave: 'けずる', twin: 'ぶんしん', lot: 'くじ', jet: 'ロケット', mag: 'じしゃく', curse: 'のろう', erase: 'けす', mirror: 'うつす',
     shavet: 'けずりカス+3', twint: '分身', lott: 'くじ', jett: 'ロケット', magt: 'じしゃく', curset: 'のろい', eraset: 'けしゴム', mirrort: 'かがみ', evot: 'しんか' + v, growt: 'せいちょう' })[k] || k;
-  var api = { label, needOf, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, SHAPES, shapeOf, capFaces, isTrigger, TRIGGER_NAME, EQUIP, equipOf };
+  var api = { label, needOf, HP_COST, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, SHAPES, shapeOf, capFaces, isTrigger, TRIGGER_NAME, EQUIP, equipOf };
   // 前の形（つるぎキャップ・たてキャップ）で作った鉛筆は、装備キャップとして読む
   api.fixCap = (id) => (id === 'sword' || id === 'shield' ? 'gear' : id);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -1585,7 +1589,8 @@ if (!save.caps) save.caps = [...new Set((save.custom || []).map((c) => c.cap).fi
 const hasCap = (id) => id === 'none' || save.caps.includes(id);
 const GACHA_COST = 50, DUP_BACK = 20;
 const RARITY_W = { 1: 50, 2: 35, 3: 15 };
-let lap = 1;   // ライバル戦の周回。2周目はライバルがキャップを付けてくる
+let lap = 1;   // 2周目はキャップと高HPで再戦する
+const rematchHp = { sota: 140, yui: 140, kenji: 140, mio: 145, go: 145, bancho: 150 };
 const lapDone = () => (lap === 2 ? save.beaten2 : save.beaten);
 const lap2Open = () => save.beaten.includes(D.RIVALS[D.RIVALS.length - 1].id);
 // ライバルが使うえんぴつ（2周目はキャップ付き）
@@ -1594,7 +1599,7 @@ const rivalPencil = (rv) => {
   if (lap !== 2) return p;
   const faces = p.faces.map((f) => f.slice());
   faces[rv.cap2Slot] = [RULES.capOf(rv.cap2).trigger, 0];
-  return Object.assign({}, p, { cap: rv.cap2, item: rv.cap2Item || null, faces });
+  return Object.assign({}, p, { hp: rematchHp[rv.id], cap: rv.cap2, item: rv.cap2Item || null, faces });
 };
 const store = () => { try { localStorage.setItem('enpitsu-battle-v2', JSON.stringify(save)); } catch (e) {} };
 
@@ -2261,6 +2266,10 @@ function pencilRow(p, owned, extra) {
   b.innerHTML = `<span class="ph"><b></b><span class="tag"></span></span><small class="pn"></small><span class="pb"></span>`;
   b.querySelector('b').textContent = owned ? p.name : '？？？';
   if (owned && p.faces && p.faces.length !== 6) { const sh = document.createElement('i'); sh.className = 'pshape'; sh.textContent = p.faces.length + '角'; b.querySelector('b').after(sh); }
+  if (owned) {
+    const hp = document.createElement('i'); hp.className = 'pshape';
+    hp.textContent = `HP ${p.hp ?? 100}`; b.querySelector('b').after(hp);
+  }
   const cap = owned && p.cap && p.cap !== 'none' && RULES.capOf(p.cap);
   b.querySelector('.pn').textContent = owned ? (cap ? cap.name + ' 付き' : p.note) : 'ライバルに勝つと手に入る';
   if (cap) { const ci = document.createElement('i'); ci.className = 'pncap'; ci.innerHTML = ART.cap(cap.id, cap.color); b.querySelector('.pn').prepend(ci); }
@@ -2748,12 +2757,12 @@ function rivals() {
   if (lap2Open()) {
     [1, 2].forEach((n) => {
       const b = document.createElement('button'); b.className = 'lapb' + (lap === n ? ' on' : '');
-      b.textContent = n === 1 ? '1周目' : '2周目（キャップあり）';
+      b.textContent = n === 1 ? '1周目' : '2周目（高HP再戦）';
       b.onclick = () => { lap = n; rivals(); };
       el.querySelector('#laps').appendChild(b);
     });
   }
-  el.querySelector('#lapNote').textContent = lap === 2 ? '2周目：ライバルがえんぴつにキャップを付けてくる' : '勝つと相手のえんぴつが手に入る';
+  el.querySelector('#lapNote').textContent = lap === 2 ? '2周目：キャップ付きのライバルに再戦。相手の基礎HPは140〜150' : '勝つと相手のえんぴつが手に入る';
   const done = lapDone();
   D.RIVALS.forEach((rv, i) => {
     const open = i === 0 || done.includes(D.RIVALS[i - 1].id), won = done.includes(rv.id);
@@ -2765,7 +2774,7 @@ function rivals() {
     b.querySelector('b').textContent = `${i + 1}. ${open ? rv.name : '？？？'}`;
     const capTxt = lap === 2 ? '＋' + RULES.capOf(rv.cap2).name + (rv.cap2Item ? `（${RULES.equipOf(rv.cap2Item).name}）` : '') : '';
     const sm = b.querySelector('small');
-    if (open) { sm.innerHTML = '<span></span><br><span></span>'; sm.children[0].textContent = 'えんぴつ：' + (won || lap === 2 ? p.name + capTxt : '？？？'); sm.children[2].textContent = '机：' + rv.desk; }
+    if (open) { sm.innerHTML = '<span></span><br><span></span>'; sm.children[0].textContent = 'えんぴつ：' + (won || lap === 2 ? p.name + capTxt + (lap === 2 ? ` ／ HP ${rematchHp[rv.id]}` : '') : '？？？'); sm.children[2].textContent = '机：' + rv.desk; }
     else sm.innerHTML = AI('lock', '#c9bba8') + '前の相手に勝つと出てくる';
     b.querySelector('.tag').textContent = won ? '✓ もう一回' : open ? 'ちょうせん ▶' : '';
     b.onclick = () => { rival = rv; pick(0, []); };
@@ -2779,7 +2788,7 @@ function pick(who, chosen) {
   const lead = mode === 'two' ? ((who === 0 ? '<p class="pbadge p1">' + PDOT(0) + ' <span class="pnm"></span> がえらぶ</p>' : '<p class="pbadge p2">' + PDOT(1) + ' こうたい！ <span class="pnm"></span> がえらぶ</p>') +
       `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
       (who === 0 ? '<p class="lead">1台を2人でこうたいして使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">${PDOT(0)} ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
-    : mode === 'online' ? '<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
+    : mode === 'online' ? '<p class="lead">オンラインに 持ちこむえんぴつを えらんでね<br>HP110以上の自作えんぴつは、この端末での対戦で使えます</p>'
     : !rival ? '<p class="lead">オンラインで つかうえんぴつをタップしてね</p>'
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかうえんぴつをタップしてね</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか など', 'キャップの面。出るとキャップが強くなる']];
@@ -2797,7 +2806,7 @@ function pick(who, chosen) {
   }
   if (quickP) { const q = document.createElement('button'); q.className = 'btn quick'; q.innerHTML = `${AI('bolt', '#3a2716')}おすすめの「${quickP.name}」ですぐ勝負 ▶`; q.onclick = () => start([quickP]); el.querySelector('.legend').before(q); }
   const rec = mode === 'rival' ? save.owned[save.owned.length - 1] : null;
-  const mine = (save.custom || []).filter((x) => RULES.check(x.faces, x.cap).ok);
+  const mine = (save.custom || []).filter((x) => RULES.check(x.faces, x.cap, x.hp).ok && (mode !== 'online' || (x.hp ?? 100) === 100));
   const recP = D.PENCILS.find((x) => x.id === rec);
   for (const p of (recP && save.owned.length > 1 ? [recP] : []).concat(mine, D.PENCILS.filter((x) => x !== recP || save.owned.length <= 1))) {
     if (mode === 'online' && p.boss) continue;
@@ -2955,7 +2964,7 @@ function end() {
     if (win) { confetti(el); setTimeout(() => el.isConnected && confetti(el), 700); }
     if (opened) {
       const g = document.createElement('div'); g.className = 'get';
-      g.innerHTML = '<b style="font-size:18px">2周目が開いた！</b><p>ライバルたちが、えんぴつにキャップを付けて待っている</p>';
+      g.innerHTML = '<b style="font-size:18px">2周目が開いた！</b><p>キャップ付き・HP140〜150のライバルと再戦できるよ</p>';
       el.querySelector('#gotBox').appendChild(g);
     }
     el.querySelector('#again').onclick = () => {
@@ -3098,7 +3107,7 @@ function makerList() {
     <details class="rules"><summary>くわしい決まり</summary><p>${RULE_TEXT}</p></details>
     <button class="btn sub" id="back">もどる</button>`);
   for (const p of list) {
-    const ok = RULES.check(p.faces, p.cap).ok;
+    const ok = RULES.check(p.faces, p.cap, p.hp).ok;
     const r = pencilRow(p, true, ok ? '✎ へんしゅう' : '直してね'); r.onclick = () => editPencil(p);
     if (!ok) r.querySelector('.pn').textContent = '決まりに合わないので、直すまで使えません';
     el.querySelector('#lst').appendChild(r);
@@ -3124,6 +3133,9 @@ function editPencil(orig) {
     <button class="btn sub mkauto" id="mkAuto"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで 面をきめる</button>
     <p class="capttl">えんぴつの形</p>
     <div class="shapes" id="mkShape"></div>
+    <label class="capttl" for="mkHp">基礎HP</label>
+    <select id="mkHp" class="mkhp">${Object.entries(RULES.HP_COST).map(([hp, points]) => `<option value="${hp}">HP ${hp}（${points}ポイント）</option>`).join('')}</select>
+    <p class="shpnote">HPに使った分だけ、面やキャップに使えるポイントが減るよ</p>
     <p class="capttl">面をタップして変える</p>
     <div class="faces" id="mkFaces"></div>
     <div class="opts hidden" id="mkOpts"></div>
@@ -3152,10 +3164,13 @@ function editPencil(orig) {
     for (let t = 0; t < 600; t++) {
       const f = p.faces.map((x, j) => keep[j] ? x.slice() : (() => { const o = pool[(Math.random() * pool.length) | 0]; return [o[0], o[1]]; })());
       if (!f.some((x) => x[0] === 'atk' || x[0] === 'crit')) continue;
-      const ck = RULES.check(f, p.cap); if (ck.ok && ck.budget - ck.points <= 1) { p.faces = f; break; }
+      const ck = RULES.check(f, p.cap, p.hp); if (ck.ok && ck.budget - ck.points <= 1) { p.faces = f; break; }
     }
     paint();
   };
+  const hpSelect = el.querySelector('#mkHp');
+  hpSelect.value = p.hp ?? 100;
+  hpSelect.onchange = () => { p.hp = Number(hpSelect.value); paint(); };
   const nameIn = el.querySelector('#mkName'); nameIn.value = p.name;
   nameIn.oninput = () => { p.name = nameIn.value; };
   const COLS = MK_COLORS.includes(p.color) ? MK_COLORS : [p.color].concat(MK_COLORS.slice(0, 9));
@@ -3172,7 +3187,7 @@ function editPencil(orig) {
       let best = -1, bs = -1;
       p.faces.forEach((f, j) => {
         if (RULES.isTrigger(f[0])) return;
-        const g = p.faces.filter((_, k) => k !== j), ck = RULES.check(g, p.cap);
+        const g = p.faces.filter((_, k) => k !== j), ck = RULES.check(g, p.cap, p.hp);
         const sc = (ck.why.filter((w) => !/点数が|面の数/.test(w)).length ? 0 : 100) - Math.abs(ck.budget - ck.points) - (ck.points > ck.budget ? 50 : 0);
         if (sc > bs) { bs = sc; best = j; }
       });
@@ -3236,7 +3251,7 @@ function editPencil(orig) {
       lk.innerHTML = `<span class="ic" style="background:#6d645a">${ART.mark('lock', '#fff')}</span><span><b>まだ持っていないキャップ ${locked.length}こ</b><small>ガチャで手に入れると、ここで えらべる</small></span>`;
       cx.appendChild(lk);
     }
-    const ck = RULES.check(p.faces, p.cap);
+    const ck = RULES.check(p.faces, p.cap, p.hp);
     const pe = el.querySelector('#mkPts');
     const nm = RULES.missOf(p.faces);
     const left = ck.budget - ck.points;
@@ -3248,7 +3263,7 @@ function editPencil(orig) {
     const hint = p.cap === 'evolve' && !RULES.missOf(p.faces) ? '\n（ミスの面がないと、しんかしても変わりません）' : '';
     wy.textContent = ck.ok ? hint.trim() : ck.why.join('\n') + hint;
     wy.classList.toggle('over', !ck.ok);
-    const sameBody = orig && JSON.stringify([orig.faces, orig.cap || 'none', orig.item || null]) === JSON.stringify([p.faces, p.cap || 'none', p.item || null]);
+    const sameBody = orig && JSON.stringify([orig.faces, orig.cap || 'none', orig.item || null, orig.hp ?? 100]) === JSON.stringify([p.faces, p.cap || 'none', p.item || null, p.hp ?? 100]);
     el.querySelector('#mkSave').disabled = !ck.ok && !sameBody;
     const op = el.querySelector('#mkOpts');
     op.classList.toggle('hidden', mk.slot < 0); op.innerHTML = '';
