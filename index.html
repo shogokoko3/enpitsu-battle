@@ -3115,7 +3115,7 @@ const RULE_TEXT = `・はじめ ${RULES.BASE_BUDGET}コスト。ミスの面を1
   '<br>・ミス1つで：こうげき40・かいしん45　ミス2つで：こうげき50・かいしん60　ミス3つで：かいしん80' +
   '<br>・こうげきの面（こうげき・かいしん・すいとり）は2つ以上いる' +
   '<br>・かいしんと もういっかいは1つまで、どくは2つまで' +
-  '<br>・形：6角がふつう。5角は ●−1（止めにくいが強い面がよく出る）、7角は ●+2（止めやすいが面が多い）';
+  '<br>・形：6角がふつう。5角はコスト枠 −1（止めにくいが強い面がよく出る）、7角はコスト枠 +2（止めやすいが面が多い）';
 const MK_COLORS = ['#2f6fd0', '#2f9a58', '#e3a000', '#7b4bb3', '#e8762b', '#1aa3a3', '#c8323a', '#d0559a', '#5a6270', '#7a5230'];
 let mk = null; // つくっているえんぴつ（見本を回す）
 
@@ -3236,7 +3236,7 @@ function editPencil(orig) {
     const sh = el.querySelector('#mkShape'); sh.innerHTML = '';
     for (const x of RULES.SHAPES) {
       const b = document.createElement('button'); b.className = 'shp' + (p.faces.length === x.n ? ' on' : '');
-      b.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><polygon points="${Array.from({ length: x.n }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI * 2 / x.n; return (10 * Math.cos(a)).toFixed(1) + ',' + (10 * Math.sin(a)).toFixed(1); }).join(' ')}"/></svg><b>${x.name}</b><small>${x.budget ? (x.budget > 0 ? '●+' : '●') + x.budget : 'ふつう'}</small>`;
+      b.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><polygon points="${Array.from({ length: x.n }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI * 2 / x.n; return (10 * Math.cos(a)).toFixed(1) + ',' + (10 * Math.sin(a)).toFixed(1); }).join(' ')}"/></svg><b>${x.name}</b><small>${`コスト枠 ${x.budget > 0 ? '+' : ''}${x.budget}`}</small>`;
       b.onclick = () => setShape(x.n);
       sh.appendChild(b);
     }
@@ -3248,7 +3248,7 @@ function editPencil(orig) {
       const b = document.createElement('button'); b.className = 'face' + (mk.slot === k ? ' on' : '');
       b.innerHTML = '<b></b><small></small><i>✎</i>';
       b.style.setProperty('--fc', RULES.isTrigger(f[0]) ? '#5a4636' : (FACE_COL[f[0]] || '#6b5a48'));
-      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = RULES.isTrigger(f[0]) ? 'キャップの面' : f[0] === 'miss' ? `● +${RULES.PER_MISS}` : ('●'.repeat(costOf(f)) || 'コストなし');
+      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = RULES.isTrigger(f[0]) ? 'キャップの面' : f[0] === 'miss' ? `コスト枠 +${RULES.PER_MISS}` : `コスト ${costOf(f)}`;
       b.onclick = () => { mk.slot = mk.slot === k ? -1 : k; paint(); };
       fx.appendChild(b);
     });
@@ -3260,7 +3260,7 @@ function editPencil(orig) {
       const ic = b.querySelector('.ic'); if (c.id === 'none') { ic.innerHTML = ART.mark('none', '#fff'); ic.style.background = '#9a8f84'; } else { ic.innerHTML = ART.cap(c.id, c.color); ic.classList.add('capart'); }
       b.querySelector('b').textContent = c.name;
       if (c.trigger) b.querySelector('small').replaceWith(capLine(c)); else b.querySelector('small').textContent = 'なにも付けない';
-      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>● ${c.cost} コスト</small>` : '');
+      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>コスト ${c.cost}</small>` : '');
       if (!hasCap(c.id)) continue;   // ガチャで手に入れるまで使えない（下にまとめて出す）
       if (c.id === 'gear' && p.cap === 'gear') {   // 選べるつるぎ・たての一覧
         // 説明の欄は capLine に置きかわっているので、その下に一覧を足す
@@ -3307,7 +3307,7 @@ function editPencil(orig) {
       const head = document.createElement('p'); head.textContent = `${mk.slot + 1}つ目の面を選ぶ`; op.appendChild(head);
       for (const o of FACE_OPTS) {
         const b = document.createElement('button'); b.className = 'opt';
-        b.textContent = o[0] === 'miss' ? `${label(o)}（コスト +${RULES.PER_MISS}）` : `${label(o)}（${o[2]}コスト${o[3] ? `・ミス${o[3]}つ必要` : ''}）`;
+        b.textContent = o[0] === 'miss' ? `${label(o)}（コスト枠 +${RULES.PER_MISS}）` : `${label(o)}（${o[2]}コスト${o[3] ? `・ミス${o[3]}つ必要` : ''}）`;
         if (o[3] > RULES.missOf(p.faces.filter((x, j) => j !== mk.slot))) b.classList.add('lock');
         if (RULES.isTrigger(o[0])) {
           const users = RULES.CAPS.filter((c) => c.trigger === o[0]);
