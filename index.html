@@ -768,6 +768,12 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .mk-hp-option input:focus-visible+.mk-hp-card{outline:2px solid #245ba0;outline-offset:2px}
 #mkHpHelp{color:#6b533d;font-size:12px;margin-top:6px}
 @media(max-width:340px){.mk-hp-value b{font-size:17px}.mk-hp-options{gap:4px}}
+.sheet.cap-scroll-sheet{padding:0;gap:0;overflow:hidden;overscroll-behavior:none}
+.sheet.cap-scroll-sheet::after{display:none}
+.sheet.cap-scroll-sheet>.topbar{position:relative;top:auto;margin:0;width:100%;max-width:none;flex:none}
+.sheet.cap-scroll-sheet>.cap-scroll{width:100%;max-width:none;flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;touch-action:pan-y;overflow-anchor:none}
+.cap-scroll-content{display:flex;flex-direction:column;gap:10px;width:100%;max-width:456px;margin-inline:auto;padding:12px calc(var(--sr) + 18px) calc(var(--sb) + 20px) calc(var(--sl) + 18px)}
+.cap-scroll-content>#gres:empty{display:none}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -2679,6 +2685,20 @@ function confetti(el) {
 }
 // キャップのこうかを「いつ起動」「起動したら」の行に分けて見せる
 function capHow(c) { return capLine(c, true); }
+// Keep the catalog header outside the scrollport on mobile.
+function pinCapHeader(el) {
+  const bar = el.querySelector(':scope > .topbar');
+  const scroll = document.createElement('div');
+  scroll.className = 'cap-scroll';
+  const content = document.createElement('div');
+  content.className = 'cap-scroll-content';
+  for (const child of Array.from(el.children)) {
+    if (child !== bar) content.appendChild(child);
+  }
+  scroll.appendChild(content);
+  el.appendChild(scroll);
+  el.classList.add('cap-scroll-sheet');
+}
 function gacha(result) {
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
   const el = sheet(`<h2>キャップガチャ</h2>
@@ -2689,6 +2709,7 @@ function gacha(result) {
     <button class="btn" id="spin" ${save.medals < GACHA_COST ? 'disabled' : ''}>回す（${GACHA_COST}メダル）<small class="left">あと ${Math.floor(save.medals / GACHA_COST)}回 回せる</small></button>
     <p class="gnote">メダルは対戦でもらえる（勝つと +40・負けても +10）<br>出やすさ ★ 50%・★★ 35%・★★★ 15%</p>
     <button class="btn sub" id="back">もどる</button>`);
+  pinCapHeader(el);
   el.querySelector('#gpeekw').onclick = capBook;
   el.querySelector('#gknob').onclick = () => { const b = el.querySelector('#spin'); if (!b.disabled) b.click(); };
   const dome = el.querySelector('#gdome'), bc = ['#7ab8e8', '#7ab8e8', '#c48af0', '#7ab8e8', '#c48af0', '#ffcf3a'];
@@ -2704,6 +2725,7 @@ function gacha(result) {
 function capBook() {
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
   const el = sheet(`<h2>キャップずかん ${all.filter((c) => hasCap(c.id)).length} / ${all.length}</h2><div class="list" id="gcol"></div><button class="btn sub" id="back">もどる</button>`);
+  pinCapHeader(el);
   capBookRows(el, all);
 }
 function capBookRows(el, all) {
