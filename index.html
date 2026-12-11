@@ -634,7 +634,7 @@ body.busy .skills .sk small{color:#bfb0a0!important}
 .mkstep{padding-bottom:40px!important}
 .skills .sk small{font-size:13px!important}
 .skills .sk .need{font-size:11px!important}
-:is(.sheet,.sheet-content)>p,.sheet .lead,.sheet .note,.sheet .small{color:#f5ead8!important}
+.sheet>p,.sheet .lead,.sheet .note,.sheet .small{color:#f5ead8!important}
 .sheet:not(.ov)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:150px;pointer-events:none;z-index:-1;opacity:.55;
 background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 150'%3E%3Cg transform='rotate(-12 70 100)'%3E%3Crect x='20' y='88' width='90' height='34' rx='6' fill='%23f2a0b0'/%3E%3Crect x='20' y='88' width='34' height='34' rx='6' fill='%233a6fd0'/%3E%3C/g%3E%3Cg transform='rotate(8 300 110)'%3E%3Crect x='210' y='104' width='150' height='16' rx='3' fill='%23e3a000'/%3E%3Cpath d='M360 104l22 8-22 8z' fill='%23f3d2a0'/%3E%3Crect x='196' y='104' width='16' height='16' rx='3' fill='%23f2a0b0'/%3E%3C/g%3E%3Cg fill='%23d8a878'%3E%3Ccircle cx='150' cy='130' r='5'/%3E%3Ccircle cx='168' cy='122' r='3'/%3E%3Ccircle cx='185' cy='134' r='4'/%3E%3C/g%3E%3C/svg%3E") center bottom/min(100%,460px) auto no-repeat}
 body.two .hud.pl0.turn{background:linear-gradient(90deg,rgba(47,111,208,.55),rgba(47,111,208,.25))!important}
@@ -668,8 +668,8 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .sheet.solid::before{content:"";position:fixed;top:0;bottom:0;left:22px;width:2px;background:rgba(230,90,90,.28);pointer-events:none;z-index:-1}
 .sheet.solid>.topbar{background:linear-gradient(180deg,#3d86e0,#2f6fd0)!important;color:#fff!important;box-shadow:0 4px 0 #1f56a8,0 8px 14px rgba(40,60,120,.25)!important}
 .sheet.solid>.topbar h2{color:#fff!important;text-shadow:0 2px 0 rgba(0,0,0,.25)}
-.sheet.solid h2{color:#4a2f17}
-.sheet.solid :is(.sheet-content>p,.lead),.sheet.solid .gnote,.sheet.solid .gtop small,.sheet.solid .sheet-content>small,.sheet.solid .rule2{color:#5a3d22!important;text-shadow:none!important}
+.sheet.solid>h2{color:#4a2f17}
+.sheet.solid>p,.sheet.solid .lead,.sheet.solid .gnote,.sheet.solid .gtop small,.sheet.solid>small,.sheet.solid .rule2{color:#5a3d22!important;text-shadow:none!important}
 .sheet.solid .lead b{color:#c8323a}
 .sheet.solid .row.lock,.sheet.solid .row:disabled{background:rgba(74,47,23,.05)!important;color:#7a6450!important;border:2px dashed rgba(74,47,23,.28)!important}
 .sheet.solid .row.lock small,.sheet.solid .row:disabled small,.sheet.solid .row.lock b,.sheet.solid .row:disabled b{color:#7a6450!important}
@@ -728,57 +728,6 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .sheet.solid>p.vdesk,.sheet .vdesk{margin:8px 0 2px;padding:6px 14px;border-radius:999px;background:#5a3d22;color:#ffe9b0!important;font-weight:900;font-size:15px;text-align:center}
 .vs{font-size:30px;font-weight:900;color:#d9412f;text-align:center;margin:2px 0;letter-spacing:.1em}
 .dtime{font-weight:800}
-.cap-intro{padding:16px}
-.cap-intro h2{margin:0 0 12px}
-.intro-caps{display:grid;gap:10px;text-align:left}
-.intro-cap{min-width:0;padding:10px 12px;background:#fff8ea;color:#392719;border-radius:12px}
-.intro-cap header{display:flex;align-items:center;gap:8px;padding-bottom:6px}
-.intro-art{width:42px;height:42px;flex:none}
-.intro-art svg{display:block;width:100%;height:100%}
-.intro-cap header p{margin:0;color:#6d5440;font-size:12px;overflow-wrap:anywhere}
-.intro-cap h3{margin:0;color:#392719;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
-.intro-cap dl{margin:0;display:grid;grid-template-columns:minmax(0,6.7em) minmax(0,1fr);gap:5px 8px;border-top:1px solid #dfcbb0;padding-top:7px;font-size:13px;line-height:1.45}
-.intro-cap dt{color:#6d4830;font-weight:800}
-.intro-cap dd{margin:0;overflow-wrap:anywhere;line-break:strict}
-.cap-intro #go{width:100%;margin-top:12px}
-@media(max-width:350px){.intro-cap dl{grid-template-columns:1fr;gap:1px}.intro-cap dd+dt{margin-top:4px}}
-
-.sheet.maker-sheet{padding:0;gap:0;overflow:hidden;overscroll-behavior:none}
-.sheet.maker-sheet::after{display:none}
-.sheet.maker-sheet>.topbar{position:relative;top:auto;margin:0;width:100%;max-width:none}
-.sheet.maker-sheet>.mk-scroll{flex:1 1 0;min-height:0;max-width:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;overflow-anchor:none}
-.mk-content{width:100%;max-width:460px;margin:0 auto;box-sizing:border-box;padding:12px calc(18px + var(--sr)) 18px calc(18px + var(--sl))}
-.maker-sheet .mkstep{padding-bottom:0!important}
-.sheet.maker-sheet>.mksave{position:relative;bottom:auto!important;margin:0!important;padding:10px calc(18px + var(--sr)) calc(10px + var(--sb)) calc(18px + var(--sl))!important;background:#fff5db!important}
-.mk-hp{margin:12px 0 10px;padding:0;border:0;min-width:0;text-align:left}
-.mk-hp legend{padding:0;margin-bottom:5px;font-size:15px;font-weight:900}
-.mk-hp-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.mk-hp-option{position:relative;min-width:0;cursor:pointer}
-.mk-hp-option input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
-.mk-hp-card{display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;box-sizing:border-box;padding:6px 2px;border:2px solid #cbbca3;border-radius:10px;background:#fffcf2;box-shadow:0 2px 0 #d9ccb6;color:#4a3220;text-align:center}
-.mk-hp-value{line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mk-hp-value small{font-size:10px;font-weight:800}
-.mk-hp-value b{font-size:19px;font-weight:900}
-.mk-hp-cost{font-size:11px;font-weight:800;white-space:nowrap}
-.mk-hp-option input:checked+.mk-hp-card{border-color:#98600c;background:#ffe294;box-shadow:0 2px 0 #98600c;color:#3b260a}
-.mk-hp-option input:checked+.mk-hp-card .mk-hp-cost::before{content:'✓ ';font-weight:900}
-.mk-hp-option input:focus-visible+.mk-hp-card{outline:2px solid #245ba0;outline-offset:2px}
-#mkHpHelp{color:#6b533d;font-size:12px;margin-top:6px}
-@media(max-width:340px){.mk-hp-value b{font-size:17px}.mk-hp-options{gap:4px}}
-/* The header stays outside the scrolling content on every sheet. */
-.sheet{padding:0;gap:0;overflow:hidden;overscroll-behavior:none}
-.sheet:not(.ov)::after{display:none}
-.sheet>.topbar{position:relative;top:auto;margin:0;width:100%;max-width:none;flex:none}
-.sheet.solid>.topbar{margin:0;width:100%}
-.sheet>.sheet-scroll,.sheet.maker-sheet>.mk-scroll{width:100%;max-width:none;flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;touch-action:pan-y;overflow-anchor:none}
-.sheet-content{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:100%;padding:calc(var(--st) + 20px) calc(var(--sr) + 18px) calc(var(--sb) + 20px) calc(var(--sl) + 18px)}
-.sheet-content>*{width:100%;max-width:420px;flex:none}
-.sheet>.topbar+.sheet-scroll>.sheet-content{padding-top:12px}
-.sheet.menu .sheet-content,.sheet.ov .sheet-content{justify-content:safe center}
-.sheet.menu .sheet-content{padding-top:calc(var(--st) + 58px);gap:12px}
-.sheet.menu .sheet-scroll{position:relative}
-.sheet-content>#gres:empty{display:none}
-.title{overscroll-behavior:none}
 .wait-spin{display:block;box-sizing:border-box;width:min(340px,100%);margin:4px auto 2px;overflow:hidden;border:1px solid #a98a61;border-radius:8px;background:#c18b59 url('data:image/webp;base64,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') center/100% 100% no-repeat;box-shadow:0 2px 0 #30463d35}
 .sheet-content>.wait-spin{max-width:340px}
 .wait-spin img{display:block;width:100%;height:auto}
@@ -1195,13 +1144,10 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
   ];
   const shapeOf = (n) => SHAPES.find((x) => x.n === n) || null;
   const budgetOf = (faces) => api.BUDGET_BY_MISS[Math.min(missOf(faces), api.BUDGET_BY_MISS.length - 1)] + ((shapeOf(faces.length) || SHAPES[1]).budget);
-  const HP_COST = Object.freeze({ 100: 0, 110: 1, 120: 2, 130: 4 });
-  function check(faces, cap, hp = 100) {
+  function check(faces, cap) {
     const why = [];
     if (!shapeOf(faces.length)) why.push('面の数は5・6・7のどれか');
-    const hpCost = HP_COST[hp];
-    if (hpCost === undefined) why.push('HPは100・110・120・130から選んでね');
-    const points = faces.reduce((a, f) => a + costOf(f), 0) + capOf(cap).cost + (hpCost ?? 0);
+    const points = faces.reduce((a, f) => a + costOf(f), 0) + capOf(cap).cost;
     const budget = budgetOf(faces);
     if (points > budget) why.push(`点数が${points - budget}点多い`);
     const miss = missOf(faces);
@@ -1243,7 +1189,7 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
     charge: 'ためる', drain: 'すいとり' + v, poison: 'どく', again: 'もういっかい',
     equip: 'そうび', evo: 'しんか', growf: 'せいちょう', geart: 'わざ', shave: 'けずる', twin: 'ぶんしん', lot: 'くじ', jet: 'ロケット', mag: 'じしゃく', curse: 'のろう', erase: 'けす', mirror: 'うつす',
     shavet: 'けずりカス+3', twint: '分身', lott: 'くじ', jett: 'ロケット', magt: 'じしゃく', curset: 'のろい', eraset: 'けしゴム', mirrort: 'かがみ', evot: 'しんか' + v, growt: 'せいちょう' })[k] || k;
-  var api = { label, needOf, HP_COST, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, SHAPES, shapeOf, capFaces, isTrigger, TRIGGER_NAME, EQUIP, equipOf };
+  var api = { label, needOf, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, SHAPES, shapeOf, capFaces, isTrigger, TRIGGER_NAME, EQUIP, equipOf };
   // 前の形（つるぎキャップ・たてキャップ）で作った鉛筆は、装備キャップとして読む
   api.fixCap = (id) => (id === 'sword' || id === 'shield' ? 'gear' : id);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -1760,7 +1706,7 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 </script>
 <script>
 // えんぴつバトルの絵（絵文字の代わり）。どれも 64×64 の SVG。
-// ART.cap(id, color)  … キャップの絵（六角軸・道具のしるし）
+// ART.cap(id, color)  … キャップの絵（顔つき・しるしのバッジつき）
 // ART.mark(id, color) … しるしだけ（剣・盾・キャップの印）
 // ART.menu(id)        … メニューのアイコン
 // ART.img(id, color)  … canvas に描くための Image（しるし・白）
@@ -1907,9 +1853,9 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
   };
   const svg = (inner, cls) => `<svg class="${cls || 'art'}" viewBox="0 0 64 64" aria-hidden="true">${inner}</svg>`;
   function mark(id, color) { return svg(`<g fill="${color || 'currentColor'}" color="${color || 'currentColor'}">${MARK[id] || MARK.none}</g>`); }
-  // 六角軸に沿うキャップと、道具の印刷面。
-  const capOutline = 'M7 23l9-9h39l7 8v20l-7 8H16l-9-9z';
-  function cap(id, color = '#888888') {
+  // 鉛筆キャップ: 丸い頭の筒＋ツヤ＋顔＋右下にしるしのバッジ
+  function cap(id, color) {
+    color = color || '#888';
     if (Object.hasOwn(CAP_MOTIFS, id)) {
       const edge = shade(color, .47);
       return svg(
@@ -1919,20 +1865,24 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
         `<path d="M15 52h34" fill="none" stroke="${shade(color, 1.6)}" stroke-width="3"/></g>` +
         `<g transform="translate(4 -1) scale(.88)">${CAP_MOTIFS[id]}</g>`, 'art cap');
     }
-    const ink = shade(color, 0.46);
+    const dk = shade(color, 0.62), lt = shade(color, 1.45);
+    const m = `<g transform="translate(38.5 38.5) scale(.39)" fill="${color}" color="${color}">${MARK[id] || MARK.none}</g>`;
     return svg(
-      `<g transform="translate(0 3.5) scale(1 .89)"><path d="${capOutline}" fill="${color}" stroke="${ink}" stroke-width="2"/>` +
-      `<path d="m7 23 9-9h39l7 8H16z" fill="${shade(color, 1.55)}"/>` +
-      `<path d="m7 41 9 9h39l7-8H16z" fill="${shade(color, 0.65)}"/>` +
-      `<path d="M16 15v34" stroke="${ink}" stroke-width="2"/>` +
-      `<path d="M21 22h32l5 4v12l-5 4H21z" fill="#fff5df"/>` +
-      `<path d="M24 25v14m3-14v14m21-14v14m3-14v14" stroke="${color}" opacity=".55"/>` +
-      `<g transform="translate(27 21) scale(.34)" fill="${ink}" color="${ink}">${MARK[id] || MARK.none}</g></g>`, 'art cap');
+      `<path d="M12 58V30C12 14 20 5 32 5s20 9 20 25v28z" fill="${dk}"/>` +
+      `<path d="M14 54V30C14 16 21 8 32 8s18 8 18 22v24z" fill="${color}"/>` +
+      `<path d="M18 30C18 18 23 11 31 10c-6 4-9 10-9 20z" fill="${lt}" opacity=".9"/>` +
+      `<rect x="12" y="50" width="40" height="9" rx="3" fill="${dk}"/><rect x="14" y="51.5" width="36" height="3" rx="1.5" fill="${lt}" opacity=".5"/>` +
+      `<ellipse cx="25" cy="31" rx="3.2" ry="4" fill="${D}"/><ellipse cx="39" cy="31" rx="3.2" ry="4" fill="${D}"/>` +
+      `<circle cx="26.2" cy="29.6" r="1.3" fill="#fff"/><circle cx="40.2" cy="29.6" r="1.3" fill="#fff"/>` +
+      `<ellipse cx="20" cy="38" rx="3.5" ry="2" fill="#ff8fa3" opacity=".7"/><ellipse cx="44" cy="38" rx="3.5" ry="2" fill="#ff8fa3" opacity=".7"/>` +
+      `<path d="M28 38q4 4 8 0" fill="none" stroke="${D}" stroke-width="2" stroke-linecap="round"/>` +
+      `<circle cx="51" cy="51" r="12" fill="#fff" stroke="${dk}" stroke-width="2.5"/>${m}`, 'art cap');
   }
+  // まだ持っていないキャップの影
   function sil(rarity) {
-    const color = ['#8a7d70', '#7ab8e8', '#b98af0', '#f2c230'][rarity || 0];
-    return svg(`<path d="${capOutline}" transform="translate(0 3.5) scale(1 .89)" fill="${shade(color, .7)}"/>` +
-      '<text x="34" y="41" text-anchor="middle" font-size="25" font-weight="900" fill="#fff" font-family="sans-serif">?</text>', 'art cap');
+    const c = ['#8a7d70', '#7ab8e8', '#b98af0', '#f2c230'][rarity || 0];
+    return svg(`<path d="M12 58V30C12 14 20 5 32 5s20 9 20 25v28z" fill="${shade(c, 0.7)}"/><path d="M14 54V30C14 16 21 8 32 8s18 8 18 22v24z" fill="${c}" opacity=".55"/><rect x="12" y="50" width="40" height="9" rx="3" fill="${shade(c, 0.7)}"/>` +
+      '<text x="32" y="42" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" font-family="sans-serif">?</text><path d="M48 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/>', 'art cap');
   }
   // メニューのアイコン（色つきの丸の上に白で描く）
   const MENU = {
@@ -1942,7 +1892,7 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
     make: '<path d="M14 50l4-14 26-26 10 10-26 26z" fill="#fff"/><path d="M14 50l4-14 10 10z" fill="#ffd9a8"/><path d="M14 50l2-6 4 4z" fill="#3a2716"/><path d="M40 14l10 10" stroke="#e2483d" stroke-width="6"/>',
     gacha: '<circle cx="32" cy="34" r="20" fill="#fff"/><path d="M12 34a20 20 0 0 1 40 0z" fill="#ffcf3a"/><path d="M12 34h40" stroke="#3a2716" stroke-width="3"/><circle cx="32" cy="34" r="5" fill="#fff" stroke="#3a2716" stroke-width="3"/><path d="M22 20l3 4M42 20l-3 4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
     book: '<path d="M10 14c8-2 16 0 22 4 6-4 14-6 22-4v36c-8-2-16 0-22 4-6-4-14-6-22-4z" fill="#fff"/><path d="M32 18v36" stroke="#3a2716" stroke-width="3"/><path d="M16 24h10M16 31h10M38 24h10M38 31h10" stroke="#c9b597" stroke-width="3" stroke-linecap="round"/>',
-    capbook: '<path d="M8 24l9-9h32l7 8v18l-7 8H17l-9-9z" fill="#fff"/><path d="M17 17v30m6-22h25m-25 7h20m-20 7h15" stroke="#3a2716" stroke-width="3"/>',
+    capbook: '<path d="M18 54V32c0-12 6-20 14-20s14 8 14 20v22z" fill="#fff"/><rect x="16" y="48" width="32" height="8" rx="3" fill="#fff"/><circle cx="27" cy="32" r="2.5" fill="#3a2716"/><circle cx="37" cy="32" r="2.5" fill="#3a2716"/><path d="M28 39q4 3 8 0" stroke="#3a2716" stroke-width="2" fill="none" stroke-linecap="round"/>',
     key: '<circle cx="22" cy="32" r="12" fill="none" stroke="#fff" stroke-width="6"/><path d="M33 32h22M47 32v10M54 32v7" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
     rank: '<path d="M14 14h36v10c0 10-8 18-18 18S14 34 14 24z" fill="#fff"/><path d="M14 18H6c0 8 4 12 10 12M50 18h8c0 8-4 12-10 12" fill="none" stroke="#fff" stroke-width="4"/><rect x="28" y="42" width="8" height="8" fill="#fff"/><rect x="20" y="50" width="24" height="6" rx="2" fill="#fff"/>',
     dice: '<rect x="12" y="12" width="40" height="40" rx="9" fill="#fff"/><g fill="#3a2716"><circle cx="23" cy="23" r="4"/><circle cx="41" cy="41" r="4"/><circle cx="32" cy="32" r="4"/></g>',
@@ -1991,8 +1941,7 @@ if (!save.caps) save.caps = [...new Set((save.custom || []).map((c) => c.cap).fi
 const hasCap = (id) => id === 'none' || save.caps.includes(id);
 const GACHA_COST = 50, DUP_BACK = 20;
 const RARITY_W = { 1: 50, 2: 35, 3: 15 };
-let lap = 1;   // 2周目はキャップと高HPで再戦する
-const rematchHp = { sota: 140, yui: 140, kenji: 140, mio: 145, go: 145, bancho: 150 };
+let lap = 1;   // ライバル戦の周回。2周目はライバルがキャップを付けてくる
 const lapDone = () => (lap === 2 ? save.beaten2 : save.beaten);
 const lap2Open = () => save.beaten.includes(D.RIVALS[D.RIVALS.length - 1].id);
 // ライバルが使うえんぴつ（2周目はキャップ付き）
@@ -2001,7 +1950,7 @@ const rivalPencil = (rv) => {
   if (lap !== 2) return p;
   const faces = p.faces.map((f) => f.slice());
   faces[rv.cap2Slot] = [RULES.capOf(rv.cap2).trigger, 0];
-  return Object.assign({}, p, { hp: rematchHp[rv.id], cap: rv.cap2, item: rv.cap2Item || null, faces });
+  return Object.assign({}, p, { cap: rv.cap2, item: rv.cap2Item || null, faces });
 };
 const store = () => { try { localStorage.setItem('enpitsu-battle-v2', JSON.stringify(save)); } catch (e) {} };
 
@@ -2010,7 +1959,7 @@ const store = () => { try { localStorage.setItem('enpitsu-battle-v2', JSON.strin
 // サーバーは同じ engine.js で手を当てて確かめ（審判）、勝敗とレートを決める。
 // 運（えんぴつの向き・くじ）は、対戦ごとにサーバーが配る種から作る共通の乱数で、両方の画面とサーバーがそろう。
 // 切れても30秒はサーバーが対戦を残し、つなぎ直すと手の記録から続きを組み立てる。
-const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://enpitsu-battle-api.tsmanager.workers.dev';
+const API = /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://enpitsu-battle-api.tsmanager.workers.dev';   // アプリ(capacitor://localhost)は本番へ
 if (!save.net) {
   const r = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join('');
   save.net = { id: (crypto.randomUUID ? crypto.randomUUID() : r(32)), secret: r(40), name: '' }; store();
@@ -2199,42 +2148,26 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
   g.beginPath(); g.moveTo(x1 + tip * 0.68, cy - (cy - yTop) * 0.32); g.lineTo(x1 + tip, cy); g.lineTo(x1 + tip * 0.68, cy + (yBot - cy) * 0.32); g.closePath(); g.fill();
   const capInfo = p.cap && p.cap !== 'none' && (RULES.equipOf(p.item) || RULES.capOf(RULES.fixCap(p.cap)));
   if (capInfo) { // 先にかぶせるキャップ（キャップにも6つの面がある）
-    const left = x1 - 16, right = x1 + tip + 8;
-    const top = yTop - 3, bottom = yBot + 3;
-    const capId = RULES.fixCap(p.cap), base = p.baseFaces || p.faces;
-    g.save();
-    g.beginPath();
-    g.moveTo(left, top);
-    g.lineTo(right - 6, top);
-    g.lineTo(right, top + 6);
-    g.lineTo(right, bottom - 6);
-    g.lineTo(right - 6, bottom);
-    g.lineTo(left, bottom);
-    g.closePath();
-    g.fillStyle = shade(capInfo.color, .58);
-    g.fill();
-    g.clip();
-    const icon = ART.img(RULES.equipOf(p.item) ? p.item : capId, '#392d22');
-    for (const { j, c, yA, yB } of strips) {
-      const height = yB - yA, center = (yA + yB) / 2;
-      g.fillStyle = shade(capInfo.color, .75 + .47 * c);
-      g.fillRect(left + 5, yA, right - left - 10, height);
-      if (height < 12) continue;
-      g.fillStyle = p.capOn ? '#fff3c7' : '#f6e8cd';
-      g.fillRect(left + 10, yA + 2, right - left - 20, height - 3);
-      const size = Math.min(15, height - 4);
-      if (icon.complete && icon.naturalWidth) g.drawImage(icon, left + 12, center - size / 2, size, size);
-      const face = capFaceLabel(capId, base[j], p.lv, p.item);
-      g.fillStyle = '#392d22';
-      g.font = '900 10px "M PLUS Rounded 1c", sans-serif';
-      g.textAlign = 'left';
-      g.textBaseline = 'middle';
-      if (face) g.fillText(face, left + 14 + size, center, right - left - 25 - size);
+    const cx0 = x1 - 6, cx1 = x1 + tip + 8, nose = 22, h = yBot - yTop, base = p.baseFaces || p.faces;
+    g.fillStyle = shade(capInfo.color, 0.8);
+    g.beginPath(); g.roundRect(cx0, yTop - 3, cx1 - cx0, h + 6, [3, h / 2 + 3, h / 2 + 3, 3]); g.fill();
+    for (const st of strips) {
+      g.fillStyle = shade(capInfo.color, 0.72 + 0.5 * st.c);
+      g.fillRect(cx0, st.yA - 2 * (st.yA < cy ? 1 : 0), cx1 - nose - cx0, st.yB - st.yA + 0.6);
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(cx0, st.yA, cx1 - nose - cx0, 0.8);
+      const hh = (st.yB - st.yA) / R, t = capFaceLabel(RULES.fixCap(p.cap), base[st.j], p.lv, p.item);
+      if (hh > 0.12 && t && cx1 - nose - cx0 > 60) {
+        g.save(); g.translate(cx0 + (cx1 - nose - cx0) / 2, (st.yA + st.yB) / 2); g.scale(1, hh);
+        g.fillStyle = `rgba(255,255,255,${(p.capOn ? 0.45 : 0.25) + (p.capOn ? 0.55 : 0.3) * st.c})`;
+        g.font = '900 12px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(t, 0, 1); g.restore();
+      }
     }
-    g.fillStyle = 'rgba(255,255,255,.38)';
-    g.fillRect(left + 5, top + 1, right - left - 12, 2);
-    g.fillRect(left + 5, top, 2, bottom - top);
-    g.restore();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(cx0 + 3, yTop - 1, 2, h + 2);
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.roundRect(cx0 + 2, yTop - 1, cx1 - nose - cx0 - 4, Math.max(2, h * 0.22), 2); g.fill();   // 丸い先にははみ出さない
+    g.fillStyle = '#fff'; g.font = '900 15px "M PLUS Rounded 1c", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    { const im = ART.img(RULES.equipOf(p.item) ? p.item : RULES.fixCap(p.cap)); const z = Math.min(18, h * 0.9); if (im.complete && im.naturalWidth) g.drawImage(im, cx1 - nose / 2 - 2 - z / 2, cy - z / 2, z, z); else im.onload = () => {}; }
+    if (!p.capOn) { g.fillStyle = 'rgba(30,30,40,.06)'; g.beginPath(); g.roundRect(cx0, yTop - 3, cx1 - cx0, h + 6, [3, h / 2 + 3, h / 2 + 3, 3]); g.fill(); }
   }
   if (p.capOn) { g.strokeStyle = 'rgba(255,224,102,.9)'; g.lineWidth = 2.5; g.strokeRect(x0 - 1, yTop - 1, x1 - x0 + 2, yBot - yTop + 2); }
   g.fillStyle = '#c9ccd2'; g.fillRect(x0 - 12, yTop, 12, yBot - yTop);
@@ -2358,8 +2291,7 @@ function launch(w0, dampK) {
   const weak = sides[turn].weak, fence = !!sides[turn].fence;
   const mkb = E.makeBody(G, w0, dampK);
   if (mkb.weak) { say('じしゃくに引っぱられて、転がりが弱い…'); hud(); }
-  pen.body = mkb.body; pen.ticks = 0; pen.ints = []; pen.intsJ = 0; pen.req = null; pen.waitLand = null; pen.landAt = 0;
-  if (mode === 'online') net.roll++;
+  pen.body = mkb.body; pen.ticks = 0; pen.ints = []; pen.intsJ = 0; pen.req = null; pen.waitLand = null;
   pen.launchP = { w0, dk: dampK, th: G.th, fence, weak, n: E.nOf(sides[turn]) };
   pen.cpuTrigY = PASS_Y + R * (1 + Math.random() * 5); pen.cpuChecked = false;
   pen.drag = 0; acc = 0; state = 'rolling';
@@ -2374,10 +2306,7 @@ function step(dt) {
   if (state !== 'rolling') { slow += (1 - slow) * 0.1; zoom += (1 - zoom) * 0.08; return; }
   const b = pen.body;
   const remoteRoll = mode === 'online' && turn === 1 && !net.bot;
-  if (pen.waitLand && !pen.falling) {
-    if (!remoteRoll && performance.now() >= pen.landAt) settleRoll(pen.waitLand);
-    return;
-  }
+  if (pen.waitLand && !pen.falling) return;   // 相手の転がり: 止まった結果が届くまで待つ
   if (pen.falling) {
     pen.falling += dt; b.th += b.w * dt * TS * 0.5; b.y -= R * b.w * dt * TS * 0.5;
     pen.th = b.th; pen.y = b.y;
@@ -2399,19 +2328,8 @@ function step(dt) {
   }
   pen.th = b.th; pen.y = b.y;
   if (!res && !pen.cpuChecked && b.y < pen.cpuTrigY) { pen.cpuChecked = true; cpuInterrupt(); }
-  if (!res) return;
-  if (remoteRoll) { pen.waitLand = res; return; }
-  // 相手の画面で止まる前に押された割りこみを、短い通信猶予の間に受け取る。
-  if (mode === 'online' && !net.bot && ['blow', 'bang'].some((k) => E.canSkill(G, 1, k, true))) {
-    pen.waitLand = res;
-    pen.landAt = performance.now() + 650;
-    return;
-  }
-  settleRoll(res);
-}
-function settleRoll(res) {
-  pen.waitLand = null;
-  canon({ k: 'land', kind: res, th: pen.body.th });
+  if (res && remoteRoll && !net.bot) { pen.waitLand = res; return; }
+  if (res) canon({ k: 'land', kind: res, th: b.th });
   if (res === 'fall') { pen.falling = 0.0001; tone(520, 0.7, 'triangle', 0.15, 80); renderSkills(); return; }
   if (res) finish(res);
 }
@@ -2567,20 +2485,8 @@ function beginTurn() {
 }
 
 // ---------- メニュー ----------
-function wrapSheetContent(el) {
-  const topbar = el.querySelector(':scope > .topbar');
-  const scroll = document.createElement('div');
-  scroll.className = 'sheet-scroll';
-  const content = document.createElement('div');
-  content.className = 'sheet-content';
-  for (const child of Array.from(el.children)) {
-    if (child !== topbar) content.appendChild(child);
-  }
-  scroll.appendChild(content);
-  el.appendChild(scroll);
-}
-function sheet(html, { editor = false } = {}) {
-  const el = $('sheet'); el.innerHTML = html; el.className = 'sheet solid';
+function sheet(html) {
+  const el = $('sheet'); el.innerHTML = html; el.className = 'sheet solid'; el.scrollTop = 0;
   const back = el.querySelector('#back, #mkBack'), h = el.querySelector(':scope > h2');
   if (back && h) {   // 見出しの左に「もどる」（長い画面でも上で戻れる）
     const bar = document.createElement('div'); bar.className = 'topbar';
@@ -2590,7 +2496,6 @@ function sheet(html, { editor = false } = {}) {
     if (mode === 'two') m.style.visibility = 'hidden';
     back.classList.add('hidden');
   }
-  if (!editor) wrapSheetContent(el);
   return el;
 }
 // 対戦の上に重ねる画面（机が透けて見える）
@@ -2698,10 +2603,6 @@ function pencilRow(p, owned, extra) {
   b.innerHTML = `<span class="ph"><b></b><span class="tag"></span></span><small class="pn"></small><span class="pb"></span>`;
   b.querySelector('b').textContent = owned ? p.name : '？？？';
   if (owned && p.faces && p.faces.length !== 6) { const sh = document.createElement('i'); sh.className = 'pshape'; sh.textContent = p.faces.length + '角'; b.querySelector('b').after(sh); }
-  if (owned) {
-    const hp = document.createElement('i'); hp.className = 'pshape';
-    hp.textContent = `HP ${p.hp ?? 100}`; b.querySelector('b').after(hp);
-  }
   const cap = owned && p.cap && p.cap !== 'none' && RULES.capOf(p.cap);
   b.querySelector('.pn').textContent = owned ? (cap ? cap.name + ' 付き' : p.note) : 'ライバルに勝つと手に入る';
   if (cap) { const ci = document.createElement('i'); ci.className = 'pncap'; ci.innerHTML = ART.cap(cap.id, cap.color); b.querySelector('.pn').prepend(ci); }
@@ -2834,7 +2735,7 @@ function onlineSides(m) {
 }
 function onlineReset(m) {
   if (m.simul) m.clockOffset=m.now-Date.now();
-  net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed); net.roll = 0;
+  net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed);
   net.endMsg = null; net.paid = false; net.waitEquip = null; net.localEnd = false; net.again = false;
   mode = 'online'; net.onMsg = null; desk = E.deskOf(m.desk).stage;   // 対戦ごとにランダムな机
   save.net.live = Date.now(); store();   // 開きなおしたときに続きを探す印
@@ -2898,12 +2799,14 @@ function netPump() {
     const d = net.q[0], remoteAim = state === 'aim' && turn === 1;
     if (d.k === 'skill' && SK[d.s]) { if (!remoteAim) break; applySkill(1, d.s); }
     else if (d.k === 'req' && SK[d.s]) {
-      if (!receiveInterrupt(d)) netSend({ t: 'g', d: { k: 'late', s: d.s, id: d.id } });
+      // 自分が転がしている最中に、相手が割りこんだ。今の歩数で当てて、歩数を返す（止まったあとなら返す）
+      if (state === 'rolling' && turn === 0 && pen && pen.body && !pen.falling && E.canSkill(G, 1, d.s, true)) applySkill(1, d.s);
+      else netSend({ t: 'g', d: { k: 'late', s: d.s } });
     } else if (d.k === 'int' && SK[d.s]) {
-      // 確定した歩数を使い、同じ位置から転がりを計算する
+      // 相手の画面が決めた歩数。手元で先に当てた分を、その歩数で当てなおす
       if (state === 'rolling' && turn === 1 && pen && pen.launchP) { pen.ints.push({ s: d.s, at: d.at }); pen.req = null; reRoll(); }
     } else if (d.k === 'late' && SK[d.s]) {
-      if (pen && pen.req === d.s && (d.id == null || d.id === String(net.roll))) { const me = sides[0]; me.chips = Math.min(MAX_CHIPS, me.chips + SK[d.s].cost); me.usedInt = false; pen.req = null; if (state === 'rolling' && turn === 1) reRoll(); hud(); renderSkills(); say('割りこみが間に合わなかった（けずりカスはもどった）'); }
+      if (pen && pen.req === d.s) { const me = sides[0]; me.chips = Math.min(MAX_CHIPS, me.chips + SK[d.s].cost); me.usedInt = false; pen.req = null; if (state === 'rolling' && turn === 1) reRoll(); hud(); renderSkills(); say('割りこみが間に合わなかった（けずりカスはもどった）'); }
     } else if (d.k === 'launch') { if (!remoteAim) break; launch(d.w0, d.dk); }
     else if (d.k === 'land') {
       if (!(state === 'rolling' && turn === 1 && pen && pen.body)) break;
@@ -2924,39 +2827,16 @@ function netPump() {
     if (left !== net.warned) { net.warned = left; say(`はやく はじいて！ あと${left}秒で負けになる`); }
   }
 }
-// 押した側が送った歩数で当てる。旧版からの要求は受け取った歩数を使う。
-function receiveInterrupt(d) {
-  if (d.id != null && d.id !== String(net.roll)) return false;
-  if (state !== 'rolling' || turn !== 0 || !pen?.launchP || pen.falling || SK[d.s]?.when !== 'int' ||
-      !E.canSkill(G, 1, d.s, true)) return false;
-  const at = d.at ?? pen.ticks;
-  if (!Number.isInteger(at) || at < 0 || at >= 480 * 60) return false;
-  if (pen.waitLand && at >= pen.ticks) return false;
-  if (at > pen.ticks) {
-    const L = pen.launchP;
-    const body = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n);
-    body.fence = L.fence;
-    if (at >= E.rollOut(body, desk, pen.ints, intOn).ticks) return false;
-  }
-  E.skill(G, 1, d.s, null);
-  pen.ints.push({ s: d.s, at });
-  if (at < pen.ticks) reRoll();
-  if (pen.waitLand) pen.landAt = performance.now();
-  intFx(1, d.s);
-  hud(); renderSkills();
-  canon({ k: 'int', s: d.s, at });
-  return true;
-}
-// 確定した割りこみを含めて、今の歩数まで転がりを計算しなおす。
+// 相手の転がりを、はじめから今の歩数まで計算しなおす（割りこみの歩数が届いたとき）
 function reRoll() {
   const L = pen.launchP, b = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n); b.fence = L.fence;
   const ints = pen.ints.slice().sort((x, y) => x.at - y.at); pen.ints = ints;
-  let j = 0, res = null, t = 0;
-  for (; t < pen.ticks && !res; t++) {
+  let j = 0, res = null;
+  for (let t = 0; t < pen.ticks; t++) {
     while (j < ints.length && ints[j].at <= t) { intOn(ints[j], b); j++; }
-    res = P.tick(b, desk);
+    res = P.tick(b, desk); if (res) break;
   }
-  pen.body = b; pen.ticks = t; pen.intsJ = j; pen.th = b.th; pen.y = b.y;
+  pen.body = b; pen.intsJ = j; pen.th = b.th; pen.y = b.y;
   pen.waitLand = res || null;
 }
 const onlineReason = (m) => ({ left: m.winner ? '相手が抜けた' : '通信が切れたまま戻れなかった', idle: m.winner ? '相手が時間切れ' : '時間切れ', resign: m.winner ? '相手がやめた' : 'とちゅうでやめた',
@@ -3028,10 +2908,7 @@ function onlineResume(m) {
   onlineReset(m);
   if ((m.simul && !m.duelChips) || (!m.simul && (m.physicalOrder || m.order) && !m.log.length)) return start([m.me.pencil, m.opp.pencil]);
   const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat, m.desk, m.physicalOrder && !m.simul, m.duelChips);
-  for (const e of m.log) {
-    E.apply(M, e.seat, e.d);
-    if (e.d.k === 'launch') net.roll++;
-  }
+  for (const e of m.log) E.apply(M, e.seat, e.d);
   const mine = M.sides[seat], his = M.sides[1 - seat], fresh = onlineSides(m);
   for (const k of ['name', 'human', 'ai', 'remote']) { mine[k] = fresh[0][k]; his[k] = fresh[1][k]; }
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
@@ -3048,8 +2925,8 @@ function onlineResume(m) {
     const b0 = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n || E.nOf(sides[turn])); b0.fence = L.fence;
     const r = E.rollOut(b0, desk, pen.ints, intOn);
     pen.body = b0; pen.th = b0.th; pen.y = b0.y; pen.ticks = r.ticks; pen.intsJ = pen.ints.length;
-    pen.waitLand = r.r;
-    if (turn === 0 || net.bot) pen.landAt = performance.now();
+    if (turn === 0) { canon({ k: 'land', kind: r.r, th: r.th }); setTimeout(() => finish(r.r), 300); }
+    else pen.waitLand = r.r;
   } else if (M.phase === 'choose') {
     state = 'choose';
     const my = bid, next = () => { if (my !== bid) return; if (sides.some((s) => s.hp <= 0)) return end(); if (!M.again) turn = 1 - turn; beginTurn(); };
@@ -3276,12 +3153,12 @@ function rivals() {
   if (lap2Open()) {
     [1, 2].forEach((n) => {
       const b = document.createElement('button'); b.className = 'lapb' + (lap === n ? ' on' : '');
-      b.textContent = n === 1 ? '1周目' : '2周目（高HP再戦）';
+      b.textContent = n === 1 ? '1周目' : '2周目（キャップあり）';
       b.onclick = () => { lap = n; rivals(); };
       el.querySelector('#laps').appendChild(b);
     });
   }
-  el.querySelector('#lapNote').textContent = lap === 2 ? '2周目：キャップ付きのライバルに再戦。相手の基礎HPは140〜150' : '勝つと相手のえんぴつが手に入る';
+  el.querySelector('#lapNote').textContent = lap === 2 ? '2周目：ライバルがえんぴつにキャップを付けてくる' : '勝つと相手のえんぴつが手に入る';
   const done = lapDone();
   D.RIVALS.forEach((rv, i) => {
     const open = i === 0 || done.includes(D.RIVALS[i - 1].id), won = done.includes(rv.id);
@@ -3293,7 +3170,7 @@ function rivals() {
     b.querySelector('b').textContent = `${i + 1}. ${open ? rv.name : '？？？'}`;
     const capTxt = lap === 2 ? '＋' + RULES.capOf(rv.cap2).name + (rv.cap2Item ? `（${RULES.equipOf(rv.cap2Item).name}）` : '') : '';
     const sm = b.querySelector('small');
-    if (open) { sm.innerHTML = '<span></span><br><span></span>'; sm.children[0].textContent = 'えんぴつ：' + (won || lap === 2 ? p.name + capTxt + (lap === 2 ? ` ／ HP ${rematchHp[rv.id]}` : '') : '？？？'); sm.children[2].textContent = '机：' + rv.desk; }
+    if (open) { sm.innerHTML = '<span></span><br><span></span>'; sm.children[0].textContent = 'えんぴつ：' + (won || lap === 2 ? p.name + capTxt : '？？？'); sm.children[2].textContent = '机：' + rv.desk; }
     else sm.innerHTML = AI('lock', '#c9bba8') + '前の相手に勝つと出てくる';
     b.querySelector('.tag').textContent = won ? '✓ もう一回' : open ? 'ちょうせん ▶' : '';
     b.onclick = () => { rival = rv; pick(0, []); };
@@ -3307,7 +3184,7 @@ function pick(who, chosen) {
   const lead = mode === 'two' ? ((who === 0 ? '<p class="pbadge p1">' + PDOT(0) + ' <span class="pnm"></span> がえらぶ</p>' : '<p class="pbadge p2">' + PDOT(1) + ' こうたい！ <span class="pnm"></span> がえらぶ</p>') +
       `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
       (who === 0 ? '<p class="lead">1台を2人でこうたいして使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">${PDOT(0)} ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
-    : mode === 'online' ? '<p class="lead">オンラインに 持ちこむえんぴつを えらんでね<br>HP110以上の自作えんぴつは、この端末での対戦で使えます</p>'
+    : mode === 'online' ? '<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
     : !rival ? '<p class="lead">オンラインで つかうえんぴつをタップしてね</p>'
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかうえんぴつをタップしてね</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか など', 'キャップの面。出るとキャップが強くなる']];
@@ -3325,7 +3202,7 @@ function pick(who, chosen) {
   }
   if (quickP) { const q = document.createElement('button'); q.className = 'btn quick'; q.innerHTML = `${AI('bolt', '#3a2716')}おすすめの「${quickP.name}」ですぐ勝負 ▶`; q.onclick = () => start([quickP]); el.querySelector('.legend').before(q); }
   const rec = mode === 'rival' ? save.owned[save.owned.length - 1] : null;
-  const mine = (save.custom || []).filter((x) => RULES.check(x.faces, x.cap, x.hp).ok && (mode !== 'online' || (x.hp ?? 100) === 100));
+  const mine = (save.custom || []).filter((x) => RULES.check(x.faces, x.cap).ok);
   const recP = D.PENCILS.find((x) => x.id === rec);
   for (const p of (recP && save.owned.length > 1 ? [recP] : []).concat(mine, D.PENCILS.filter((x) => x !== recP || save.owned.length <= 1))) {
     if (mode === 'online' && p.boss) continue;
@@ -3680,34 +3557,16 @@ function startBattle(first) {
   if (!withCap.length) return beginTurn();
   // キャップがあるときは、はじめに何が自動で起きるかを見せる
   state = 'intro';
-  const el = overlay(`<div class="pcard cap-intro"><h2>キャップのこうか</h2>
-    <div class="intro-caps"></div>
-    <button class="btn" id="go">はじめる</button></div>`);
-  const list = el.querySelector('.intro-caps');
+  const el = overlay(`<div class="pcard"><h2>${AI('star', '#ffe066')}キャップのこうか</h2><p class="lead">えんぴつの「キャップの面」が出ると、キャップが<b>パワーアップ</b>！</p><div class="list" id="capl"></div>
+    <p class="rule2">対戦中にこのマークを押すと、説明が出るよ<br><span class="capdemo" style="background:${RULES.capOf(withCap[0].cap).color}"><i class="cm">${ART.mark(withCap[0].cap, '#fff')}</i>「${RULES.TRIGGER_NAME[RULES.capOf(withCap[0].cap).trigger]}」が出たら</span></p><div class="list"><button class="btn" id="go">はじめる</button></div></div>`);
   for (const x of withCap) {
-    const cap = RULES.capOf(x.cap);
-    const equipment = RULES.equipOf(x.base.item);
-    const card = document.createElement('section');
-    card.className = 'intro-cap';
-    card.innerHTML = '<header><span class="intro-art"></span><div><p></p><h3></h3></div></header><dl></dl>';
-    card.querySelector('.intro-art').innerHTML = ART.cap(cap.id, cap.color);
-    card.querySelector('header p').textContent = x.name;
-    card.querySelector('h3').textContent = cap.name;
-    const trigger = RULES.TRIGGER_NAME[cap.trigger];
-    const effects = [
-      ['いつ発動？', `「${trigger}」の面が出たとき`],
-      ['その面の技', equipment ? `${equipment.name}を装備。 ${equipment.techNote}` : cap.techNote],
-      ['発動後のほかの面', equipment ? equipment.smallNote : cap.small],
-    ];
-    const details = card.querySelector('dl');
-    for (const [label, description] of effects) {
-      const term = document.createElement('dt');
-      term.textContent = label;
-      const definition = document.createElement('dd');
-      definition.textContent = description;
-      details.append(term, definition);
-    }
-    list.appendChild(card);
+    const c = RULES.capOf(x.cap), r = document.createElement('div'); r.className = 'capb';
+    r.innerHTML = '<span class="ic"></span><span><b></b><small></small></span>';
+    r.querySelector('.ic').innerHTML = ART.cap(c.id, c.color); r.querySelector('.ic').classList.add('capart');
+    const e = RULES.equipOf(x.base.item);
+    r.querySelector('b').textContent = `${x.name}：${c.name}` + (e ? `（${x.human ? '' : '選ぶのは'}${e.name}）` : '');
+    if (e) r.querySelector('small').textContent = `${e.name}：${e.note}`; else r.querySelector('small').replaceWith(capLine(c));
+    el.querySelector('#capl').appendChild(r);
   }
   const my = bid;
   el.querySelector('#go').onclick = () => { if (my !== bid) return; hideSheet(); state = 'aim'; beginTurn(); };
@@ -3761,7 +3620,7 @@ function end() {
     if (win) { confetti(el); setTimeout(() => el.isConnected && confetti(el), 700); }
     if (opened) {
       const g = document.createElement('div'); g.className = 'get';
-      g.innerHTML = '<b style="font-size:18px">2周目が開いた！</b><p>キャップ付き・HP140〜150のライバルと再戦できるよ</p>';
+      g.innerHTML = '<b style="font-size:18px">2周目が開いた！</b><p>ライバルたちが、えんぴつにキャップを付けて待っている</p>';
       el.querySelector('#gotBox').appendChild(g);
     }
     el.querySelector('#again').onclick = () => {
@@ -3782,14 +3641,13 @@ function canUse(i, k) {
   if (d.when === 'pre') return !opening && state === 'aim' && turn === i && !(pen && pen.drag) && (k === 'rotate' || !s[k]);
   return state === 'rolling' && turn !== i && !s.usedInt && pen && pen.body && !pen.falling && !pen.waitLand;
 }
-// 割りこみ（ふーっ/ドン）は押したときの歩数で当てる。
+// 割りこみ（ふーっ/ドン）。転がす側の画面が「何歩目で当てたか」を決めて記録する
 function applySkill(i, k) {
   const s = sides[i], d = SK[k];
   if (d.when === 'pre') { canon({ k: 'skill', s: k }); G.th = pen.th; E.skill(G, i, k, null); pen.th = G.th; }
   else if (mode === 'online' && !net.bot && i === 0) {
-    // 手元の反応を先に出し、同じ歩数を相手の画面へ送る。
-    E.skill(G, i, k, pen.body); pen.req = k;
-    netSend({ t: 'g', d: { k: 'req', s: k, at: pen.ticks, id: String(net.roll) } });
+    // オンラインで相手が転がしている: 手元で先に当てて見せ、相手の画面に当ててもらう（歩数は相手が決める）
+    E.skill(G, i, k, pen.body); pen.req = k; netSend({ t: 'g', d: { k: 'req', s: k } });
   } else {
     // 自分が転がす側（またはひとり用・Bot 戦）: 今の歩数で当てる
     E.skill(G, i, k, null);
@@ -3893,11 +3751,11 @@ function drawFence() {
 
 // ---------- えんぴつをつくる ----------
 const { FACE_OPTS, costOf } = RULES, MAX_CUSTOM = 6;
-const RULE_TEXT = `・はじめ ${RULES.BASE_BUDGET}コスト。ミスの面を1つ入れるごとに +${RULES.PER_MISS}コスト（ミスは${RULES.MAX_MISS}つまで）` +
+const RULE_TEXT = `・はじめ ${RULES.BASE_BUDGET}ポイント。ミスの面を1つ入れるごとに +${RULES.PER_MISS}ポイント（ミスは${RULES.MAX_MISS}つまで）` +
   '<br>・ミス1つで：こうげき40・かいしん45　ミス2つで：こうげき50・かいしん60　ミス3つで：かいしん80' +
   '<br>・こうげきの面（こうげき・かいしん・すいとり）は2つ以上いる' +
   '<br>・かいしんと もういっかいは1つまで、どくは2つまで' +
-  '<br>・形：6角がふつう。5角はコスト枠 −1（止めにくいが強い面がよく出る）、7角はコスト枠 +2（止めやすいが面が多い）';
+  '<br>・形：6角がふつう。5角は ●−1（止めにくいが強い面がよく出る）、7角は ●+2（止めやすいが面が多い）';
 const MK_COLORS = ['#2f6fd0', '#2f9a58', '#e3a000', '#7b4bb3', '#e8762b', '#1aa3a3', '#c8323a', '#d0559a', '#5a6270', '#7a5230'];
 let mk = null; // つくっているえんぴつ（見本を回す）
 
@@ -3910,7 +3768,7 @@ function makerList() {
     <details class="rules"><summary>くわしい決まり</summary><p>${RULE_TEXT}</p></details>
     <button class="btn sub" id="back">もどる</button>`);
   for (const p of list) {
-    const ok = RULES.check(p.faces, p.cap, p.hp).ok;
+    const ok = RULES.check(p.faces, p.cap).ok;
     const r = pencilRow(p, true, ok ? '✎ へんしゅう' : '直してね'); r.onclick = () => editPencil(p);
     if (!ok) r.querySelector('.pn').textContent = '決まりに合わないので、直すまで使えません';
     el.querySelector('#lst').appendChild(r);
@@ -3931,29 +3789,15 @@ function editPencil(orig) {
   const el = sheet(`<h2>${orig ? 'えんぴつをへんしゅう' : 'あたらしいえんぴつ'}</h2>
     <div class="mkbar"><div class="pts" id="mkPts"></div><div class="meter"><i id="mkMeter"></i></div><div class="why" id="mkWhy"></div>
       <div class="mktabs"><button data-t="0" class="on" aria-pressed="true">① 面</button><button data-t="1" aria-pressed="false">② キャップ</button><button data-t="2" aria-pressed="false">③ 名前と色</button></div></div>
-    <div class="mk-scroll"><div class="mk-content">
     <canvas class="prev" id="mkPrev"></canvas>
     <div class="mkstep" data-s="0">
     <div class="mk-order" id="mkOrder"></div>
     <p class="capttl">変えたい面を選ぶ</p>
     <div class="faces" id="mkFaces"></div>
-    <p class="rule">${AI('bulb', '#ffe066')}強い面ほどコストがかかる。ミスの面を入れると使えるコストがふえる</p>
+    <p class="rule">${AI('bulb', '#ffe066')}強い面ほど ●（ポイント）を使う。ミスの面を入れると ● がふえる</p>
     <button class="btn sub mkauto" id="mkAuto"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで 面をきめる</button>
     <p class="capttl">えんぴつの形</p>
     <div class="shapes" id="mkShape"></div>
-    <fieldset class="mk-hp" aria-describedby="mkHpHelp">
-      <legend>基礎HP</legend>
-      <div class="mk-hp-options">
-        ${Object.entries(RULES.HP_COST).map(([hp, points]) => `<label class="mk-hp-option">
-          <input type="radio" name="maker-hp" value="${hp}" ${Number(hp) === (p.hp ?? 100) ? 'checked' : ''}>
-          <span class="mk-hp-card">
-            <span class="mk-hp-value"><small>HP</small> <b>${hp}</b></span>
-            <span class="mk-hp-cost">${points} コスト</span>
-          </span>
-        </label>`).join('')}
-      </div>
-      <p id="mkHpHelp">HP・面・キャップは同じコスト枠を使います。</p>
-    </fieldset>
     <dialog class="face-picker" id="mkPicker" aria-labelledby="pickTitle">
       <div class="pick-layout"><header class="pick-head"><div><h3 id="pickTitle"></h3><p id="pickCurrent"></p></div>
         <button type="button" class="pick-done">完了</button></header>
@@ -3976,16 +3820,13 @@ function editPencil(orig) {
       </div>
       <div class="mk-color-field"><p class="mk-field-label" id="mkColLabel">えんぴつの色を選ぶ</p><div class="colors" id="mkCol" role="group" aria-labelledby="mkColLabel"></div></div>
     ${orig ? `<button class="btn danger" id="mkDel">${AI('trash', '#ff8a80')}このえんぴつを消す</button>` : ''}</div></div>
-    </div></div>
-    <div class="list mksave"><button class="btn" id="mkSave">保存する</button><button class="btn sub" id="mkBack">もどる</button></div>`, { editor: true });
-  el.classList.add('maker-sheet');
-  const scroll = el.querySelector('.mk-scroll');
+    <div class="list mksave"><button class="btn" id="mkSave">保存する</button><button class="btn sub" id="mkBack">もどる</button></div>`);
   const tb = el.querySelector('.topbar'); if (tb) tb.appendChild(el.querySelector('.mkbar'));
   el.classList.add('maker-controls');
   const goStep = (t) => {
     el.querySelectorAll('.mktabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.classList.toggle('on', +b.dataset.t === t))));
     el.querySelectorAll('.mkstep').forEach((d) => d.classList.toggle('hidden', +d.dataset.s !== t));
-    scroll.scrollTop = 0;
+    el.scrollTop = 0;
   };
   mk.go = goStep;
   el.querySelectorAll('.mktabs button').forEach((b) => { b.onclick = () => goStep(+b.dataset.t); });
@@ -3995,14 +3836,10 @@ function editPencil(orig) {
     for (let t = 0; t < 600; t++) {
       const f = p.faces.map((x, j) => keep[j] ? x.slice() : (() => { const o = pool[(Math.random() * pool.length) | 0]; return [o[0], o[1]]; })());
       if (!f.some((x) => x[0] === 'atk' || x[0] === 'crit')) continue;
-      const ck = RULES.check(f, p.cap, p.hp); if (ck.ok && ck.budget - ck.points <= 1) { p.faces = f; break; }
+      const ck = RULES.check(f, p.cap); if (ck.ok && ck.budget - ck.points <= 1) { p.faces = f; break; }
     }
     paint();
   };
-  el.querySelector('.mk-hp-options').addEventListener('change', (event) => {
-    p.hp = Number(event.target.value);
-    paint();
-  });
   const nameIn = el.querySelector('#mkName'); nameIn.value = orig ? p.name : '';
   nameIn.oninput = () => { p.name = nameIn.value; };
   const COLS = MK_COLORS.includes(p.color) ? MK_COLORS : [p.color].concat(MK_COLORS.slice(0, 9));
@@ -4022,7 +3859,7 @@ function editPencil(orig) {
       let best = -1, bs = -1;
       p.faces.forEach((f, j) => {
         if (RULES.isTrigger(f[0])) return;
-        const g = p.faces.filter((_, k) => k !== j), ck = RULES.check(g, p.cap, p.hp);
+        const g = p.faces.filter((_, k) => k !== j), ck = RULES.check(g, p.cap);
         const sc = (ck.why.filter((w) => !/点数が|面の数/.test(w)).length ? 0 : 100) - Math.abs(ck.budget - ck.points) - (ck.points > ck.budget ? 50 : 0);
         if (sc > bs) { bs = sc; best = j; }
       });
@@ -4135,7 +3972,7 @@ function editPencil(orig) {
     const sh = el.querySelector('#mkShape'); sh.innerHTML = '';
     for (const x of RULES.SHAPES) {
       const b = document.createElement('button'); b.className = 'shp' + (p.faces.length === x.n ? ' on' : '');
-      b.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><polygon points="${Array.from({ length: x.n }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI * 2 / x.n; return (10 * Math.cos(a)).toFixed(1) + ',' + (10 * Math.sin(a)).toFixed(1); }).join(' ')}"/></svg><b>${x.name}</b><small>${`コスト枠 ${x.budget > 0 ? '+' : ''}${x.budget}`}</small>`;
+      b.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><polygon points="${Array.from({ length: x.n }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI * 2 / x.n; return (10 * Math.cos(a)).toFixed(1) + ',' + (10 * Math.sin(a)).toFixed(1); }).join(' ')}"/></svg><b>${x.name}</b><small>${x.budget ? (x.budget > 0 ? '●+' : '●') + x.budget : 'ふつう'}</small>`;
       b.setAttribute('aria-pressed', String(p.faces.length === x.n));
       b.onclick = () => setShape(x.n);
       sh.appendChild(b);
@@ -4152,7 +3989,7 @@ function editPencil(orig) {
       b.querySelector('.face-number').textContent = (k + 1) + '面目';
       b.setAttribute('aria-haspopup','dialog');
       b.style.setProperty('--fc', RULES.isTrigger(f[0]) ? '#5a4636' : (FACE_COL[f[0]] || '#6b5a48'));
-      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = RULES.isTrigger(f[0]) ? 'キャップの面' : f[0] === 'miss' ? `コスト枠 +${RULES.PER_MISS}` : `コスト ${costOf(f)}`;
+      b.querySelector('b').textContent = label(f); b.querySelector('small').textContent = RULES.isTrigger(f[0]) ? 'キャップの面' : f[0] === 'miss' ? `● +${RULES.PER_MISS}` : ('●'.repeat(costOf(f)) || 'ポイントなし');
       b.onclick = () => openPicker(k);
       fx.appendChild(b);
     });
@@ -4164,7 +4001,7 @@ function editPencil(orig) {
       const ic = b.querySelector('.ic'); if (c.id === 'none') { ic.innerHTML = ART.mark('none', '#fff'); ic.style.background = '#9a8f84'; } else { ic.innerHTML = ART.cap(c.id, c.color); ic.classList.add('capart'); }
       b.querySelector('b').textContent = c.name;
       if (c.trigger) b.querySelector('small').replaceWith(capLine(c)); else b.querySelector('small').textContent = 'なにも付けない';
-      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>コスト ${c.cost}</small>` : '');
+      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>● ${c.cost} ポイント</small>` : '');
       b.setAttribute('aria-pressed', String((p.cap || 'none') === c.id));
       if (!hasCap(c.id)) continue;   // ガチャで手に入れるまで使えない（下にまとめて出す）
       if (c.id === 'gear' && p.cap === 'gear') {   // 選べるつるぎ・たての一覧
@@ -4192,11 +4029,11 @@ function editPencil(orig) {
       lk.innerHTML = `<span class="ic" style="background:#6d645a">${ART.mark('lock', '#fff')}</span><span><b>まだ持っていないキャップ ${locked.length}こ</b><small>ガチャで手に入れると、ここで えらべる</small></span>`;
       cx.appendChild(lk);
     }
-    const ck = RULES.check(p.faces, p.cap, p.hp);
+    const ck = RULES.check(p.faces, p.cap);
     const pe = el.querySelector('#mkPts');
     const nm = RULES.missOf(p.faces);
     const left = ck.budget - ck.points;
-    pe.innerHTML = (left >= 0 ? `あと <b>${left}</b> コスト つかえる` : `<b>${-left}</b> コスト つかいすぎ`) + (ck.ok ? ` <span class="okb">${AI('check', '#3aa565')}${left > 0 ? '保存できる' : 'ぴったり！'}</span>` : '') ;
+    pe.innerHTML = (left >= 0 ? `あと <b>${left}</b> ポイント つかえる` : `<b>${-left}</b> ポイント つかいすぎ`) + (ck.ok ? ` <span class="okb">${AI('check', '#3aa565')}${left > 0 ? '保存できる' : 'ぴったり！'}</span>` : '') ;
     el.querySelector('#mkMeter').style.width = Math.max(0, Math.min(100, left / ck.budget * 100)) + '%';
     el.querySelector('#mkMeter').classList.toggle('over', ck.points > ck.budget);
     pe.classList.toggle('over', ck.points > ck.budget);
@@ -4204,7 +4041,7 @@ function editPencil(orig) {
     const hint = p.cap === 'evolve' && !RULES.missOf(p.faces) ? '\n（ミスの面がないと、しんかしても変わりません）' : '';
     wy.textContent = ck.ok ? hint.trim() : ck.why.join('\n') + hint;
     wy.classList.toggle('over', !ck.ok);
-    const sameBody = orig && JSON.stringify([orig.faces, orig.cap || 'none', orig.item || null, orig.hp ?? 100]) === JSON.stringify([p.faces, p.cap || 'none', p.item || null, p.hp ?? 100]);
+    const sameBody = orig && JSON.stringify([orig.faces, orig.cap || 'none', orig.item || null]) === JSON.stringify([p.faces, p.cap || 'none', p.item || null]);
     const saveButton = el.querySelector('#mkSave');
     saveButton.disabled = !ck.ok && !sameBody;
     saveButton.textContent = saveButton.disabled ? 'いまは保存できません' : '保存する';
