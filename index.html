@@ -892,12 +892,19 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 .maker-controls :is(button,input,summary):focus-visible{outline:3px solid #2563a3;outline-offset:1px}
 .maker-controls #mkSave:disabled,.maker-controls #mkNew:disabled{opacity:1!important;background:#e0dacd!important;color:#625b50!important;border:2px dashed #8d8272;box-shadow:none!important;cursor:not-allowed}
 @media(max-height:500px) and (orientation:landscape){.maker-controls .pick-groups button{min-height:32px}}
+.mk-order{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;margin:0 0 12px;padding:5px 0 7px;border-bottom:1px solid #b7aa94;color:#4d4536}
+.mk-order strong{font-size:12px}.mk-order-track{display:flex;align-items:center;gap:2px;font-size:12px;line-height:1;font-weight:800}
+.mk-order-track span{display:inline-grid;place-items:center;min-width:19px;height:21px;border-radius:50%;font-variant-numeric:tabular-nums}
+.mk-order-track [aria-current=step]{background:#285d54;color:#fff}
+.mk-order-track i{font-style:normal;color:#7c6d58}
+.pick-layout>.mk-order{flex:none;margin:0 12px 5px;padding:0 0 5px}
+@media(max-height:500px){.pick-layout>.mk-order{margin-bottom:2px;padding:0}}
 /* Face assignments stay in one picker while the player edits multiple sides. */
 #mkFaces{gap:8px}
 #mkFaces .face{box-sizing:border-box;min-width:0;min-height:68px;padding:8px 3px 6px;line-height:1.3;border:2px solid #886d4e;border-radius:10px;background:#fffaf0;color:#352a20;box-shadow:inset 0 4px var(--fc,#ad9575),0 2px #c3b293;touch-action:manipulation}
 #mkFaces .face:active{background:#f5e8cd;box-shadow:inset 0 4px var(--fc,#ad9575);transform:translateY(1px)}
 #mkFaces .face:focus-visible{outline:3px solid #285d54;outline-offset:1px}
-#mkFaces .face-number{display:block;font-size:10px;font-weight:800;color:#695847}
+#mkFaces .face-number{display:block;font-size:12px;font-weight:800;color:#695847}
 .sheet dialog.face-picker{box-sizing:border-box;position:fixed;inset:0;width:min(480px,calc(100% - 20px));height:min(640px,94dvh);max-height:94dvh;margin:auto;padding:0;border:2px solid #6b563a;border-radius:16px;background:#fff9ef;color:#32291f;text-align:left;box-shadow:0 12px 42px #281d1860}
 .face-picker:not([open]){display:none}.face-picker::backdrop{background:#211b18a6}
 .pick-layout{height:100%;display:flex;flex-direction:column;max-height:calc(94dvh - 4px);overflow:hidden}
@@ -3920,13 +3927,14 @@ function editPencil(orig) {
   const p = orig ? JSON.parse(JSON.stringify(orig))
     : { id: 'c' + Date.now(), name: 'つくったえんぴつ', color: MK_COLORS[(Math.random() * MK_COLORS.length) | 0], hp: 100, note: 'じぶんで作ったえんぴつ',
         cap: 'none', faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] };
-  mk = { p, slot: -1 };
+  mk = { p, slot: -1, previewStart: performance.now() };
   const el = sheet(`<h2>${orig ? 'えんぴつをへんしゅう' : 'あたらしいえんぴつ'}</h2>
     <div class="mkbar"><div class="pts" id="mkPts"></div><div class="meter"><i id="mkMeter"></i></div><div class="why" id="mkWhy"></div>
       <div class="mktabs"><button data-t="0" class="on" aria-pressed="true">① 面</button><button data-t="1" aria-pressed="false">② キャップ</button><button data-t="2" aria-pressed="false">③ 名前と色</button></div></div>
     <div class="mk-scroll"><div class="mk-content">
     <canvas class="prev" id="mkPrev"></canvas>
     <div class="mkstep" data-s="0">
+    <div class="mk-order" id="mkOrder"></div>
     <p class="capttl">変えたい面を選ぶ</p>
     <div class="faces" id="mkFaces"></div>
     <p class="rule">${AI('bulb', '#ffe066')}強い面ほどコストがかかる。ミスの面を入れると使えるコストがふえる</p>
@@ -3949,6 +3957,7 @@ function editPencil(orig) {
     <dialog class="face-picker" id="mkPicker" aria-labelledby="pickTitle">
       <div class="pick-layout"><header class="pick-head"><div><h3 id="pickTitle"></h3><p id="pickCurrent"></p></div>
         <button type="button" class="pick-done">完了</button></header>
+        <div class="mk-order" id="pickOrder"></div>
         <div class="pick-slots" aria-label="編集する面" role="group"></div>
         <div class="pick-groups" aria-label="出目の種類" role="group"></div>
         <div class="pick-options"></div>
@@ -4029,6 +4038,23 @@ function editPencil(orig) {
   const groupNames = ['攻撃', '回復・守り', 'そのほか'];
   const groupOf = (kind) => ['atk','crit','drain'].includes(kind) ? 0 : ['heal','guard'].includes(kind) ? 1 : 2;
   let group = 0;
+  function renderFaceOrder(container, count) {
+    const caption = document.createElement('strong');
+    caption.textContent = '面の回る順';
+    const track = document.createElement('div');
+    track.className = 'mk-order-track';
+    track.setAttribute('role', 'img');
+    track.setAttribute('aria-label', Array.from({length:count}, (_, i) => (i + 1) + '面目').join('、') + 'の順に回り、1面目にもどる');
+    for (let i = 1; i <= count; i++) {
+      const face = document.createElement('span'), arrow = document.createElement('i');
+      face.textContent = i;
+      arrow.textContent = i === count ? '↩' : '→';
+      track.append(face, arrow);
+    }
+    track.append('1');
+    container.replaceChildren(caption, track);
+    return track.querySelectorAll('span');
+  }
   function selectFace(index) {
     mk.slot = index;
     renderPicker();
@@ -4049,6 +4075,7 @@ function editPencil(orig) {
   };
   function renderPicker() {
     const index = mk.slot, face = p.faces[index];
+    renderFaceOrder(picker.querySelector('#pickOrder'), p.faces.length)[index].setAttribute('aria-current','step');
     picker.querySelector('#pickTitle').textContent = (index + 1) + '面目の出目';
     picker.querySelector('#pickCurrent').textContent = '選択中：' + label(face);
     slotStrip.replaceChildren();
@@ -4116,6 +4143,8 @@ function editPencil(orig) {
     const shp = RULES.shapeOf(p.faces.length);
     let sn = el.querySelector('#mkShapeNote'); if (!sn) { sn = document.createElement('p'); sn.id = 'mkShapeNote'; sn.className = 'shpnote'; sh.after(sn); }
     sn.textContent = shp ? shp.note : '';
+    mk.orderFaces = renderFaceOrder(el.querySelector('#mkOrder'), p.faces.length);
+    mk.frontFace = -1;
     const fx = el.querySelector('#mkFaces'); fx.innerHTML = '';
     p.faces.forEach((f, k) => {
       const b = document.createElement('button'); b.className = 'face' + (mk.slot === k ? ' on' : '');
@@ -4208,7 +4237,14 @@ function drawPreview(t) {
   const g = c.getContext('2d'), k = w / 300;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   g.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
-  const q = t / 1600, n = Math.floor(q), f = Math.min(1, (q - n) * 3.5), e = f * f * (3 - 2 * f);
+  const q = Math.max(0, t - mk.previewStart) / 1600, n = Math.floor(q);
+  const f = Math.max(0, (q - n) * 3.5 - 2.5), e = f * f * (3 - 2 * f);
+  const front = Math.round(n + e) % mk.p.faces.length;
+  if (mk.orderFaces && mk.frontFace !== front) {
+    mk.orderFaces[mk.frontFace]?.removeAttribute('aria-current');
+    mk.orderFaces[front].setAttribute('aria-current','step');
+    mk.frontFace = front;
+  }
   drawPencil(mk.p, (h / k) / 2 - 4, (n + e) * P.sOf(mk.p.faces.length), 1, 1, 0, 0, g, 150);
 }
 
