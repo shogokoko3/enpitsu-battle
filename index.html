@@ -839,6 +839,20 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .sheet.ov .order-guide h2{margin:0;color:#254e43;font-size:clamp(20px,6vw,28px);text-shadow:none}
 .sheet.ov .order-guide p{margin:14px 0 20px;color:#46372b;line-height:1.85;text-shadow:none}
 .sheet.ov .order-guide .btn{margin:0;width:100%}
+body.dueling #barTop,body.dueling #barBot{visibility:hidden}
+#duelUI{position:fixed;inset:0;z-index:5;display:grid;grid-template-rows:auto minmax(0,1fr) auto;pointer-events:none;color:#352a21}
+#duelUI header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 9px 5px}
+.duel-score,.duel-clock{background:#fff7df;border:2px solid #524636;border-radius:12px;text-align:center;box-shadow:0 3px 0 #0003;display:grid;align-content:center}
+.duel-score small{font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px}
+.duel-score strong{font-size:clamp(25px,7vw,38px);line-height:1.15;padding-bottom:4px}
+.duel-score.away{border-color:#9c563d;color:#823b2b}.duel-score.home{border-color:#305f74;color:#214c62}
+.duel-clock{padding:3px 10px;background:#244e43;color:white;border-color:#203f37;line-height:1.1}.duel-clock b{font-size:24px;font-variant-numeric:tabular-nums}.duel-clock small{font-size:11px}
+.duel-field,.duel-tools{display:flex}.duel-field>div{width:50%;touch-action:none;pointer-events:auto}.duel-field>div+div{border-left:2px dashed #fff8}
+#duelUI footer{padding:6px 10px calc(env(safe-area-inset-bottom,0px) + 7px);background:#fbf0da;border-top:2px solid #786544;text-align:center}
+.duel-footline{display:flex;align-items:center;justify-content:center;gap:8px}.duel-pause{pointer-events:auto;border:1px solid #ac997c;border-radius:5px;background:#fff4dd;color:#614d36;min-width:32px;min-height:28px}
+#duelUI footer p{margin:0 0 5px;font-weight:bold;font-size:15px}
+.duel-tools{gap:8px;justify-content:center}.duel-tools>div{width:min(100%,250px);display:grid;grid-template-columns:1fr 1fr;gap:3px}.duel-tools small{grid-column:span 2;font-weight:bold}
+.duel-tools button{pointer-events:auto;min-height:36px;border:2px solid #765c3b;border-radius:8px;background:#f8cb72;color:#35291e;font:inherit;font-size:14px;font-weight:bold;touch-action:manipulation}.duel-tools button:disabled{background:#e0d6c4;color:#726858;border-color:#afa38d}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1520,7 +1534,64 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   function closeContest(sides) {
     for (const s of sides) { s.pencil = s.base; s.fence = false; s.usedInt = false; }
   }
-  function createMatch(pencils, seed, first, deskNo, physicalOrder = false) {
+  // Each lane has its own body and launch time. Wall-clock input is supplied by the host.
+  const OPENING_MS = 30000, OPENING_SPEED = 2.6;
+  function openingFaces(pencils) {
+    const values = pencils.flatMap(p => p.faces.map(orderDamage));
+    if (!values.every(v => v === values[0])) return pencils.map(p => p.faces);
+    return pencils.map(() => [10,20,30,40,50,60].map(n => ['atk', n]));
+  }
+  function newOpeningRound(faces, now, previous) {
+    return { number: previous ? previous.number + 1 : 1, start: now, deadline: now + OPENING_MS,
+      chips: previous ? previous.chips.slice() : [SK.blow.cost, SK.blow.cost],
+      lanes: faces.map(list => ({ th: Math.floor(Math.random()*list.length)*P.sOf(list.length), launch: null, interrupt: null, score: null })),
+      revealUntil: 0 };
+  }
+  function openingBody(lane, faces) {
+    const b = P.body(lane.launch.w, lane.launch.dk, lane.th, faces.length);
+    b.fence = true; return b;
+  }
+  function measureOpening(lane, faces, stage) {
+    const result = rollOut(openingBody(lane, faces), stage, lane.interrupt ? [lane.interrupt] : [],
+      (it,b) => it.s === 'blow' ? P.blow(b) : P.bang(b));
+    const index = ((Math.round(result.th / P.sOf(faces.length)) % faces.length) + faces.length) % faces.length;
+    lane.end = lane.launch.time + result.ticks * P.H * 1000 / OPENING_SPEED;
+    lane.value = orderDamage(faces[index]);
+  }
+  function launchOpening(round, seat, w, now, faces, stage) {
+    const lane = round.lanes[seat];
+    if (lane.launch || now < round.start || now > round.deadline || !Number.isFinite(w) || w<=0 || w>60) return false;
+    lane.launch = {time:now, w, dk:.9+Math.random()*.2};
+    measureOpening(lane, faces[seat], stage); return true;
+  }
+  function interruptOpening(round, seat, skill, now, faces, stage) {
+    const lane = round.lanes[1-seat];
+    if ((skill !== 'blow' && skill !== 'bang') || !lane.launch || now < lane.launch.time || now >= lane.end ||
+        lane.interrupt || round.chips[seat] < SK[skill].cost) return false;
+    lane.interrupt = {s:skill, at:Math.floor((now-lane.launch.time)*OPENING_SPEED/(1000*P.H))};
+    round.chips[seat] -= SK[skill].cost;
+    measureOpening(lane, faces[1-seat], stage); return true;
+  }
+  function advanceOpening(round, now, faces, stage, cpuSeat) {
+    let changed = false;
+    for (let i=0;i<2;i++) {
+      const lane = round.lanes[i];
+      if (!lane.launch && ((i===cpuSeat && now>=round.start+1200) || now>=round.deadline)) {
+        changed = launchOpening(round,i,16+Math.random()*25,Math.min(now,round.deadline),faces,stage) || changed;
+      }
+      if (lane.launch && lane.score===null && now>=lane.end) { lane.score=lane.value; changed=true; }
+    }
+    if (cpuSeat===0 || cpuSeat===1) {
+      const lane=round.lanes[1-cpuSeat];
+      if (lane.launch && !lane.cpuTried && now>=lane.launch.time+420) {
+        lane.cpuTried=true;
+        if (Math.random()<.35) changed=interruptOpening(round,cpuSeat,Math.random()<.5?'blow':'bang',now,faces,stage)||changed;
+      }
+    }
+    if (!round.revealUntil && round.lanes.every(l=>l.score!==null)) { round.revealUntil=now+1700; changed=true; }
+    return changed;
+  }
+  function createMatch(pencils, seed, first, deskNo, physicalOrder = false, chips) {
     const M = { stage: deskOf(deskNo).stage, sides: [mkSide(pencils[0], '', false), mkSide(pencils[1], '', false)], turn: first, rnd: mulberry32(seed), th: 0,
       phase: 'aim', launch: null, ints: [], winner: null, n: 0 };
     if (physicalOrder) {
@@ -1528,6 +1599,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
       prepareContestThrow(M);
       return M;
     }
+    if (chips) M.sides.forEach((s,i) => { s.chips = chips[i]; });
     handicap(M.sides, first);
     afterTurnStart(M, startTurn(M));
     return M;
@@ -1602,7 +1674,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   }
 
   const api = { MAX_CHIPS, SK, nOf, sOfSide, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
-    STAGE, DESKS, deskOf, createMatch, handicap, openContest, prepareContestThrow, scoreContest, closeContest, orderDamage, rollOrderRound, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
+    STAGE, DESKS, deskOf, createMatch, handicap, OPENING_MS, OPENING_SPEED, openingFaces, newOpeningRound, openingBody, launchOpening, interruptOpening, advanceOpening, openContest, prepareContestThrow, scoreContest, closeContest, orderDamage, rollOrderRound, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ENGINE = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -1879,7 +1951,7 @@ function netConnect(cb) {
   let ws;
   try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
   net.ws = ws; net.open = false; net.cb = cb;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', id: save.net.id, secret: save.net.secret, name: save.net.name }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', simul:1, id: save.net.id, secret: save.net.secret, name: save.net.name }));
   ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
   ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
   ws.onclose = () => {
@@ -1889,6 +1961,7 @@ function netConnect(cb) {
   };
 }
 function netOn(m) {
+  if(m.t==='opening')return receiveDuel(m);
   if (m.t === 'g') { net.q.push(m.d); return; }
   if (m.t === 'me') { net.me = m; if (!net.open) { net.open = true; net.retry = 0; const cb = net.cb; net.cb = null; cb && cb(); } }
   if (m.t === 'draft') return onlineDraft(m);
@@ -1920,8 +1993,8 @@ function fit() {
   const cw = window.innerWidth, ch = window.innerHeight;
   dpr = Math.min(3, window.devicePixelRatio || 1);
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  const top = $('barTop').getBoundingClientRect().bottom + 4;
-  const bot = $('barBot').getBoundingClientRect().top - 4;
+  const top = (document.querySelector('#duelUI header') || $('barTop')).getBoundingClientRect().bottom + 4;
+  const bot = (document.querySelector('#duelUI footer') || $('barBot')).getBoundingClientRect().top - 4;
   scale = Math.max(0.4, Math.min(cw / W, (bot - top) / (BOT_NEED - TOP_NEED)));
   offX = (cw - W * scale) / 2;
   const free = (bot - top) - (BOT_NEED - TOP_NEED) * scale; // 縦長の機種で余る高さ
@@ -2177,14 +2250,14 @@ function drawDesk() {
     txt('ものさし', W - 8, y + 4, 'rgba(90,70,20,.8)', 9, 'right');
   }
   ctx.fillStyle = 'rgba(120,210,120,.13)'; ctx.fillRect(vx, BONUS_Y, vw, PASS_Y - BONUS_Y);
-  if (!(popAt > performance.now())) { ctx.save(); ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,60,20,.6)'; ctx.strokeText(opening ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.fillStyle = '#eaffdf'; ctx.fillText(opening ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.restore(); }
+  if (!(popAt > performance.now())) { ctx.save(); ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,60,20,.6)'; ctx.strokeText((opening || duelView) ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.fillStyle = '#eaffdf'; ctx.fillText((opening || duelView) ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.restore(); }
   ctx.fillStyle = 'rgba(242,182,50,.45)'; ctx.fillRect(vx, EDGE_Y, vw, BONUS_Y - EDGE_Y);
-  deskTag(opening ? '先攻決め・柵付き' : '★ ギリギリ ×2', 8, BONUS_Y - 10, '#f2b632', '#3b2410');
+  deskTag((opening || duelView) ? '先攻決め・柵付き' : '★ ギリギリ ×2', 8, BONUS_Y - 10, '#f2b632', '#3b2410');
   ctx.fillStyle = '#e1b27f'; ctx.fillRect(vx, EDGE_Y - 4, vw, 5);
   ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(vx, EDGE_Y - 22, vw, 18);
   ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(vx, PASS_Y); ctx.lineTo(V.x1, PASS_Y); ctx.stroke(); ctx.setLineDash([]);
-  if (!(popAt > performance.now())) deskTag(opening ? '止まった面で勝負' : 'ここをこえる', 8, PASS_Y - 10, 'rgba(25,14,6,.78)', '#fff');
+  if (!(popAt > performance.now())) deskTag((opening || duelView) ? '止まった面で勝負' : 'ここをこえる', 8, PASS_Y - 10, 'rgba(25,14,6,.78)', '#fff');
 }
 
 // ---------- えんぴつの動き ----------
@@ -2564,6 +2637,7 @@ function pencilRow(p, owned, extra) {
 }
 
 function menu() {
+  removeDuel();
   opening = null;
   state = 'menu'; sides = []; $('hud0').innerHTML = ''; $('hud1').innerHTML = ''; say('');
   paused = false; bid++; $('quit').classList.add('hidden'); renderSkills(); fit();
@@ -2661,7 +2735,7 @@ function onlineSeek(ps) {
     if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
   };
   el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); online(); };
-  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, physicalOrder: 1, pencil: pencils[0], desk: 1 }, room ? { code: net.seek.code } : {})));
+  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, simul:1, physicalOrder: 1, pencil: pencils[0], desk: 1 }, room ? { code: net.seek.code } : {})));
 }
 // れんしゅう相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
 // CPU のねらう強さ（机と、えんぴつの形ごとに覚えておく）
@@ -2681,6 +2755,7 @@ function onlineSides(m) {
   return [a, b];
 }
 function onlineReset(m) {
+  if (m.simul) m.clockOffset=m.now-Date.now();
   net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed); net.roll = 0;
   net.endMsg = null; net.paid = false; net.waitEquip = null; net.localEnd = false; net.again = false;
   mode = 'online'; net.onMsg = null; desk = E.deskOf(m.desk).stage;   // 対戦ごとにランダムな机
@@ -2838,6 +2913,7 @@ function onlineLocalEnd() {
 }
 // サーバーが決着を知らせてきた（レートの結果・相手が抜けた・やめた・時間切れ）
 function onlineEnd(m) {
+  removeDuel();
   net.endMsg = m; net.lastMatch = net.match || net.lastMatch; net.match = null; net.q = [];
   if (net.localEnd) { if ($('sheet').querySelector('#rk')) onlineSheet(net.localWin); return; }
   net.localEnd = true; bid++; state = 'end'; hud(); $('quit').classList.add('hidden');
@@ -2869,10 +2945,11 @@ function onlineDropped() {
 }
 // つなぎ直した（または開きなおした）: 手の記録から、今の対戦を組み立てなおす
 function onlineResume(m) {
+  removeDuel();
   net.retrying = false;
   onlineReset(m);
-  if ((m.physicalOrder || m.order) && !m.log.length) return start([m.me.pencil, m.opp.pencil]);
-  const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat, m.desk, m.physicalOrder);
+  if ((m.simul && !m.duelChips) || (!m.simul && (m.physicalOrder || m.order) && !m.log.length)) return start([m.me.pencil, m.opp.pencil]);
+  const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat, m.desk, m.physicalOrder && !m.simul, m.duelChips);
   for (const e of m.log) {
     E.apply(M, e.seat, e.d);
     if (e.d.k === 'launch') net.roll++;
@@ -3230,6 +3307,7 @@ function pick(who, chosen) {
 let twoSel = [], toggleTwo = () => {};
 
 function start(chosen) {
+  removeDuel();
   opening = null;
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
   if (mode === 'online') {
@@ -3246,6 +3324,135 @@ function start(chosen) {
   turn = 0; state = 'intro'; hud(); renderSkills(); fit();
   $('quit').classList.add('hidden');
   decideTurnOrder();
+}
+
+// Both pencils share the desk, but each has its own pointer, rigid body and result.
+let duelView = null;
+function removeDuel() {
+  if (!duelView) return;
+  duelView.root.remove(); duelView=null; document.body.classList.remove('dueling'); fit();
+}
+function receiveDuel(msg) {
+  if (net.match?.match!==msg.match) return;
+  net.match.clockOffset = msg.now-Date.now();
+  Object.assign(net.match,{duel:msg.round,now:msg.now,duelChips:msg.chips});
+  if (msg.chips) { net.match.firstSeat=msg.first; net.match.first=msg.first===net.match.seat; }
+  if (!duelView) return;
+  if (msg.chips) return completeDuel(msg.first,msg.chips);
+  duelView.offset=net.match.clockOffset;
+  duelView.round=msg.round;
+}
+function completeDuel(first,chips) {
+  const me=duelView.me;
+  sides.forEach((s,i)=>{ s.chips=chips[i===0?me:1-me]; });
+  removeDuel();
+  startBattle(first===me?0:1);
+}
+function sendDuel(seat,action,data={}) {
+  const v=duelView,r=v.round;
+  if (!r || r.revealUntil) return;
+  if (mode==='online') return netSend({t:'opening',match:net.match.match,number:r.number,action,...data});
+  const now=Date.now()+v.offset;
+  if (action==='throw') E.launchOpening(r,seat,data.w,now,v.faces,desk);
+  else E.interruptOpening(r,seat,data.skill,now,v.faces,desk);
+}
+function beginDuel(match) {
+  hideSheet(); pen=null; state='duel';
+  const me=match?match.seat:0;
+  const ordered=me===0?sides:[sides[1],sides[0]], pencils=ordered.map(s=>s.pencil);
+  const faces=E.openingFaces(pencils);
+  const root=document.createElement('section'); root.id='duelUI';
+  root.innerHTML=`<header><div class="duel-score away"><small></small><strong>―</strong></div>
+    <div class="duel-clock"><small>先攻決め</small><b>30</b><small>秒</small></div>
+    <div class="duel-score home"><small></small><strong>―</strong></div></header>
+    <div class="duel-field"><div></div><div></div></div>
+    <footer><div class="duel-footline"><p role="status"></p><button class="duel-pause" aria-label="対戦メニュー">Ⅱ</button></div><div class="duel-tools"></div></footer>`;
+  document.body.append(root); document.body.classList.add('dueling');
+  const cols=[1-me,me], cards=[...root.querySelectorAll('.duel-score')], text=root.querySelector('footer p');
+  const v=duelView={root,me,faces,ordered,cache:[],round:match?match.duel:E.newOpeningRound(faces,Date.now()),
+    offset:match?.clockOffset || 0, clock:root.querySelector('.duel-clock b'),cards,cols,text,buttons:[],
+    art:pencils.map((p,i)=>({...p,faces:faces[i]}))};
+  root.querySelector('.duel-pause').onclick=()=>$('quit').onclick();
+  cards.forEach((card,col)=>{
+    const seat=cols[col],isMe=seat===me;
+    card.querySelector('small').textContent=(mode==='two'?(isMe?'1P':'2P'):(isMe?'自分':'相手'))+'・'+ordered[seat].name;
+    if (!isMe && mode!=='two') return;
+    const lane=root.querySelectorAll('.duel-field>div')[col]; let drag;
+    lane.onpointerdown=e=>{if(drag || !v.round || v.round.lanes[seat].launch)return;
+      audio();lane.setPointerCapture(e.pointerId);drag={id:e.pointerId,y:e.clientY,time:performance.now(),points:[[e.clientY,performance.now()]]};};
+    lane.onpointermove=e=>{if(drag?.id===e.pointerId){drag.points.push([e.clientY,performance.now()]);if(drag.points.length>14)drag.points.shift();}};
+    lane.onpointercancel=lane.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
+    lane.onpointerup=e=>{if(drag?.id!==e.pointerId)return;
+      const now=performance.now(), pts=drag.points, distance=drag.y-e.clientY, elapsed=now-drag.time; drag=null;
+      let a=pts[0];for(let i=pts.length-1;i>=0;i--){a=pts[i];if(now-a[1]>90)break;}
+      const recent=(a[0]-e.clientY)/Math.max(16,now-a[1]);
+      const travel=distance>=18 && elapsed<1100 ? distance/Math.max(32,elapsed) : 0;
+      const speed=Math.max(recent,travel)/FLICK_REF;
+      if (distance>=24 && elapsed<900 && speed<=.25) { sendDuel(seat,'throw',{w:3+Math.min(6,distance/24)}); return; }
+      if(speed>.25)sendDuel(seat,'throw',{w:Math.min(60,2+speed*11)});
+    };
+    const group=document.createElement('div'), caption=document.createElement('small');group.append(caption);
+    root.querySelector('.duel-tools').append(group);
+    const buttons=['blow','bang'].map(skill=>{
+      const b=document.createElement('button');b.type='button';b.disabled=true;b.textContent=SK[skill].name+' −'+SK[skill].cost;
+      b.onclick=()=>sendDuel(seat,'skill',{skill});group.append(b);return b;
+    });
+    v.buttons.push({seat,caption,buttons});
+  });
+  fit();
+  if(match){
+    if(match.duelChips)return completeDuel(match.firstSeat,match.duelChips);
+    netSend({t:'opening',match:match.match,action:'ready'});
+  }
+}
+function drawDuel() {
+  const v=duelView;
+  if (paused && mode!=='online') { v.pausedAt ??= Date.now(); return; }
+  if (v.pausedAt!=null) { v.offset-=Date.now()-v.pausedAt; v.pausedAt=null; }
+  const now=Date.now()+v.offset;
+  let r=v.round;
+  if (!r) {v.text.textContent='相手の準備を待っています…';return;}
+  if(mode!=='online'){
+    E.advanceOpening(r,now,v.faces,desk,mode==='two'?-1:1);
+    if(r.revealUntil && now>=r.revealUntil){
+      const [a,b]=r.lanes;
+      if(a.score!==b.score)return completeDuel(a.score>b.score?0:1,r.chips);
+      r=v.round=E.newOpeningRound(v.faces,now,r);
+    }
+  }
+  const seconds=Math.max(0,Math.ceil((r.deadline-now)/1000));
+  if(v.clock.textContent!==String(seconds))v.clock.textContent=seconds;
+  const tips=mode==='two'?'左が2P、右が1P。いっしょに上にはじこう':'右の鉛筆を上にはじこう';
+  const [a,b]=r.lanes;
+  let message=tips;
+  if(r.revealUntil)message=a.score===b.score?'同点！ もう一度はじこう':v.ordered[a.score>b.score?0:1].name+'が先攻！';
+  else if(r.lanes[v.me].launch && mode!=='two')message='両方の出目が決まると対戦開始';
+  else if(r.number>1)message='振り直し｜'+tips;
+  if(v.text.textContent!==message)v.text.textContent=message;
+  v.cols.forEach((seat,col)=>{
+    const lane=r.lanes[seat],score=v.cards[col].querySelector('strong');
+    const value=lane.score===null?'―':String(lane.score);
+    if(score.textContent!==value)score.textContent=value;
+    let b={y:START_Y,th:lane.th};
+    if(lane.launch){
+      const key=[r.number,lane.launch.time,lane.interrupt?.s,lane.interrupt?.at].join('/');
+      let c=v.cache[seat];
+      if(c?.key!==key)c=v.cache[seat]={key,b:E.openingBody(lane,v.faces[seat]),ticks:0,ended:false};
+      const target=Math.min(480*60,Math.floor(Math.max(0,now-lane.launch.time)*E.OPENING_SPEED/(1000*P.H)));
+      while(!c.ended && c.ticks<target){
+        if(lane.interrupt?.at===c.ticks)intOn(lane.interrupt,c.b);
+        c.ended=!!P.tick(c.b,desk);c.ticks++;
+      }
+      b=c.b;
+    }
+    drawPencil(v.art[seat],b.y,b.th,1,.53,0,0,ctx,W*(col===0?.25:.75));
+  });
+  for(const {seat,caption,buttons} of v.buttons){
+    const foe=r.lanes[1-seat],chips=r.chips[seat];
+    const balance=(mode==='two'?(seat===v.me?'1P ':'2P '):'')+'削りカス '+chips+'個';
+    if(caption.textContent!==balance)caption.textContent=balance;
+    for(const b of buttons)b.disabled=!foe.launch || !!foe.interrupt || now>=foe.end || chips<SK.blow.cost;
+  }
 }
 
 let opening = null;
@@ -3290,11 +3497,12 @@ function decideTurnOrder() {
   const match = mode === 'online' && net.match;
   if (match && !match.physicalOrder) return legacyTurnOrder();
   turn = match ? match.seat : 0;
-  opening = E.openContest(sides);
+  const simultaneous = !match || match.simul;
+  if (!simultaneous) opening = E.openContest(sides);
   const matchId = bid;
   const intro = overlay(`<section class="order-guide" aria-labelledby="orderTitle">
     <h2 id="orderTitle">先攻・後攻を決めよう！</h2>
-    <p>ひとりずつ鉛筆をはじいて、<br><strong>出たダメージが大きい方が先攻！</strong><br>同点なら、もう一度。</p>
+    <p>${simultaneous?'30秒以内に、ふたり同時に鉛筆をはじこう。':'ひとりずつ鉛筆をはじいて、'}<br><strong>出たダメージが大きい方が先攻！</strong><br>同点なら、もう一度。${simultaneous?'<br><small>時間切れの鉛筆は自動ではじきます。</small>':''}</p>
     <button class="btn" id="startOrder" type="button">先攻決めをはじめる</button>
   </section>`);
   const button = intro.querySelector('#startOrder');
@@ -3304,6 +3512,7 @@ function decideTurnOrder() {
     if (button.disabled || !button.isConnected || bid !== matchId || state !== 'intro') return;
     button.disabled = true;
     hideSheet(); $('quit').classList.remove('hidden');
+    if (simultaneous) return beginDuel(match);
     if (opening.training) banner('先攻決め用のえんぴつで勝負！');
     prepareContestThrow();
   };
@@ -3588,7 +3797,7 @@ function cpuInterrupt() {
   if (s.chips >= 4 && now === 'bonus' && tryIt(P.bang) === 'ok') return applySkill(i, 'bang');
 }
 function drawFence() {
-  const on = !!opening || (state === 'aim' && sides[turn] && sides[turn].fence) || (pen && pen.body && pen.body.fence && state !== 'result');
+  const on = !!duelView || !!opening || (state === 'aim' && sides[turn] && sides[turn].fence) || (pen && pen.body && pen.body.fence && state !== 'result');
   if (!on) return;
   const y = EDGE_Y + 2;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(V.x0, y + 4, V.x1 - V.x0, 4);
@@ -3938,6 +4147,7 @@ function frame(t) {
   const fy = pen ? pen.y : START_Y;
   ctx.translate(W / 2, fy); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -fy);
   drawDesk(); drawFence();
+  if(duelView){drawDuel();requestAnimationFrame(frame);return;}
   for (const d of dust) { ctx.fillStyle = `rgba(240,220,190,${d.life})`; ctx.fillRect(d.x, d.y, 3, 3); }
   if (pen && state !== 'menu') {
     const f = pen.falling ? Math.min(1, pen.falling / 0.7) : 0;
