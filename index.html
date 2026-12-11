@@ -830,6 +830,11 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 @keyframes machineLid{to{transform:translate(-8px,-17px) rotate(-9deg);opacity:0}}
 @keyframes machineCup{to{transform:translate(3px,8px);opacity:.15}}
 @media(prefers-reduced-motion:reduce){.capsule-machine.go .machine-crank,.capsule-machine.go .capsule-mix,.prize-ball.roll,.prize-ball.open .prize-lid,.prize-ball.open .prize-cup{animation:none}.prize-ball.roll,.prize-ball.open{transform:translate(-55%,-42%)}.prize-ball.open .prize-lid{transform:translateY(-9px)}}
+#orderRolls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#orderRolls>div{min-width:0;display:grid;align-content:start;justify-items:center;gap:5px;padding:10px 4px;border:2px solid #b8a98d;border-radius:12px;background:#fff9ed;text-align:center}
+#orderRolls strong,#orderRolls span{max-width:100%;overflow-wrap:anywhere}
+#orderRolls .pthumb{max-width:100%;height:auto}
+#orderStatus{text-align:center;font-weight:800;min-height:1.5em}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1463,6 +1468,21 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   const deskOf = (i) => DESKS[i] || { name: '何もない机', stage: STAGE };
   // 後手は HP+10・けずりカス+1 から始める（先手が有利になりすぎないように）
   const SECOND_HP = 10, SECOND_CHIPS = 1;
+  // Independent from combat RNG: the opening roll never consumes a combat face or deals HP damage.
+  function orderDamage(face) {
+    return ['atk', 'crit', 'drain'].includes(face[0]) ? face[1] : 0;
+  }
+  function rollOrderRound(pencils, random) {
+    const faces = pencils.map(p => p.faces);
+    const onlyScore = orderDamage(faces[0][0]);
+    const useOrderPencils = faces.every(list => list.every(face => orderDamage(face) === onlyScore));
+    const rolls = faces.map(list => {
+      if (useOrderPencils) return ['atk', 10 * (1 + Math.floor(random() * 6))];
+      return list[Math.floor(random() * list.length)];
+    });
+    const diff = orderDamage(rolls[0]) - orderDamage(rolls[1]);
+    return { rolls, first: diff === 0 ? null : diff > 0 ? 0 : 1, useOrderPencils };
+  }
   function handicap(sides, first) {
     const s = sides[1 - first]; if (!s || s.second) return;
     s.second = true; s.hp += SECOND_HP; s.max += SECOND_HP; s.chips = Math.min(MAX_CHIPS, s.chips + SECOND_CHIPS);
@@ -1530,7 +1550,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   }
 
   const api = { MAX_CHIPS, SK, nOf, sOfSide, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
-    STAGE, DESKS, deskOf, createMatch, handicap, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
+    STAGE, DESKS, deskOf, createMatch, handicap, orderDamage, rollOrderRound, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ENGINE = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -2797,6 +2817,7 @@ function onlineDropped() {
 function onlineResume(m) {
   net.retrying = false;
   onlineReset(m);
+  if (m.order && !m.log.length) return start([m.me.pencil, m.opp.pencil]);
   const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat, m.desk);
   for (const e of m.log) {
     E.apply(M, e.seat, e.d);
@@ -3165,7 +3186,85 @@ function start(chosen) {
     const ai = { skill: rival.skill, greed: rival.greed, meddle: Math.min(0.85, 0.15 + rival.greed), aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
     sides = [mkSide(chosen[0], myName() || 'あなた', true), mkSide(rivalPencil(rival), rival.name, false, ai)];
   }
-  turn = mode === 'online' ? (net.match.first ? 0 : 1) : 0; E.handicap(sides, turn); state = 'aim'; hud(); renderSkills(); fit();
+  turn = 0; state = 'intro'; hud(); renderSkills(); fit();
+  $('quit').classList.add('hidden');
+  decideTurnOrder();
+}
+
+function decideTurnOrder() {
+  const onlineMatch = mode === 'online' ? net.match : null;
+  // A match already created by an older server must keep its recorded first turn.
+  if (onlineMatch && !onlineMatch.order) return startBattle(onlineMatch.first ? 0 : 1);
+  const pencils = sides.map(side => side.pencil);
+  const matchId = bid;
+  const el = overlay(`<h2>先攻を決めよう！</h2>
+    <p>えんぴつを振って、ダメージが大きい方が先攻。同点ならふり直し！</p>
+    <div id="orderRolls"></div><p id="orderStatus" aria-live="polite"></p>
+    <button class="btn" id="orderGo">えんぴつを振る</button>`);
+  const status = el.querySelector('#orderStatus'), go = el.querySelector('#orderGo');
+  const rows = sides.map(side => {
+    const row = document.createElement('div');
+    const name = document.createElement('strong'), result = document.createElement('span');
+    const thumb = pencilThumb(side.pencil);
+    name.textContent = side.name;
+    row.append(name, thumb, result);
+    el.querySelector('#orderRolls').append(row);
+    return { thumb, result };
+  });
+  let roundNo = 0, round, timer;
+  const current = () => matchId === bid && state === 'intro' && go.isConnected;
+  function action(text, run, autoDelay) {
+    clearTimeout(timer);
+    go.textContent = text;
+    go.disabled = false;
+    const once = () => {
+      if (!current() || go.disabled) return;
+      clearTimeout(timer); go.disabled = true; run();
+    };
+    go.onclick = once;
+    if (onlineMatch) timer = setTimeout(once, autoDelay);
+  }
+  function nextRound() {
+    round = onlineMatch ? onlineMatch.order[roundNo] : E.rollOrderRound(pencils, Math.random);
+    roundNo++;
+    for (const row of rows) row.result.textContent = 'まだ振っていない';
+    if (round.useOrderPencils) el.querySelector('h2 + p').textContent = 'どの面でも同点になるため、ふたりとも先攻決め用のえんぴつ（10〜60）を振るよ。';
+    roll(0);
+  }
+  function roll(i) {
+    const row = rows[i], seat = onlineMatch ? (i === 0 ? onlineMatch.seat : 1 - onlineMatch.seat) : i;
+    const face = round.rolls[seat];
+    go.disabled = true;
+    status.textContent = sides[i].name + 'が振っている…';
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      row.thumb.animate([{transform:'scaleY(1)'},{transform:'scaleY(.28)'},{transform:'scaleY(1)'}],{duration:140,iterations:3});
+    }
+    timer = setTimeout(() => {
+      if (!current()) return;
+      row.result.textContent = label(face) + '（' + E.orderDamage(face) + 'ダメージ）';
+      if (i === 0) {
+        if (!onlineMatch && sides[1].human) {
+          status.textContent = sides[1].name + 'の番';
+          action('えんぴつを振る', () => roll(1));
+        } else roll(1);
+      } else if (round.first === null) {
+        status.textContent = '同点！ ふたりとも振り直そう。';
+        action('ふり直す', nextRound, 750);
+      } else {
+        const first = onlineMatch ? Number(round.first !== onlineMatch.seat) : round.first;
+        status.textContent = '先攻は' + sides[first].name + '、後攻は' + sides[1 - first].name + '！';
+        action('対戦へ', () => { hideSheet(); startBattle(first); }, 1800);
+      }
+    }, 420);
+  }
+  for (const row of rows) row.result.textContent = 'まだ振っていない';
+  status.textContent = sides[0].name + 'の番';
+  action('えんぴつを振る', nextRound, 1500);
+}
+
+function startBattle(first) {
+  $('quit').classList.remove('hidden');
+  turn = first; E.handicap(sides, first); hud();
   const withCap = sides.filter((x) => x.cap !== 'none');
   if (!withCap.length) return beginTurn();
   // キャップがあるときは、はじめに何が自動で起きるかを見せる
