@@ -857,6 +857,16 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 .sheet.solid.maker-controls #mkColLabel,.sheet.solid.maker-controls #mkFaces .face small{color:#655136!important}
 .sheet.solid.maker-controls #mkPts .okb{color:#236246!important}
 .sheet.solid.maker-controls #mkName{border:2px solid var(--mk-line)!important;background:#fffefa!important}
+.maker-controls .mk-personalize{display:grid;gap:22px;padding:8px 0 6px}
+.maker-controls .mk-personalize .mk-field-label{margin:0;color:#30483e!important;font-size:15px;line-height:1.4}
+.mk-name-field,.mk-color-field{display:grid;gap:8px;min-width:0}
+.mk-name-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.mk-name-heading small{font-size:12px;color:#665440}
+.mk-name-entry{position:relative}
+.mk-name-entry>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:21px;color:#496656;pointer-events:none}
+.sheet.maker-controls .mk-name-entry #mkName{width:100%;margin:0;min-height:50px;padding:10px 12px 10px 40px;color:#273d33;background:white!important;border:2px solid #77634c!important;line-height:1.4}
+.maker-controls #mkName::placeholder{color:#736b60;opacity:1;font-weight:500}
+.sheet.maker-controls .mk-personalize #mkDel{margin:0;background:#fff8ef!important;color:#873c35!important;border:1px solid #b97569;box-shadow:none!important}
 /* Pencil maker controls share a raised edge; instructions sit flat on the paper. */
 .maker-controls{--mk-line:#856c50;--mk-shadow:#c2ad8d;--mk-active:#285d54}
 .maker-controls .mktabs button,.maker-controls .pick-groups button,.maker-controls .pick-slots button,.maker-controls .pick-options button,.maker-controls .pick-done,.maker-controls .shp,.maker-controls button.capb,.maker-controls .mk-hp-card,.maker-controls .maker-swatch,.maker-controls details.rules>summary{border:2px solid var(--mk-line);border-radius:9px;box-shadow:0 2px 0 var(--mk-shadow);cursor:pointer}
@@ -3950,10 +3960,13 @@ function editPencil(orig) {
     <div class="caps" id="mkCaps"></div>
 </div>
     <div class="mkstep hidden" data-s="2">
-    <label class="mk-field-label" for="mkName">えんぴつの名前</label>
-    <input class="name" id="mkName" maxlength="8" autocomplete="off" aria-label="なまえ" placeholder="✎ なまえを入れる">
-    <p class="mk-field-label" id="mkColLabel">えんぴつの色を選ぶ</p><div class="colors" id="mkCol" role="group" aria-labelledby="mkColLabel"></div>
-    ${orig ? `<button class="btn danger" id="mkDel">${AI('trash', '#ff8a80')}このえんぴつを消す</button>` : ''}</div>
+    <div class="mk-personalize">
+      <div class="mk-name-field">
+        <div class="mk-name-heading"><label class="mk-field-label" for="mkName">えんぴつの名前を入力</label><small id="mkNameLimit">8文字まで</small></div>
+        <div class="mk-name-entry"><span aria-hidden="true">✎</span><input class="name" id="mkName" type="text" maxlength="8" autocomplete="off" enterkeyhint="done" aria-describedby="mkNameLimit" placeholder="例：ほしぞら"></div>
+      </div>
+      <div class="mk-color-field"><p class="mk-field-label" id="mkColLabel">えんぴつの色を選ぶ</p><div class="colors" id="mkCol" role="group" aria-labelledby="mkColLabel"></div></div>
+    ${orig ? `<button class="btn danger" id="mkDel">${AI('trash', '#ff8a80')}このえんぴつを消す</button>` : ''}</div></div>
     </div></div>
     <div class="list mksave"><button class="btn" id="mkSave">保存する</button><button class="btn sub" id="mkBack">もどる</button></div>`, { editor: true });
   el.classList.add('maker-sheet');
@@ -3981,7 +3994,7 @@ function editPencil(orig) {
     p.hp = Number(event.target.value);
     paint();
   });
-  const nameIn = el.querySelector('#mkName'); nameIn.value = p.name;
+  const nameIn = el.querySelector('#mkName'); nameIn.value = orig ? p.name : '';
   nameIn.oninput = () => { p.name = nameIn.value; };
   const COLS = MK_COLORS.includes(p.color) ? MK_COLORS : [p.color].concat(MK_COLORS.slice(0, 9));
   const colorNames = ['青','緑','黄色','紫','オレンジ','青緑','赤','ピンク','グレー','茶色'];
