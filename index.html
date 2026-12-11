@@ -835,6 +835,10 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 #orderRolls strong,#orderRolls span{max-width:100%;overflow-wrap:anywhere}
 #orderRolls .pthumb{max-width:100%;height:auto}
 #orderStatus{text-align:center;font-weight:800;min-height:1.5em}
+.sheet.ov .order-guide{box-sizing:border-box;width:min(100%,25rem);margin:auto;padding:24px 16px 16px;background:#fff8e8;color:#342a21;border:3px solid #31594c;border-radius:14px;text-align:center}
+.sheet.ov .order-guide h2{margin:0;color:#254e43;font-size:clamp(20px,6vw,28px);text-shadow:none}
+.sheet.ov .order-guide p{margin:14px 0 20px;color:#46372b;line-height:1.85;text-shadow:none}
+.sheet.ov .order-guide .btn{margin:0;width:100%}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -2729,7 +2733,7 @@ function onlineStart(m) {
   const go = () => {
     if (gone || net.match !== m) return; gone = true; clearInterval(tm);
     start([m.me.pencil, m.opp.pencil]);
-    banner(`${m.opp.name}${m.bot ? '（れんしゅう相手）' : ''}（レート ${m.opp.rating}）と対戦！`);
+    if (!m.physicalOrder) banner(`${m.opp.name}${m.bot ? '（れんしゅう相手）' : ''}（レート ${m.opp.rating}）と対戦！`);
   };
   const tick = () => { el.querySelector('#vTime').textContent = `${n}秒で はじまるよ`; if (n-- <= 0) go(); };
   const tm = setInterval(tick, 1000); tick();
@@ -3287,9 +3291,24 @@ function decideTurnOrder() {
   if (match && !match.physicalOrder) return legacyTurnOrder();
   turn = match ? match.seat : 0;
   opening = E.openContest(sides);
-  hideSheet(); $('quit').classList.remove('hidden');
-  banner(opening.training ? '先攻決め用のえんぴつで勝負！' : '先攻決め！ 大きいダメージが先攻');
-  prepareContestThrow();
+  const matchId = bid;
+  const intro = overlay(`<section class="order-guide" aria-labelledby="orderTitle">
+    <h2 id="orderTitle">先攻・後攻を決めよう！</h2>
+    <p>ひとりずつ鉛筆をはじいて、<br><strong>出たダメージが大きい方が先攻！</strong><br>同点なら、もう一度。</p>
+    <button class="btn" id="startOrder" type="button">先攻決めをはじめる</button>
+  </section>`);
+  const button = intro.querySelector('#startOrder');
+  let timer;
+  const begin = () => {
+    clearTimeout(timer);
+    if (button.disabled || !button.isConnected || bid !== matchId || state !== 'intro') return;
+    button.disabled = true;
+    hideSheet(); $('quit').classList.remove('hidden');
+    if (opening.training) banner('先攻決め用のえんぴつで勝負！');
+    prepareContestThrow();
+  };
+  button.onclick = begin;
+  if (match) timer = setTimeout(begin, 5000);
 }
 function legacyTurnOrder() {
   const onlineMatch = mode === 'online' ? net.match : null;
