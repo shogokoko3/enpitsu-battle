@@ -816,6 +816,14 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 .sheet.maker-controls .mk-name-entry #mkName{width:100%;margin:0;min-height:50px;padding:10px 12px 10px 40px;color:#273d33;background:white!important;border:2px solid #77634c!important;line-height:1.4}
 .maker-controls #mkName::placeholder{color:#736b60;opacity:1;font-weight:500}
 .sheet.maker-controls .mk-personalize #mkDel{margin:0;background:#fff8ef!important;color:#873c35!important;border:1px solid #b97569;box-shadow:none!important}
+.maker-controls .maker-rulebook{display:grid;gap:18px;margin:16px 0 4px;text-align:left;line-height:1.6;font-size:14px;color:#382f26}
+.maker-rulebook h3{margin:0 0 7px;padding-left:8px;border-left:4px solid #30675b;font-size:16px;color:#254e44;text-align:left;text-shadow:none}
+.maker-rulebook ul{margin:0;padding-left:1.35em}.maker-rulebook li+li{margin-top:4px}
+.maker-rulebook table{width:100%;border-collapse:collapse;font:inherit}.maker-rulebook ul+table{margin-top:8px}
+.maker-rulebook th,.maker-rulebook td{padding:6px;text-align:left;vertical-align:top;border-bottom:1px solid #ded5c6}
+.maker-rulebook thead th{background:#ede8db;color:#564735;font-size:13px;white-space:nowrap}
+.maker-rulebook tbody th{white-space:nowrap}
+.maker-rulebook .rule-outcomes{display:flex;flex-wrap:wrap;gap:2px 12px}.maker-rulebook .rule-outcomes span{white-space:nowrap}
 /* Pencil maker controls share a raised edge; instructions sit flat on the paper. */
 .maker-controls{--mk-line:#856c50;--mk-shadow:#c2ad8d;--mk-active:#285d54}
 .maker-controls .mktabs button,.maker-controls .pick-groups button,.maker-controls .pick-slots button,.maker-controls .pick-options button,.maker-controls .pick-done,.maker-controls .shp,.maker-controls button.capb,.maker-controls .mk-hp-card,.maker-controls .maker-swatch,.maker-controls details.rules>summary{border:2px solid var(--mk-line);border-radius:9px;box-shadow:0 2px 0 var(--mk-shadow);cursor:pointer}
@@ -3751,11 +3759,25 @@ function drawFence() {
 
 // ---------- えんぴつをつくる ----------
 const { FACE_OPTS, costOf } = RULES, MAX_CUSTOM = 6;
-const RULE_TEXT = `・はじめ ${RULES.BASE_BUDGET}ポイント。ミスの面を1つ入れるごとに +${RULES.PER_MISS}ポイント（ミスは${RULES.MAX_MISS}つまで）` +
-  '<br>・ミス1つで：こうげき40・かいしん45　ミス2つで：こうげき50・かいしん60　ミス3つで：かいしん80' +
-  '<br>・こうげきの面（こうげき・かいしん・すいとり）は2つ以上いる' +
-  '<br>・かいしんと もういっかいは1つまで、どくは2つまで' +
-  '<br>・形：6角がふつう。5角は ●−1（止めにくいが強い面がよく出る）、7角は ●+2（止めやすいが面が多い）';
+function makerRulebook() {
+  const missRows = Array.from({ length: RULES.MAX_MISS }, (_, index) => {
+    const count = index + 1;
+    const outcomes = RULES.FACE_OPTS.filter(option => option[3] === count);
+    return `<tr><th scope="row">${count}面</th><td><div class="rule-outcomes">${outcomes.map(option => '<span>' + esc(label(option)) + '</span>').join('')}</div></td></tr>`;
+  }).join('');
+  const shapeNotes = { 5: '面が少なく、ねらった面で止めにくい', 6: 'ふつうの転がり方', 7: '面が多く、ねらった面で止めやすい' };
+  const shapeRows = RULES.SHAPES.map(shape => `<tr><th scope="row">${shape.n}角</th><td>${RULES.BASE_BUDGET + shape.budget}</td><td>${shapeNotes[shape.n] || ''}</td></tr>`).join('');
+  return `<div class="maker-rulebook">
+    <section><h3>使えるコスト</h3><table aria-label="形ごとの最初のコスト枠"><thead><tr><th scope="col">形</th><th scope="col">最初の枠</th><th scope="col">転がり方</th></tr></thead><tbody>${shapeRows}</tbody></table></section>
+    <section><h3>ミスが必要な出目</h3><ul><li>ミスを1面入れると、コスト枠が ${RULES.PER_MISS} 増えます。</li><li>ミスは ${RULES.MAX_MISS}面まで入れられます。</li></ul>
+      <table aria-label="ミスの数と追加される出目"><thead><tr><th scope="col">ミスの数</th><th scope="col">新しく選べる出目</th></tr></thead><tbody>${missRows}</tbody></table></section>
+    <section><h3>入れられる面の数</h3><ul>
+      <li>こうげき・かいしん・すいとりは、合わせて <b>${RULES.MIN_ATTACK}面以上</b>。</li>
+      <li>かいしんは <b>${RULES.LIMITS.crit.max}面まで</b>。</li>
+      <li>もういっかいは <b>${RULES.LIMITS.again.max}面まで</b>。</li>
+      <li>どくは <b>${RULES.LIMITS.poison.max}面まで</b>。</li>
+    </ul></section></div>`;
+}
 const MK_COLORS = ['#2f6fd0', '#2f9a58', '#e3a000', '#7b4bb3', '#e8762b', '#1aa3a3', '#c8323a', '#d0559a', '#5a6270', '#7a5230'];
 let mk = null; // つくっているえんぴつ（見本を回す）
 
@@ -3764,8 +3786,7 @@ function makerList() {
   const list = save.custom || [];
   const el = sheet(`<h2>えんぴつをつくる</h2><p class="lead">形と面を選んで、じぶんだけのえんぴつを作ろう！</p>
     <button class="btn" id="mkNew">＋ あたらしく作る</button><div class="list" id="lst"></div>
-    <p class="ruleex">${AI('bulb', '#ffe066')}<span class="rf miss">ミス</span> の面を入れると、強い面を もっと入れられるよ！</p>
-    <details class="rules"><summary>くわしい決まり</summary><p>${RULE_TEXT}</p></details>
+    <details class="rules"><summary>くわしい決まり</summary>${makerRulebook()}</details>
     <button class="btn sub" id="back">もどる</button>`);
   for (const p of list) {
     const ok = RULES.check(p.faces, p.cap).ok;
