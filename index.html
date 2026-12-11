@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="えんぴつバトル">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=fenced1">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png?v=fenced1">
 <meta name="theme-color" content="#3b2a1d">
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%20%22%E3%81%88%E3%82%93%E3%81%B4%E3%81%A4%E3%83%90%E3%83%88%E3%83%AB%22%2C%20%22short_name%22%3A%20%22%E3%81%88%E3%82%93%E3%81%B4%E3%81%A4%E3%83%90%E3%83%88%E3%83%AB%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22orientation%22%3A%20%22portrait%22%2C%20%22background_color%22%3A%20%22%232b1d12%22%2C%20%22theme_color%22%3A%20%22%233b2a1d%22%2C%20%22start_url%22%3A%20%22.%22%7D">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%20%22%E3%81%88%E3%82%93%E3%81%B4%E3%81%A4%E3%83%90%E3%83%88%E3%83%AB%22%2C%20%22short_name%22%3A%20%22%E3%81%88%E3%82%93%E3%81%B4%E3%81%A4%E3%83%90%E3%83%88%E3%83%AB%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22orientation%22%3A%20%22portrait%22%2C%20%22background_color%22%3A%20%22%232b1d12%22%2C%20%22theme_color%22%3A%20%22%233b2a1d%22%2C%20%22start_url%22%3A%20%22.%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fshogokoko3.github.io%2Fenpitsu-battle%2Ficon-192.png%3Fv%3Dfenced1%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2Fshogokoko3.github.io%2Fenpitsu-battle%2Ficon-512.png%3Fv%3Dfenced1%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
 <style>
 /* VOICE: 休み時間の机の上。にぎやかで手触りのある遊び。
    IDEA: 木の机と六角えんぴつ。はじくと転がり、カタカタ鳴って止まる。
@@ -1487,9 +1487,43 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
     const s = sides[1 - first]; if (!s || s.second) return;
     s.second = true; s.hp += SECOND_HP; s.max += SECOND_HP; s.chips = Math.min(MAX_CHIPS, s.chips + SECOND_CHIPS);
   }
-  function createMatch(pencils, seed, first, deskNo) {
+  // Opening throws use the normal fixed-step physics and both players' actual chip balances.
+  function openContest(sides) {
+    const only = orderDamage(sides[0].pencil.faces[0]);
+    const training = sides.every(side => side.pencil.faces.every(face => orderDamage(face) === only));
+    for (const side of sides) {
+      side.chips = SK.blow.cost;
+      if (training) side.pencil = { ...side.pencil, faces: [10,20,30,40,50,60].map(n => ['atk', n]) };
+    }
+    return { scores: [null, null], training };
+  }
+  function prepareContestThrow(G) {
+    const s = G.sides[G.turn];
+    s.fence = true;
+    G.th = Math.floor(G.rnd() * nOf(s)) * sOfSide(s);
+  }
+  function scoreContest(G, order, th) {
+    const faces = G.sides[G.turn].pencil.faces, n = faces.length;
+    const index = ((Math.round(th / P.sOf(n)) % n) + n) % n;
+    const score = orderDamage(faces[index]);
+    order.scores[G.turn] = score;
+    const [a,b] = order.scores;
+    const tied = a !== null && a === b;
+    const first = a === null || b === null || tied ? null : a > b ? 0 : 1;
+    if (tied) order.scores = [null, null];
+    return { score, first, tied };
+  }
+  function closeContest(sides) {
+    for (const s of sides) { s.pencil = s.base; s.fence = false; s.usedInt = false; }
+  }
+  function createMatch(pencils, seed, first, deskNo, physicalOrder = false) {
     const M = { stage: deskOf(deskNo).stage, sides: [mkSide(pencils[0], '', false), mkSide(pencils[1], '', false)], turn: first, rnd: mulberry32(seed), th: 0,
       phase: 'aim', launch: null, ints: [], winner: null, n: 0 };
+    if (physicalOrder) {
+      M.opening = openContest(M.sides);
+      prepareContestThrow(M);
+      return M;
+    }
     handicap(M.sides, first);
     afterTurnStart(M, startTurn(M));
     return M;
@@ -1513,7 +1547,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
     const isInt = d.k === 'int';
     if (!isInt && seat !== M.turn) bad('番ではない');
     if (d.k === 'skill') {
-      if (M.phase !== 'aim' || !SK[d.s] || SK[d.s].when !== 'pre' || !canSkill(M, seat, d.s, false)) bad('使えないスキル');
+      if (M.opening || M.phase !== 'aim' || !SK[d.s] || SK[d.s].when !== 'pre' || !canSkill(M, seat, d.s, false)) bad('使えないスキル');
       skill(M, seat, d.s, null);
     } else if (d.k === 'launch') {
       if (M.phase !== 'aim' || !(Number.isFinite(d.w0) && d.w0 > 0 && d.w0 <= 60) || !(Number.isFinite(d.dk) && d.dk >= 0.9 && d.dk <= 1.1)) bad('はじき方がちがう');
@@ -1531,6 +1565,20 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
       if (M.phase !== 'rolling') bad('転がっていない');
       const res = simulateRoll(M);
       if (res.r !== d.kind || (res.r !== 'fall' && res.th !== d.th)) bad('転がりの結果が合わない');
+      if (M.opening) {
+        const { first } = scoreContest(M, M.opening, res.th);
+        if (first === null) {
+          M.turn = 1 - M.turn;
+          prepareContestThrow(M);
+          M.phase = 'aim'; M.launch = null; M.ints = [];
+        } else {
+          M.opening = null;
+          closeContest(M.sides);
+          M.turn = first; handicap(M.sides, first);
+          afterTurnStart(M, startTurn(M));
+        }
+        M.n++; return;
+      }
       const out = resolve(M, res.r, res.th, res.y, QUIET);
       if (out.choose) { M.phase = 'choose'; M.again = out.again; }
       else finishTurn(M, out.again);
@@ -1550,7 +1598,7 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
   }
 
   const api = { MAX_CHIPS, SK, nOf, sOfSide, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
-    STAGE, DESKS, deskOf, createMatch, handicap, orderDamage, rollOrderRound, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
+    STAGE, DESKS, deskOf, createMatch, handicap, openContest, prepareContestThrow, scoreContest, closeContest, orderDamage, rollOrderRound, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ENGINE = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -2125,14 +2173,14 @@ function drawDesk() {
     txt('ものさし', W - 8, y + 4, 'rgba(90,70,20,.8)', 9, 'right');
   }
   ctx.fillStyle = 'rgba(120,210,120,.13)'; ctx.fillRect(vx, BONUS_Y, vw, PASS_Y - BONUS_Y);
-  if (!(popAt > performance.now())) { ctx.save(); ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,60,20,.6)'; ctx.strokeText('ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.fillStyle = '#eaffdf'; ctx.fillText('ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.restore(); }
+  if (!(popAt > performance.now())) { ctx.save(); ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,60,20,.6)'; ctx.strokeText(opening ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.fillStyle = '#eaffdf'; ctx.fillText(opening ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.restore(); }
   ctx.fillStyle = 'rgba(242,182,50,.45)'; ctx.fillRect(vx, EDGE_Y, vw, BONUS_Y - EDGE_Y);
-  deskTag('★ ギリギリ ×2', 8, BONUS_Y - 10, '#f2b632', '#3b2410');
+  deskTag(opening ? '先攻決め・柵付き' : '★ ギリギリ ×2', 8, BONUS_Y - 10, '#f2b632', '#3b2410');
   ctx.fillStyle = '#e1b27f'; ctx.fillRect(vx, EDGE_Y - 4, vw, 5);
   ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(vx, EDGE_Y - 22, vw, 18);
   ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(vx, PASS_Y); ctx.lineTo(V.x1, PASS_Y); ctx.stroke(); ctx.setLineDash([]);
-  if (!(popAt > performance.now())) deskTag('ここをこえる', 8, PASS_Y - 10, 'rgba(25,14,6,.78)', '#fff');
+  if (!(popAt > performance.now())) deskTag(opening ? '止まった面で勝負' : 'ここをこえる', 8, PASS_Y - 10, 'rgba(25,14,6,.78)', '#fff');
 }
 
 // ---------- えんぴつの動き ----------
@@ -2302,6 +2350,7 @@ function hud() {
 
 // ---------- 結果 ----------
 function finish(kind) {
+  if (opening) return finishContestThrow();
   state = 'result';
   const me = sides[turn];
   const out = E.resolve(G, kind, pen.th, pen.body ? pen.body.y : START_Y, FX);
@@ -2511,6 +2560,7 @@ function pencilRow(p, owned, extra) {
 }
 
 function menu() {
+  opening = null;
   state = 'menu'; sides = []; $('hud0').innerHTML = ''; $('hud1').innerHTML = ''; say('');
   paused = false; bid++; $('quit').classList.add('hidden'); renderSkills(); fit();
   desk = { zones: [], rulers: [] }; pen = null;
@@ -2607,7 +2657,7 @@ function onlineSeek(ps) {
     if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
   };
   el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); online(); };
-  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, pencil: pencils[0], desk: 1 }, room ? { code: net.seek.code } : {})));
+  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, physicalOrder: 1, pencil: pencils[0], desk: 1 }, room ? { code: net.seek.code } : {})));
 }
 // れんしゅう相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
 // CPU のねらう強さ（机と、えんぴつの形ごとに覚えておく）
@@ -2817,8 +2867,8 @@ function onlineDropped() {
 function onlineResume(m) {
   net.retrying = false;
   onlineReset(m);
-  if (m.order && !m.log.length) return start([m.me.pencil, m.opp.pencil]);
-  const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat, m.desk);
+  if ((m.physicalOrder || m.order) && !m.log.length) return start([m.me.pencil, m.opp.pencil]);
+  const seat = m.seat, M = E.createMatch(seat === 0 ? [m.me.pencil, m.opp.pencil] : [m.opp.pencil, m.me.pencil], m.seed, m.firstSeat, m.desk, m.physicalOrder);
   for (const e of m.log) {
     E.apply(M, e.seat, e.d);
     if (e.d.k === 'launch') net.roll++;
@@ -2827,6 +2877,7 @@ function onlineResume(m) {
   for (const k of ['name', 'human', 'ai', 'remote']) { mine[k] = fresh[0][k]; his[k] = fresh[1][k]; }
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
   sides = [mine, his]; turn = M.turn === seat ? 0 : 1; net.rng = M.rnd; G.th = M.th;
+  opening = M.opening ? { ...M.opening, scores: [M.opening.scores[seat], M.opening.scores[1-seat]] } : null;
   resetPencil(sides[turn].pencil);
   hud(); renderSkills(); banner('つなぎ直した');
   net.turnAt = performance.now();
@@ -2848,7 +2899,8 @@ function onlineResume(m) {
   } else {
     state = 'aim';
     say(turn === 0 ? 'あなたの番' : `${sides[1].name}がねらっている…`);
-    if (!sides[turn].human && !sides[turn].remote) beginTurnCpu();
+    if (opening) showContestAim();
+    else if (!sides[turn].human && !sides[turn].remote) beginTurnCpu();
   }
 }
 function beginTurnCpu() {
@@ -3174,6 +3226,7 @@ function pick(who, chosen) {
 let twoSel = [], toggleTwo = () => {};
 
 function start(chosen) {
+  opening = null;
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
   if (mode === 'online') {
     desk = E.deskOf(net.match.desk).stage;   // サーバーが決めたランダムな机
@@ -3191,7 +3244,54 @@ function start(chosen) {
   decideTurnOrder();
 }
 
+let opening = null;
+function showContestAim() {
+  const side = sides[turn];
+  state = 'aim'; net.turnAt = performance.now(); net.warned = 0;
+  hud(); renderSkills();
+  const other = opening.scores[1 - turn];
+  const prefix = other === null ? '先攻決め' : sides[1 - turn].name + 'は' + other + 'ダメージ';
+  say(prefix + '｜' + side.name + (side.human ? '：上にはじこう' : 'がねらっている…'));
+  if (!side.human && !side.remote) {
+    const id = bid;
+    setTimeout(() => {
+      if (bid === id && opening && sides[turn] === side && state === 'aim') launch(15 + Math.random() * 25);
+    }, 1000);
+  }
+}
+function prepareContestThrow() {
+  E.prepareContestThrow(G);
+  resetPencil(sides[turn].pencil);
+  showContestAim();
+}
+function finishContestThrow() {
+  const order = opening, id = bid;
+  const result = E.scoreContest(G, order, pen.th);
+  state = 'result'; pen.glow = 1;
+  hud(); renderSkills();
+  const line = result.first === null ? sides[turn].name + '：' + result.score + 'ダメージ'
+    : sides.map((s, i) => s.name + ' ' + order.scores[i]).join(' 対 ');
+  const message = result.tied ? '同点！ もう一度はじこう' : result.first === null ? 'つぎは' + sides[1-turn].name : '先攻は' + sides[result.first].name + '！';
+  banner(message); say(line + '｜' + message);
+  setTimeout(() => {
+    if (id !== bid || opening !== order || state !== 'result') return;
+    if (result.first !== null) {
+      E.closeContest(sides); opening = null; startBattle(result.first);
+    } else {
+      turn = 1 - turn; prepareContestThrow();
+    }
+  }, result.first === null && !result.tied ? 1100 : 1800);
+}
 function decideTurnOrder() {
+  const match = mode === 'online' && net.match;
+  if (match && !match.physicalOrder) return legacyTurnOrder();
+  turn = match ? match.seat : 0;
+  opening = E.openContest(sides);
+  hideSheet(); $('quit').classList.remove('hidden');
+  banner(opening.training ? '先攻決め用のえんぴつで勝負！' : '先攻決め！ 大きいダメージが先攻');
+  prepareContestThrow();
+}
+function legacyTurnOrder() {
   const onlineMatch = mode === 'online' ? net.match : null;
   // A match already created by an older server must keep its recorded first turn.
   if (onlineMatch && !onlineMatch.order) return startBattle(onlineMatch.first ? 0 : 1);
@@ -3368,7 +3468,7 @@ const SK = E.SK, MAX_CHIPS = E.MAX_CHIPS;
 function canUse(i, k) {
   const s = sides[i], d = SK[k];
   if (!s || !s.human || paused || s.chips < d.cost) return false;
-  if (d.when === 'pre') return state === 'aim' && turn === i && !(pen && pen.drag) && (k === 'rotate' || !s[k]);
+  if (d.when === 'pre') return !opening && state === 'aim' && turn === i && !(pen && pen.drag) && (k === 'rotate' || !s[k]);
   return state === 'rolling' && turn !== i && !s.usedInt && pen && pen.body && !pen.falling && !pen.waitLand;
 }
 // 割りこみ（ふーっ/ドン）は押したときの歩数で当てる。
@@ -3424,7 +3524,7 @@ function renderSkills() {
     if (!show) { el.innerHTML = ''; return; }
     // 相手の番は「ふーっ」「ドン」をいつも出す（押せるのは相手が転がしている間）。自分の番は自分のスキル
     const intNow = two ? (state === 'rolling' && turn !== i) : turn !== i;
-    const keys = intNow ? ['blow', 'bang'] : ['rotate', 'sharpen', 'fence'];
+    const keys = opening || intNow ? ['blow', 'bang'] : ['rotate', 'sharpen', 'fence'];
     el.classList.toggle('now', intNow && keys.some((k) => canUse(i, k)));
     el.innerHTML = '';
     const chips = document.createElement('div'); chips.className = 'chips';
@@ -3456,6 +3556,11 @@ function cpuInterrupt() {
   const i = 1 - turn, s = sides[i];
   if (!s || s.human || s.remote || s.usedInt || !pen.body || pen.falling) return;
   if (Math.random() > s.ai.meddle) return;
+  if (opening) {
+    const k = Math.random() < 0.5 ? 'blow' : 'bang';
+    if (E.canSkill(G, i, k, true)) applySkill(i, k);
+    return;
+  }
   const b = pen.body, now = P.predict(b, desk);
   if (now === 'short' || now === 'fall') return;
   const tryIt = (fn) => { const c = { ...b, crossed: b.crossed.slice() }; fn(c); return P.predict(c, desk); };
@@ -3464,7 +3569,7 @@ function cpuInterrupt() {
   if (s.chips >= 4 && now === 'bonus' && tryIt(P.bang) === 'ok') return applySkill(i, 'bang');
 }
 function drawFence() {
-  const on = (state === 'aim' && sides[turn] && sides[turn].fence) || (pen && pen.body && pen.body.fence && state !== 'result');
+  const on = !!opening || (state === 'aim' && sides[turn] && sides[turn].fence) || (pen && pen.body && pen.body.fence && state !== 'result');
   if (!on) return;
   const y = EDGE_Y + 2;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(V.x0, y + 4, V.x1 - V.x0, 4);
