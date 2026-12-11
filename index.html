@@ -838,7 +838,8 @@ body.two .hud.pl0{background:linear-gradient(90deg,rgba(47,111,208,.28),rgba(47,
 .sheet.ov .order-guide{box-sizing:border-box;width:min(100%,25rem);margin:auto;padding:24px 16px 16px;background:#fff8e8;color:#342a21;border:3px solid #31594c;border-radius:14px;text-align:center}
 .sheet.ov .order-guide h2{margin:0;color:#254e43;font-size:clamp(20px,6vw,28px);text-shadow:none}
 .sheet.ov .order-guide p{margin:14px 0 20px;color:#46372b;line-height:1.85;text-shadow:none}
-.sheet.ov .order-guide .btn{margin:0;width:100%}
+.sheet.ov .order-countdown{padding:9px 12px;border-radius:10px;background:#e2ecdf;color:#254e43;font-weight:800}
+.sheet.ov .order-countdown b{display:inline-block;min-width:1ch;margin:0 .12em;font-size:1.5em;font-variant-numeric:tabular-nums}
 body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 #duelUI{position:fixed;inset:0;z-index:5;display:grid;grid-template-rows:auto minmax(0,1fr) auto;pointer-events:none;color:#352a21}
 #duelUI header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 9px 5px}
@@ -3496,6 +3497,7 @@ function finishContestThrow() {
 function decideTurnOrder() {
   const match = mode === 'online' && net.match;
   if (match && !match.physicalOrder) return legacyTurnOrder();
+  if (match?.simul && match.duel) return beginDuel(match);
   turn = match ? match.seat : 0;
   const simultaneous = !match || match.simul;
   if (!simultaneous) opening = E.openContest(sides);
@@ -3503,21 +3505,25 @@ function decideTurnOrder() {
   const intro = overlay(`<section class="order-guide" aria-labelledby="orderTitle">
     <h2 id="orderTitle">先攻・後攻を決めよう！</h2>
     <p>${simultaneous?'30秒以内に、ふたり同時に鉛筆をはじこう。':'ひとりずつ鉛筆をはじいて、'}<br><strong>出たダメージが大きい方が先攻！</strong><br>同点なら、もう一度。${simultaneous?'<br><small>時間切れの鉛筆は自動ではじきます。</small>':''}</p>
-    <button class="btn" id="startOrder" type="button">先攻決めをはじめる</button>
+    <div class="order-countdown" role="timer">あと<b>5</b>秒でスタート</div>
   </section>`);
-  const button = intro.querySelector('#startOrder');
-  let timer;
-  const begin = () => {
-    clearTimeout(timer);
-    if (button.disabled || !button.isConnected || bid !== matchId || state !== 'intro') return;
-    button.disabled = true;
+  const number = intro.querySelector('.order-countdown b');
+  const deadline = performance.now() + 5000;
+  const tick = () => {
+    if (!number.isConnected || bid !== matchId || state !== 'intro' || (match && net.match !== match)) return;
+    const remaining = deadline - performance.now();
+    if (remaining > 0) {
+      const seconds = Math.ceil(remaining / 1000);
+      number.textContent = seconds;
+      setTimeout(tick, Math.ceil(remaining - (seconds - 1) * 1000));
+      return;
+    }
     hideSheet(); $('quit').classList.remove('hidden');
     if (simultaneous) return beginDuel(match);
     if (opening.training) banner('先攻決め用のえんぴつで勝負！');
     prepareContestThrow();
   };
-  button.onclick = begin;
-  if (match) timer = setTimeout(begin, 5000);
+  tick();
 }
 function legacyTurnOrder() {
   const onlineMatch = mode === 'online' ? net.match : null;
