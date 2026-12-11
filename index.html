@@ -854,6 +854,34 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 #duelUI footer p{margin:0 0 5px;font-weight:bold;font-size:15px}
 .duel-tools{gap:8px;justify-content:center}.duel-tools>div{width:min(100%,250px);display:grid;grid-template-columns:1fr 1fr;gap:3px}.duel-tools small{grid-column:span 2;font-weight:bold}
 .duel-tools button{pointer-events:auto;min-height:36px;border:2px solid #765c3b;border-radius:8px;background:#f8cb72;color:#35291e;font:inherit;font-size:14px;font-weight:bold;touch-action:manipulation}.duel-tools button:disabled{background:#e0d6c4;color:#726858;border-color:#afa38d}
+.sheet.solid.maker-controls #mkColLabel,.sheet.solid.maker-controls #mkFaces .face small{color:#655136!important}
+.sheet.solid.maker-controls #mkPts .okb{color:#236246!important}
+.sheet.solid.maker-controls #mkName{border:2px solid var(--mk-line)!important;background:#fffefa!important}
+/* Pencil maker controls share a raised edge; instructions sit flat on the paper. */
+.maker-controls{--mk-line:#856c50;--mk-shadow:#c2ad8d;--mk-active:#285d54}
+.maker-controls .mktabs button,.maker-controls .pick-groups button,.maker-controls .pick-slots button,.maker-controls .pick-options button,.maker-controls .pick-done,.maker-controls .shp,.maker-controls button.capb,.maker-controls .mk-hp-card,.maker-controls .maker-swatch,.maker-controls details.rules>summary{border:2px solid var(--mk-line);border-radius:9px;box-shadow:0 2px 0 var(--mk-shadow);cursor:pointer}
+.maker-controls .mktabs button,.maker-controls .pick-groups button{min-height:44px}
+.sheet.solid.maker-controls .mktabs button{border-color:var(--mk-line)!important}
+.sheet.solid.maker-controls .mktabs button.on,.maker-controls .pick-groups [aria-pressed=true],.maker-controls .shp.on,.maker-controls button.capb.on,.maker-controls .mk-hp-option input:checked+.mk-hp-card,.maker-controls .maker-swatch[aria-pressed=true]{background:#e1eee4!important;border-color:var(--mk-active)!important;color:#20493e!important;outline:0;box-shadow:inset 0 0 0 1px var(--mk-active)}
+.maker-controls .shp.on b::before{content:'✓ '}
+.maker-controls #mkFaces .face::after{content:'';position:absolute;right:7px;top:11px;width:5px;height:5px;border:solid #715a41;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.maker-controls .pick-options button{border-left:4px solid var(--face-ink)}
+.maker-controls .pick-slots [aria-pressed=true],.maker-controls .pick-options [aria-pressed=true]{border-color:var(--mk-active)}
+.maker-controls .pick-slots,.maker-controls .pick-options{row-gap:7px}
+.sheet.solid.maker-controls .mkstep .rule{background:transparent!important;border:0;box-shadow:none;padding:6px 2px;text-align:left}
+.sheet.solid.maker-controls .capb.lock{cursor:default;border:1px dashed #a99b86;box-shadow:none!important}
+.maker-controls .mk-field-label{display:block;text-align:left;font-weight:800;margin:10px 0 5px}
+.maker-controls #mkName{box-sizing:border-box;border:2px solid var(--mk-line);background:#fffefa;text-align:left;padding:10px 12px}
+.maker-controls #mkCol{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.maker-controls .maker-swatch{position:relative;min-width:0;min-height:58px;padding:5px 1px;background:#fffaf0;color:#412f20;font:inherit;font-size:12px;font-weight:800}
+.maker-swatch::before{content:'';display:block;margin:0 auto 3px;width:21px;height:21px;border:1px solid #0004;border-radius:50%;background:var(--swatch)}
+.maker-swatch[aria-pressed=true]::after{content:'✓';position:absolute;top:4px;right:4px;color:var(--mk-active)}
+.maker-controls details.rules>summary{padding:10px;background:#fffaf0}
+.maker-controls button:enabled,.maker-controls summary{cursor:pointer;touch-action:manipulation}
+.maker-controls button:enabled:active,.maker-controls summary:active,.maker-controls .mk-hp-option:active .mk-hp-card{transform:translateY(2px);filter:brightness(.93)}
+.maker-controls :is(button,input,summary):focus-visible{outline:3px solid #2563a3;outline-offset:1px}
+.maker-controls #mkSave:disabled,.maker-controls #mkNew:disabled{opacity:1!important;background:#e0dacd!important;color:#625b50!important;border:2px dashed #8d8272;box-shadow:none!important;cursor:not-allowed}
+@media(max-height:500px) and (orientation:landscape){.maker-controls .pick-groups button{min-height:32px}}
 /* Face assignments stay in one picker while the player edits multiple sides. */
 #mkFaces{gap:8px}
 #mkFaces .face{box-sizing:border-box;min-width:0;min-height:68px;padding:8px 3px 6px;line-height:1.3;border:2px solid #886d4e;border-radius:10px;background:#fffaf0;color:#352a20;box-shadow:inset 0 4px var(--fc,#ad9575),0 2px #c3b293;touch-action:manipulation}
@@ -3870,6 +3898,7 @@ function makerList() {
     if (!ok) r.querySelector('.pn').textContent = '決まりに合わないので、直すまで使えません';
     el.querySelector('#lst').appendChild(r);
   }
+  el.classList.add('maker-controls');
   const nb = el.querySelector('#mkNew');
   nb.innerHTML = `＋ あたらしく作る<small class="nleft">あと ${MAX_CUSTOM - list.length}本 つくれる</small>`;
   if (list.length >= MAX_CUSTOM) { nb.disabled = true; nb.textContent = `作れるのは${MAX_CUSTOM}本まで`; }
@@ -3884,7 +3913,7 @@ function editPencil(orig) {
   mk = { p, slot: -1 };
   const el = sheet(`<h2>${orig ? 'えんぴつをへんしゅう' : 'あたらしいえんぴつ'}</h2>
     <div class="mkbar"><div class="pts" id="mkPts"></div><div class="meter"><i id="mkMeter"></i></div><div class="why" id="mkWhy"></div>
-      <div class="mktabs"><button data-t="0" class="on">① 面</button><button data-t="1">② キャップ</button><button data-t="2">③ 名前と色</button></div></div>
+      <div class="mktabs"><button data-t="0" class="on" aria-pressed="true">① 面</button><button data-t="1" aria-pressed="false">② キャップ</button><button data-t="2" aria-pressed="false">③ 名前と色</button></div></div>
     <div class="mk-scroll"><div class="mk-content">
     <canvas class="prev" id="mkPrev"></canvas>
     <div class="mkstep" data-s="0">
@@ -3921,17 +3950,18 @@ function editPencil(orig) {
     <div class="caps" id="mkCaps"></div>
 </div>
     <div class="mkstep hidden" data-s="2">
-    <p class="capttl">名前と色</p>
+    <label class="mk-field-label" for="mkName">えんぴつの名前</label>
     <input class="name" id="mkName" maxlength="8" autocomplete="off" aria-label="なまえ" placeholder="✎ なまえを入れる">
-    <div class="colors" id="mkCol"></div>
+    <p class="mk-field-label" id="mkColLabel">えんぴつの色を選ぶ</p><div class="colors" id="mkCol" role="group" aria-labelledby="mkColLabel"></div>
     ${orig ? `<button class="btn danger" id="mkDel">${AI('trash', '#ff8a80')}このえんぴつを消す</button>` : ''}</div>
     </div></div>
     <div class="list mksave"><button class="btn" id="mkSave">保存する</button><button class="btn sub" id="mkBack">もどる</button></div>`, { editor: true });
   el.classList.add('maker-sheet');
   const scroll = el.querySelector('.mk-scroll');
   const tb = el.querySelector('.topbar'); if (tb) tb.appendChild(el.querySelector('.mkbar'));
+  el.classList.add('maker-controls');
   const goStep = (t) => {
-    el.querySelectorAll('.mktabs button').forEach((b) => b.classList.toggle('on', +b.dataset.t === t));
+    el.querySelectorAll('.mktabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.classList.toggle('on', +b.dataset.t === t))));
     el.querySelectorAll('.mkstep').forEach((d) => d.classList.toggle('hidden', +d.dataset.s !== t));
     scroll.scrollTop = 0;
   };
@@ -3954,8 +3984,11 @@ function editPencil(orig) {
   const nameIn = el.querySelector('#mkName'); nameIn.value = p.name;
   nameIn.oninput = () => { p.name = nameIn.value; };
   const COLS = MK_COLORS.includes(p.color) ? MK_COLORS : [p.color].concat(MK_COLORS.slice(0, 9));
+  const colorNames = ['青','緑','黄色','紫','オレンジ','青緑','赤','ピンク','グレー','茶色'];
   COLS.forEach((c) => {
-    const b = document.createElement('button'); b.className = 'col'; b.style.background = c; b.setAttribute('aria-label', '色');
+    const b = document.createElement('button');
+    b.className = 'maker-swatch'; b.style.setProperty('--swatch', c);
+    b.textContent = colorNames[MK_COLORS.indexOf(c)] || '元の色';
     b.onclick = () => { p.color = c; paint(); };
     el.querySelector('#mkCol').appendChild(b);
   });
@@ -4058,11 +4091,12 @@ function editPencil(orig) {
     budget.textContent = check.ok ? '残り ' + left + ' コスト' : check.why.join(' ／ ');
   }
   function paint() {
-    el.querySelectorAll('#mkCol .col').forEach((b, k) => b.classList.toggle('on', COLS[k] === p.color));
+    el.querySelectorAll('#mkCol button').forEach((b, k) => b.setAttribute('aria-pressed', String(COLS[k] === p.color)));
     const sh = el.querySelector('#mkShape'); sh.innerHTML = '';
     for (const x of RULES.SHAPES) {
       const b = document.createElement('button'); b.className = 'shp' + (p.faces.length === x.n ? ' on' : '');
       b.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><polygon points="${Array.from({ length: x.n }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI * 2 / x.n; return (10 * Math.cos(a)).toFixed(1) + ',' + (10 * Math.sin(a)).toFixed(1); }).join(' ')}"/></svg><b>${x.name}</b><small>${`コスト枠 ${x.budget > 0 ? '+' : ''}${x.budget}`}</small>`;
+      b.setAttribute('aria-pressed', String(p.faces.length === x.n));
       b.onclick = () => setShape(x.n);
       sh.appendChild(b);
     }
@@ -4089,6 +4123,7 @@ function editPencil(orig) {
       b.querySelector('b').textContent = c.name;
       if (c.trigger) b.querySelector('small').replaceWith(capLine(c)); else b.querySelector('small').textContent = 'なにも付けない';
       b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>コスト ${c.cost}</small>` : '');
+      b.setAttribute('aria-pressed', String((p.cap || 'none') === c.id));
       if (!hasCap(c.id)) continue;   // ガチャで手に入れるまで使えない（下にまとめて出す）
       if (c.id === 'gear' && p.cap === 'gear') {   // 選べるつるぎ・たての一覧
         // 説明の欄は capLine に置きかわっているので、その下に一覧を足す
@@ -4128,7 +4163,10 @@ function editPencil(orig) {
     wy.textContent = ck.ok ? hint.trim() : ck.why.join('\n') + hint;
     wy.classList.toggle('over', !ck.ok);
     const sameBody = orig && JSON.stringify([orig.faces, orig.cap || 'none', orig.item || null, orig.hp ?? 100]) === JSON.stringify([p.faces, p.cap || 'none', p.item || null, p.hp ?? 100]);
-    el.querySelector('#mkSave').disabled = !ck.ok && !sameBody;
+    const saveButton = el.querySelector('#mkSave');
+    saveButton.disabled = !ck.ok && !sameBody;
+    saveButton.textContent = saveButton.disabled ? 'いまは保存できません' : '保存する';
+    saveButton.setAttribute('aria-describedby', 'mkWhy');
 
   }
   el.querySelector('#mkSave').onclick = () => {
