@@ -1,0 +1,21 @@
+<!doctype html><html lang="ja"><title>サポート・お問い合わせ｜えんぴつバトル</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon-32.png"><style>body{margin:0;background:#f6efe0;color:#2e2116;font:16px/1.8 system-ui,-apple-system,"Hiragino Sans",sans-serif}main{max-width:720px;margin:0 auto;padding:28px 18px 60px}h1{font-size:24px;line-height:1.4;margin:0 0 4px}h2{font-size:18px;margin:28px 0 6px;padding-left:10px;border-left:5px solid #d9412f}.date{color:#7a6650;font-size:14px;margin:0 0 20px}nav{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:22px}a{color:#2f6fd0}ul{padding-left:1.3em}li{margin:2px 0}textarea,input{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:2px solid #cdb895;border-radius:10px;background:#fff;color:#2e2116}label{display:block;font-weight:700;margin:12px 0 4px}button{margin-top:14px;font:inherit;font-weight:800;font-size:17px;padding:12px 28px;border:0;border-radius:12px;background:#d9412f;color:#fff;cursor:pointer}button:disabled{opacity:.5}#msg{font-weight:700}</style><main><nav><a href="./">ゲームを開く</a><a href="support.html">サポート・お問い合わせ</a><a href="terms.html">利用規約</a><a href="privacy.html">プライバシーポリシー</a></nav>
+<h1>サポート・お問い合わせ</h1><p class="date">えんぴつバトル</p>
+<h2>よくある質問</h2>
+<p><b>オンライン対戦につながらない</b><br>電波のよい所で、もう一度ためしてください。対戦のとちゅうで切れても、30秒のうちにもどれば続きから遊べます。</p>
+<p><b>いやななまえの人がいた</b><br>対戦の結果の画面か、ランキングでその人をタップすると、通報・ブロックできます。</p>
+<p><b>記録を消したい</b><br>メニューの左上にある歯車「せってい」から、「オンラインの記録を消す」または「すべてのデータを消す」を選んでください。</p>
+<p><b>機種を変えたら記録はどうなる？</b><br>ゲームの記録は端末の中に保存しています。今は新しい機種に引き継ぐことはできません。</p>
+<h2>お問い合わせ</h2>
+<p>こまったこと・見つけたバグ・ごいけんを、運営に送れます。返事がほしい人は、連絡先を書いてください（子どもは、おうちの人といっしょに書いてね）。</p>
+<form id="f"><label for="b">内容</label><textarea id="b" rows="7" maxlength="2000" required></textarea>
+<label for="c">連絡先（メールアドレスなど・なくてもOK）</label><input id="c" maxlength="200" autocomplete="email">
+<button id="s">送る</button><p id="msg" role="status"></p></form>
+<p style="font-size:14px">送った内容は <a href="privacy.html">プライバシーポリシー</a> のとおりにあつかいます。</p>
+<script>
+const f=document.getElementById('f'),s=document.getElementById('s'),msg=document.getElementById('msg');
+f.onsubmit=async(e)=>{e.preventDefault();const b=document.getElementById('b').value.trim();if(!b){msg.textContent='内容を書いてください';return}
+s.disabled=true;msg.textContent='送っています…';
+try{const r=await fetch('https://enpitsu-battle-api.tsmanager.workers.dev/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body:b+'\n\n(サポートのページから・'+navigator.userAgent+')',contact:document.getElementById('c').value})}).then(x=>x.json());
+if(!r.ok)throw new Error(r.msg||'送れませんでした');f.reset();msg.textContent='送りました。ありがとう！'}catch(err){msg.textContent=err.message&&!/fetch|network|load/i.test(err.message)?err.message:'つながりませんでした。あとでもう一度ためしてください'}s.disabled=false};
+</script>
+</main></html>

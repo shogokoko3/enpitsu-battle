@@ -888,6 +888,24 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 .pick-options [aria-pressed=true] b::after{content:' ✓';color:#285d54}
 .pick-budget{padding:9px 15px;background:#eee7d8;border-top:1px solid #d3c6b2;font-size:13px;font-weight:bold;color:#33594f;max-height:15dvh;overflow:auto}
 @media(max-height:500px){.pick-head{padding:5px 12px}.pick-head h3{font-size:16px}.pick-done,.pick-slots button,.pick-groups button{min-height:32px}.pick-slots,.pick-groups{padding-bottom:4px}}
+/* せってい・通報・確率 */
+.msettings{position:absolute;top:calc(var(--st) + 10px);left:calc(var(--sl) + 14px);width:44px;height:44px;border-radius:12px;border:0;background:rgba(0,0,0,.28);padding:8px;z-index:3;cursor:pointer}
+.msettings svg{width:100%;height:100%;display:block}
+.linkbtn{background:none;border:0;color:inherit;opacity:.85;text-decoration:underline;font:inherit;font-size:13px;padding:10px;cursor:pointer}
+.setlist{display:flex;flex-direction:column;gap:6px;width:100%}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:10px 14px;border:0;border-radius:12px;background:#fbf6ec;color:#3a2716;font:inherit;font-size:16px;font-weight:800;text-align:left;text-decoration:none;cursor:pointer}
+.setrow small{display:block;font-size:12px;font-weight:700;color:#7a6650}
+.setrow b{font-weight:900;color:#7a6650;white-space:nowrap}.setrow b.on{color:#2f9a58}.setrow b.off{color:#a33}
+.setrow.danger span{color:#b3261e}
+.setrow .btn.mini{width:auto;margin:0;padding:6px 14px;font-size:14px}
+.btn.danger{background:#c0392b!important;color:#fff}
+.sheet .whoname{font-size:22px!important;color:#4a2f17!important;font-weight:900;margin:4px 0;overflow-wrap:anywhere}
+.cbody{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:2px solid rgba(74,47,23,.25);background:#fff;color:#3a2716;resize:vertical}
+.rkr.tap{cursor:pointer}.rkr.blk b{opacity:.55;font-weight:700}.rkhint{margin:0 0 4px}
+.odds{display:flex;flex-direction:column;gap:4px;width:100%}
+.sheet .oddh{font-weight:900;margin:10px 0 2px;color:#4a2f17!important;opacity:1!important}
+.oddr{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:8px;background:#fbf6ec;color:#3a2716;border-radius:10px;padding:4px 10px;font-weight:800}
+.oddr .ic svg{width:28px;height:28px;display:block}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1903,6 +1921,7 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
     capbook: '<path d="M18 54V32c0-12 6-20 14-20s14 8 14 20v22z" fill="#fff"/><rect x="16" y="48" width="32" height="8" rx="3" fill="#fff"/><circle cx="27" cy="32" r="2.5" fill="#3a2716"/><circle cx="37" cy="32" r="2.5" fill="#3a2716"/><path d="M28 39q4 3 8 0" stroke="#3a2716" stroke-width="2" fill="none" stroke-linecap="round"/>',
     key: '<circle cx="22" cy="32" r="12" fill="none" stroke="#fff" stroke-width="6"/><path d="M33 32h22M47 32v10M54 32v7" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
     rank: '<path d="M14 14h36v10c0 10-8 18-18 18S14 34 14 24z" fill="#fff"/><path d="M14 18H6c0 8 4 12 10 12M50 18h8c0 8-4 12-10 12" fill="none" stroke="#fff" stroke-width="4"/><rect x="28" y="42" width="8" height="8" fill="#fff"/><rect x="20" y="50" width="24" height="6" rx="2" fill="#fff"/>',
+    settings: '<path d="M57.7 27.9L57.7 36.1L51.5 36.6L49.0 42.5L53.1 47.2L47.2 53.1L42.5 49.0L36.6 51.5L36.1 57.7L27.9 57.7L27.4 51.5L21.5 49.0L16.8 53.1L10.9 47.2L15.0 42.5L12.5 36.6L6.3 36.1L6.3 27.9L12.5 27.4L15.0 21.5L10.9 16.8L16.8 10.9L21.5 15.0L27.4 12.5L27.9 6.3L36.1 6.3L36.6 12.5L42.5 15.0L47.2 10.9L53.1 16.8L49.0 21.5L51.5 27.4z" fill="#fff"/><circle cx="32" cy="32" r="8" fill="#3a2716"/>',
     dice: '<rect x="12" y="12" width="40" height="40" rx="9" fill="#fff"/><g fill="#3a2716"><circle cx="23" cy="23" r="4"/><circle cx="41" cy="41" r="4"/><circle cx="32" cy="32" r="4"/></g>',
   };
   function menu(id) { return svg(MENU[id] || '', 'art mi-art'); }
@@ -1917,6 +1936,45 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
   }
   root.ART = { cap, mark, menu, img, sil, MARK };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// なまえに使えない言葉（画面とサーバーの両方で使う）
+// ほかの人に見える なまえ（プレイヤー名・自作えんぴつの名前）に、悪い言葉が入らないようにする。
+// くらべる前に、全角/半角・大文字/小文字・カタカナ/ひらがなをそろえ、空白や記号を抜く（「し ね」「シネ」「ｼﾈ」も同じに見る）。
+(function (root) {
+  'use strict';
+  const WORDS = [
+    // 人を傷つける言葉
+    'しね', 'ころす', 'ころせ', 'きえろ', 'きもい', 'きしょい', 'うざい', 'ぶす', 'ごみやろう',
+    'ばか', 'あほ', 'まぬけ', 'くそ', 'しなちく', 'がいじ', 'きちがい', 'めくら', 'つんぼ', 'かたわ', 'いんきゃ',
+    'じさつ', 'ころしてやる', 'しんでしまえ',
+    // 性的な言葉
+    'ちんこ', 'ちんぽ', 'まんこ', 'おめこ', 'せっくす', 'えっち', 'おっぱい', 'ちくび', 'ぱいぱい', 'ふぇら', 'おなに', 'しゃせい', 'ぼっき',
+    'れいぷ', 'ごうかん', 'ちかん', 'ろりこん', 'しょたこん', 'あだると', 'ぱんつ', 'うんこ', 'うんち',
+    // 英語
+    'fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'penis', 'vagina', 'sex', 'porn', 'nigg', 'fag', 'rape', 'whore', 'slut',
+    'kill', 'asshole', 'bastard', 'retard', 'nazi', 'hitler',
+  ];
+  // 中に入っていても良い、ふつうの言葉（上の言葉を含んでしまうもの）
+  const OK = ['ばかぢから', 'てばかり', 'あほうどり', 'くそまじめ', 'cocktail', 'peacock', 'grape', 'drape', 'dickens', 'skill'];
+  const norm = (s) => String(s || '').normalize('NFKC').toLowerCase()
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))   // カタカナ → ひらがな
+    .replace(/[ゃゅょっぁぃぅぇぉ]/g, (c) => ({ 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ', 'っ': 'つ', 'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お' })[c])
+    .replace(/[0]/g, 'o').replace(/[1!|]/g, 'i').replace(/[3]/g, 'e').replace(/[4@]/g, 'a').replace(/[5$]/g, 's')
+    .replace(/[\s\p{P}\p{S}ー〜~・＿_]/gu, '');
+  const BAD = WORDS.map(norm);
+  const GOOD = OK.map(norm);
+  // 悪い言葉が入っていれば true
+  function bad(s) {
+    let t = norm(s);
+    for (const g of GOOD) t = t.split(g).join('');
+    return BAD.some((w) => t.includes(w));
+  }
+  const api = { bad, norm };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.WORDS = api;
+})(typeof self !== 'undefined' ? self : this);
 
 </script>
 <script>
@@ -1986,7 +2044,7 @@ function netConnect(cb) {
   let ws;
   try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
   net.ws = ws; net.open = false; net.cb = cb;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', simul:1, id: save.net.id, secret: save.net.secret, name: save.net.name }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', simul:1, id: save.net.id, secret: save.net.secret, name: save.net.name, block: blockKeys() }));
   ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
   ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
   ws.onclose = () => {
@@ -1998,6 +2056,7 @@ function netConnect(cb) {
 function netOn(m) {
   if(m.t==='opening')return receiveDuel(m);
   if (m.t === 'g') { net.q.push(m.d); return; }
+  if (m.t === 'me' && m.hidden && m.name !== save.net.name) { save.net.name = m.name; store(); }   // 通報で名前が隠された
   if (m.t === 'me') { net.me = m; if (!net.open) { net.open = true; net.retry = 0; const cb = net.cb; net.cb = null; cb && cb(); } }
   if (m.t === 'draft') return onlineDraft(m);
   if (m.t === 'matched') return onlineStart(m);
@@ -2044,7 +2103,7 @@ window.addEventListener('orientationchange', () => setTimeout(fit, 200));
 let ac = null;
 function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); }
 function tone(freq, dur, type, vol, slide, delay) {
-  if (!ac) return;
+  if (!ac || save.mute) return;
   const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
   o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
@@ -2052,7 +2111,7 @@ function tone(freq, dur, type, vol, slide, delay) {
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
 }
 function knock(vol) { // 木に当たる音（短い雑音）
-  if (!ac) return;
+  if (!ac || save.mute) return;
   const n = Math.floor(ac.sampleRate * 0.04), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
@@ -2629,7 +2688,7 @@ function menu() {
   state = 'menu'; sides = []; $('hud0').innerHTML = ''; $('hud1').innerHTML = ''; say('');
   paused = false; bid++; $('quit').classList.add('hidden'); renderSkills(); fit();
   desk = { zones: [], rulers: [] }; pen = null;
-  const el = sheet(`<div class="mtop"><span class="tmedal"><i class="coin"></i> ${save.medals} メダル</span></div>
+  const el = sheet(`<button class="msettings" id="mSet" aria-label="せってい">${ART.menu('settings')}</button><div class="mtop"><span class="tmedal"><i class="coin"></i> ${save.medals} メダル</span></div>
     <div class="mlogo"><small>えんぴつ</small><b>バトル</b></div>
     <div class="tpen mini"><span class="er"></span><span class="fe"></span><span class="bd"><span class="rl"><span>こうげき 30</span><span>かいしん 45</span><span>かいふく 20</span><span>ミス</span><span>こうげき 20</span><span>もういっかい</span></span></span><span class="tp"></span></div>
     <button class="btn big" id="mRival"><span class="mi" style="background:#d9412f">${ART.menu('rival')}</span><span>ライバルと勝負<small>6人のライバルにちょうせん！</small></span></button>
@@ -2648,6 +2707,7 @@ function menu() {
   el.querySelector('#mMake').onclick = makerList;
   el.querySelector('#mGacha').onclick = () => { audio(); gacha(); };
   el.querySelector('#mOnline').onclick = () => { audio(); online(); };
+  el.querySelector('#mSet').onclick = () => { audio(); settings(); };
   net.onMsg = null;
 }
 
@@ -2667,7 +2727,11 @@ function online() {
     <button class="btn sub" id="back">もどる</button></div>
     <p class="gnote onote"><b>とちゅうでやめると 負けになるよ</b><span>勝つとメダル +40・負けても +10</span><span>相手がいないときは CPU と対戦</span></p>`);
   const nm = el.querySelector('#onName'); nm.value = save.net.name || '';
-  nm.onchange = () => { save.net.name = nm.value.trim().slice(0, 8); store(); netSend({ t: 'name', name: save.net.name }); };
+  nm.onchange = () => {
+    const v = nm.value.trim().slice(0, 8);
+    if (WORDS.bad(v)) { nm.value = save.net.name || ''; toast('その なまえは 使えないよ'); return; }
+    save.net.name = v; store(); netSend({ t: 'name', name: save.net.name });
+  };
   const ready = () => { el.querySelector('#onMe').innerHTML = meText(); el.querySelector('#onQ').disabled = false; el.querySelector('#onR').disabled = false; };
   net.onMsg = (m) => {
     if (m.t === 'me') el.querySelector('#onMe').innerHTML = meText();
@@ -2722,7 +2786,7 @@ function onlineSeek(ps) {
     if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
   };
   el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); online(); };
-  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, simul:1, physicalOrder: 1, pencil: pencils[0], desk: 1 }, room ? { code: net.seek.code } : {})));
+  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, simul:1, physicalOrder: 1, pencil: pencils[0], desk: 1, block: blockKeys() }, room ? { code: net.seek.code } : {})));
 }
 // れんしゅう相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
 // CPU のねらう強さ（机と、えんぴつの形ごとに覚えておく）
@@ -2857,8 +2921,10 @@ function onlineSheet(win) {
   const why = m && m.reason && m.reason !== 'done' ? `<p>${onlineReason(m)}</p>` : '';
   const title = win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…';
   const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p>${mt.opp ? 'vs ' + mt.opp.name + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> メダル +${win ? 40 : 10}（いま ${save.medals}）</p>
-    <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="rk">ランキング</button><button class="btn sub" id="back">メニュー</button></div>`);
+    <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="rk">ランキング</button><button class="btn sub" id="back">メニュー</button></div>
+    ${mt.opp && mt.opp.key ? '<button class="linkbtn" id="who">この相手を 通報・ブロック</button>' : ''}`);
   if (win) confetti(el);
+  if (mt.opp && mt.opp.key) el.querySelector('#who').onclick = () => whoMenu(mt.opp, () => onlineSheet(win));
   el.querySelector('#again').onclick = online;
   el.querySelector('#rk').onclick = ranking;
   el.querySelector('#back').onclick = menu;
@@ -2961,6 +3027,7 @@ async function ranking() {
     const r = await fetch(API + '/api/ranking?id=' + encodeURIComponent(save.net.id)).then((x) => x.json());
     const me = r.me;
     el.querySelector('#rkMe').textContent = me && me.rank ? `あなた：${me.rank}位　レート ${me.rating}` : 'レート戦をすると、ランキングにのるよ';
+    el.querySelector('#rkMe').insertAdjacentHTML('afterend', '<p class="gnote rkhint">いやな名前は、タップして 通報・ブロック できる</p>');
     const box = el.querySelector('#rk');
     if (!r.top.length) box.innerHTML = '<p class="gnote">まだだれもいない</p>';
     for (const p of r.top) {
@@ -2968,9 +3035,150 @@ async function ranking() {
       d.innerHTML = '<span class="no"></span><b></b><span class="rt"></span>';
       d.querySelector('.no').textContent = `${p.rank}位`; d.querySelector('b').textContent = p.name;
       d.querySelector('.rt').textContent = `レート ${p.rating}`;
+      if (isBlocked(p.key)) { d.querySelector('b').textContent = '（ブロックした人）'; d.classList.add('blk'); }
+      if (!p.me && p.key) { d.classList.add('tap'); d.onclick = () => whoMenu(p, ranking); }
       box.appendChild(d);
     }
   } catch (e) { el.querySelector('#rkMe').textContent = 'サーバーにつながりません'; }
+}
+// ---------- 安全: ブロック・通報 ----------
+// ブロックした人は、この端末に覚える（key はサーバーのプレイヤー番号）。サーバーにも送って、マッチしないようにする
+const blockKeys = () => (save.blocked || []).map((b) => b.key);
+const isBlocked = (key) => (save.blocked || []).some((b) => b.key === key);
+function setBlock(p, on) {
+  save.blocked = (save.blocked || []).filter((b) => b.key !== p.key);
+  if (on) save.blocked.push({ key: p.key, name: p.name, at: Date.now() });
+  store(); netSend({ t: 'block', keys: blockKeys() });
+}
+function whoMenu(p, back) {
+  const el = sheet(`<h2>この人を 通報・ブロック</h2><p class="whoname"></p>
+    <p class="lead">通報すると 運営に とどきます。だれが通報したかは 相手には わかりません</p>
+    <div class="list"><button class="btn sub" data-why="name">通報：なまえが いやだ</button>
+    <button class="btn sub" data-why="play">通報：ずるい・あらし</button>
+    <button class="btn sub" data-why="other">通報：そのほか</button>
+    <button class="btn" id="blk"></button>
+    <button class="btn sub" id="back">もどる</button></div>
+    <p class="gnote">ブロックすると この人とは マッチしなくなり、ランキングでも 名前が見えなくなります</p>`);
+  el.querySelector('.whoname').textContent = p.name;
+  const paint = () => { el.querySelector('#blk').textContent = isBlocked(p.key) ? 'ブロックを やめる' : 'ブロックする（もう対戦しない）'; };
+  paint();
+  el.querySelector('#blk').onclick = () => { const on = !isBlocked(p.key); setBlock(p, on); paint(); toast(on ? 'ブロックしました' : 'ブロックをやめました'); };
+  el.querySelectorAll('[data-why]').forEach((b) => b.onclick = () => {
+    if (b.disabled) return;
+    el.querySelectorAll('[data-why]').forEach((x) => x.disabled = true);
+    const t = setTimeout(() => { net.onMsg = null; el.querySelectorAll('[data-why]').forEach((x) => x.disabled = false); toast('サーバーにつながりません。あとで もう一度'); }, 8000);
+    net.onMsg = (m) => { if (m.t === 'reported') { clearTimeout(t); net.onMsg = null; b.textContent = '通報しました。ありがとう'; toast('通報しました。ありがとう'); } };
+    netConnect(() => netSend({ t: 'report', key: p.key, why: b.dataset.why }));
+  });
+  el.querySelector('#back').onclick = () => { net.onMsg = null; back(); };
+}
+// ---------- せってい ----------
+const APP_VERSION = '1.0';
+const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
+function settings() {
+  const el = sheet(`<h2>せってい</h2><div class="setlist">
+    <button class="setrow" id="sMute"><span>音</span><b></b></button>
+    <button class="setrow" id="sBlock"><span>ブロックした人</span><b>${(save.blocked || []).length}人 ›</b></button>
+    <button class="setrow" id="sContact"><span>お問い合わせ</span><b>›</b></button>
+    <a class="setrow" href="${SITE}terms.html" target="_blank" rel="noopener"><span>利用規約</span><b>›</b></a>
+    <a class="setrow" href="${SITE}privacy.html" target="_blank" rel="noopener"><span>プライバシーポリシー</span><b>›</b></a>
+    <button class="setrow" id="sDelNet"><span>オンラインの記録を消す<small>なまえ・レート・ランキング</small></span><b>›</b></button>
+    <button class="setrow danger" id="sDelAll"><span>すべてのデータを消す<small>メダル・えんぴつ・キャップも消えます</small></span><b>›</b></button>
+    </div><p class="gnote">えんぴつバトル　版 ${APP_VERSION}</p><button class="btn sub" id="back">もどる</button>`);
+  const mute = el.querySelector('#sMute b'), paint = () => { mute.textContent = save.mute ? 'オフ' : 'オン'; mute.className = save.mute ? 'off' : 'on'; };
+  paint();
+  el.querySelector('#sMute').onclick = () => { save.mute = !save.mute; store(); paint(); audio(); tone(660, 0.1, 'triangle', 0.1); };
+  el.querySelector('#sBlock').onclick = blockList;
+  el.querySelector('#sContact').onclick = contactForm;
+  el.querySelector('#sDelNet').onclick = () => confirmBox('オンラインの記録を消す？', 'なまえ・レート・勝ち負け・ランキングの記録を、サーバーから消します。もどせません。メダルやえんぴつは残ります', '消す', () => {
+    deleteOnline((ok) => { if (ok) { settings(); toast('オンラインの記録を消しました'); } else failBox(); });
+  });
+  el.querySelector('#sDelAll').onclick = () => confirmBox('すべてのデータを消す？', 'オンラインの記録と、この端末のメダル・えんぴつ・キャップ・ライバルの記録を ぜんぶ消します。もどせません', 'ぜんぶ消す', () => {
+    deleteOnline((ok) => {
+      if (!ok) return failBox();
+      try { localStorage.removeItem('enpitsu-battle-v2'); } catch (e) {}
+      location.reload();
+    });
+  });
+  el.querySelector('#back').onclick = menu;
+}
+function confirmBox(title, text, yes, onYes) {
+  const el = sheet(`<h2></h2><p class="lead"></p><div class="list"><button class="btn danger" id="yes"></button><button class="btn sub" id="back">やめる</button></div>`);
+  el.querySelector('h2').textContent = title; el.querySelector('.lead').textContent = text; el.querySelector('#yes').textContent = yes;
+  el.querySelector('#yes').onclick = () => { const b = el.querySelector('#yes'); if (b.disabled) return; b.disabled = true; b.textContent = '消しています…'; onYes(); };
+  el.querySelector('#back').onclick = settings;
+}
+function failBox() {
+  const el = sheet(`<h2>消せませんでした</h2><p class="lead">サーバーに つながりませんでした。電波の よい所で もう一度 ためしてね</p><div class="list"><button class="btn sub" id="back">もどる</button></div>`);
+  el.querySelector('#back').onclick = settings;
+}
+// サーバーの記録を消して、この端末は新しいプレイヤーになる。done(できたか)
+function deleteOnline(done) {
+  let fin = false;
+  const end = (ok) => { if (fin) return; fin = true; clearTimeout(t); net.onMsg = null; done(ok); };
+  const t = setTimeout(() => end(false), 10000);
+  net.onMsg = (m) => {
+    if (m.t === 'deleted') {
+      const r = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join('');
+      save.net = { id: (crypto.randomUUID ? crypto.randomUUID() : r(32)), secret: r(40), name: save.net.name || '' };
+      save.blocked = []; net.me = null; store(); end(true);
+    }
+    if (m.t === 'error' || m.t === 'closed') end(false);
+  };
+  netConnect(() => netSend({ t: 'delete' }));
+}
+function blockList() {
+  const el = sheet(`<h2>ブロックした人</h2><div class="list" id="bl"></div><button class="btn sub" id="back">もどる</button>`);
+  const box = el.querySelector('#bl');
+  const paint = () => {
+    box.replaceChildren();
+    if (!(save.blocked || []).length) box.innerHTML = '<p class="gnote">ブロックした人は いません</p>';
+    for (const b of save.blocked || []) {
+      const d = document.createElement('div'); d.className = 'setrow'; d.innerHTML = '<span></span><button class="btn sub mini">やめる</button>';
+      d.querySelector('span').textContent = b.name;
+      d.querySelector('button').onclick = () => { setBlock(b, false); paint(); toast('ブロックをやめました'); };
+      box.appendChild(d);
+    }
+  };
+  paint();
+  el.querySelector('#back').onclick = settings;
+}
+function contactForm() {
+  const el = sheet(`<h2>お問い合わせ</h2><p class="lead">こまったこと・見つけたバグ・ごいけんを 運営に送れます</p>
+    <textarea id="cBody" class="cbody" maxlength="2000" rows="6" placeholder="なにがあったか書いてね"></textarea>
+    <label class="nm">返事がほしい人の連絡先（なくてもOK）<input id="cTo" maxlength="200" autocomplete="email" placeholder="メールアドレスなど"></label>
+    <p class="gnote">送った内容は プライバシーポリシーのとおりに あつかいます。返事は 連絡先を書いた人にだけ します</p>
+    <div class="list"><button class="btn" id="cSend">送る</button><button class="btn sub" id="back">もどる</button></div>`);
+  const body = el.querySelector('#cBody'), send = el.querySelector('#cSend');
+  const upd = () => { send.disabled = !body.value.trim(); }; body.oninput = upd; upd();
+  send.onclick = async () => {
+    if (send.disabled) return; send.disabled = true; send.textContent = '送っています…';
+    try {
+      const r = await fetch(API + '/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: body.value + `\n\n(版 ${APP_VERSION}・${navigator.userAgent})`, contact: el.querySelector('#cTo').value }) }).then((x) => x.json());
+      if (!r.ok) throw new Error(r.msg || '送れませんでした');
+      const ok = sheet(`<h2>送りました</h2><p class="lead">ありがとう！ 運営が かくにんします</p><div class="list"><button class="btn sub" id="back">もどる</button></div>`);
+      ok.querySelector('#back').onclick = settings;
+    } catch (e) { send.disabled = false; send.textContent = '送る'; toast(e.message && !/fetch|network|load/i.test(e.message) ? e.message : 'サーバーにつながりません。あとで もう一度'); }
+  };
+  el.querySelector('#back').onclick = settings;
+}
+// ガチャ: キャップごとの 出る確率
+function gachaOdds() {
+  const pool = RULES.CAPS.filter((c) => c.id !== 'none' && c.rarity);
+  const el = sheet(`<h2>出る確率</h2><p class="lead">1回 ${GACHA_COST}メダル。メダルは ゲームの中だけで もらえ、お金では 買えません</p><div class="odds" id="od"></div><button class="btn sub" id="back">もどる</button>`);
+  const box = el.querySelector('#od');
+  for (const t of [3, 2, 1]) {
+    const list = pool.filter((c) => c.rarity === t);
+    const h = document.createElement('p'); h.className = 'oddh'; h.textContent = `${stars(t)}　あわせて ${RARITY_W[t]}%`; box.appendChild(h);
+    for (const c of list) {
+      const d = document.createElement('div'); d.className = 'oddr';
+      d.innerHTML = `<i class="ic">${ART.cap(c.id, c.color)}</i><span></span><b></b>`;
+      d.querySelector('span').textContent = c.name; d.querySelector('b').textContent = (RARITY_W[t] / list.length).toFixed(2) + '%';
+      box.appendChild(d);
+    }
+  }
+  el.querySelector('#back').onclick = () => gacha();
 }
 // ---------- キャップガチャ ----------
 function rollCap() {
@@ -3068,7 +3276,9 @@ function gacha(result) {
     <div id="gres"></div>
     <button class="btn" id="spin" ${save.medals < GACHA_COST ? 'disabled' : ''}>回す（${GACHA_COST}メダル）<small class="left">あと ${Math.floor(save.medals / GACHA_COST)}回 回せる</small></button>
     <p class="gnote">メダルは対戦でもらえる（勝つと +40・負けても +10）<br>出やすさ ★ 50%・★★ 35%・★★★ 15%</p>
+    <button class="linkbtn" id="odds">キャップごとの 出る確率</button>
     <button class="btn sub" id="back">もどる</button>`);
+  el.querySelector('#odds').onclick = () => gachaOdds(result);
   el.querySelector('#gpeekw').onclick = capBook;
   el.querySelector('#gknob').onclick = () => { const b = el.querySelector('#spin'); if (!b.disabled) b.click(); };
   const pk = el.querySelector('#gpeek');
@@ -4070,6 +4280,7 @@ function editPencil(orig) {
 
   }
   el.querySelector('#mkSave').onclick = () => {
+    if (WORDS.bad(p.name)) { toast('その名前は 使えないよ。べつの名前にしてね'); return; }
     p.name = (p.name || '').trim().slice(0, 8) || 'つくったえんぴつ';
     save.custom = save.custom || [];
     const k = save.custom.findIndex((x) => x.id === p.id);
@@ -4135,14 +4346,17 @@ function nameFirst() {
   el.classList.add('fname');
   const inp = el.querySelector('#fnName'), ok = el.querySelector('#fnOk');
   inp.value = myName();
-  const upd = () => { const v = inp.value.trim(); ok.disabled = !v; el.querySelector('#fnHint').style.visibility = v ? 'hidden' : 'visible'; };
+  const upd = () => {
+    const v = inp.value.trim(), ng = WORDS.bad(v), h = el.querySelector('#fnHint');
+    ok.disabled = !v || ng; h.textContent = ng ? 'その なまえは 使えないよ' : '1文字いじょう 入れてね'; h.style.visibility = v && !ng ? 'hidden' : 'visible';
+  };
   inp.oninput = upd; upd();
   el.querySelector('#fnRand').onclick = () => {
     const pick = (a) => a[(Math.random() * a.length) | 0];
     inp.value = (pick(NAME_A) + pick(NAME_B)).slice(0, 8); upd();
   };
   ok.onclick = () => {
-    const v = inp.value.trim().slice(0, 8); if (!v) return;
+    const v = inp.value.trim().slice(0, 8); if (!v || WORDS.bad(v)) return;
     audio(); save.net.name = v; save.named = true; store(); netSend({ t: 'name', name: v });
     menu(); banner(`よろしくね、${v}！`);
   };
