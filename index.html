@@ -2044,7 +2044,7 @@ function netConnect(cb) {
   let ws;
   try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
   net.ws = ws; net.open = false; net.cb = cb;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', simul:1, id: save.net.id, secret: save.net.secret, name: save.net.name, block: blockKeys() }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', simul:1, id: save.net.id, secret: save.net.secret, name: save.net.name }));
   ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
   ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
   ws.onclose = () => {
@@ -2786,7 +2786,7 @@ function onlineSeek(ps) {
     if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
   };
   el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); online(); };
-  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, simul:1, physicalOrder: 1, pencil: pencils[0], desk: 1, block: blockKeys() }, room ? { code: net.seek.code } : {})));
+  netConnect(() => netSend(Object.assign({ t: net.seek ? net.seek.t : 'queue', pencils, simul:1, physicalOrder: 1, pencil: pencils[0], desk: 1 }, room ? { code: net.seek.code } : {})));
 }
 // れんしゅう相手（CPU）の強さ。レートが上がるほど、ねらいが正確で邪魔もうまい
 // CPU のねらう強さ（机と、えんぴつの形ごとに覚えておく）
@@ -3042,23 +3042,23 @@ async function ranking() {
   } catch (e) { el.querySelector('#rkMe').textContent = 'サーバーにつながりません'; }
 }
 // ---------- 安全: ブロック・通報 ----------
-// ブロックした人は、この端末に覚える（key はサーバーのプレイヤー番号）。サーバーにも送って、マッチしないようにする
+// ブロックした人は、この端末に覚える（key はサーバーのプレイヤー番号）。ランキングで名前を見せない
 const blockKeys = () => (save.blocked || []).map((b) => b.key);
 const isBlocked = (key) => (save.blocked || []).some((b) => b.key === key);
 function setBlock(p, on) {
   save.blocked = (save.blocked || []).filter((b) => b.key !== p.key);
   if (on) save.blocked.push({ key: p.key, name: p.name, at: Date.now() });
-  store(); netSend({ t: 'block', keys: blockKeys() });
+  store();
 }
 function whoMenu(p, back) {
   const el = sheet(`<h2>この人を 通報・ブロック</h2><p class="whoname"></p>
-    <p class="lead">通報すると 運営に とどきます。だれが通報したかは 相手には わかりません</p>
+    <p class="lead">通報は 運営が かくにんします。だれが通報したかは 相手には わかりません</p>
     <div class="list"><button class="btn sub" data-why="name">通報：なまえが いやだ</button>
     <button class="btn sub" data-why="play">通報：ずるい・あらし</button>
     <button class="btn sub" data-why="other">通報：そのほか</button>
     <button class="btn" id="blk"></button>
     <button class="btn sub" id="back">もどる</button></div>
-    <p class="gnote">ブロックすると この人とは マッチしなくなり、ランキングでも 名前が見えなくなります</p>`);
+    <p class="gnote">ブロックすると ランキングで この人の名前が 見えなくなります</p>`);
   el.querySelector('.whoname').textContent = p.name;
   const paint = () => { el.querySelector('#blk').textContent = isBlocked(p.key) ? 'ブロックを やめる' : 'ブロックする（もう対戦しない）'; };
   paint();
