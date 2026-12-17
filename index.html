@@ -2318,7 +2318,7 @@ function updateMix() {
   if (!ac) return;
   const muted = save.mute || document.hidden;
   musicBus.gain.setTargetAtTime(muted ? 0 : save.bgmVolume / 100, ac.currentTime, 0.012);
-  effectBus.gain.setTargetAtTime(muted ? 0 : save.seVolume / 100, ac.currentTime, 0.012);
+  effectBus.gain.value = muted ? 0 : save.seVolume / 100;
   if (!muted) playScene(musicScene);
 }
 function audio() {
