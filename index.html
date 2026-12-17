@@ -3329,7 +3329,7 @@ function gachaTail(el, result) {
     el.classList.remove('gwin1', 'gwin2', 'gwin3');
     el.querySelector('#gpeekw').style.display = 'none';
     el.querySelector('#gm').style.removeProperty('display');
-    el.querySelector('.sheet-scroll').scrollTop = 0;
+    (el.querySelector('.sheet-scroll') || el).scrollTop = 0;
     const cap = el.querySelector('#gcap');
     cap.style.setProperty('--gc', ['#7ab8e8', '#7ab8e8', '#c48af0', '#ffcf3a'][c.rarity]);
     cap.className = 'prize-ball roll'; el.querySelector('#gm').classList.add('go'); el.querySelector('#gknob').disabled = true;
