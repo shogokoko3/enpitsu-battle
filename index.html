@@ -2131,6 +2131,115 @@ window.addEventListener('orientationchange', () => setTimeout(fit, 200));
 function composeTrack(scene) {
   // Original music. The notes in each bar are eighths, with 0 for a rest.
   const schoolScores = {
+    // くるくる、待ち合わせ — swung mallets and off-beat piano
+    match: {
+      bpm:108, swing:.19, lead:'wood', reply:'reed',
+      chords:'G Em Am D7 Bm Em Am D7 C Bm Am G C D7 G D7'.split(' '),
+      phrases:[
+        [71,0,69,67,0,62,64,67], [0,71,0,67,64,0,0,0],
+        [69,0,67,64,0,60,64,67], [66,0,62,0,0,66,69,72],
+        [71,0,69,66,0,62,66,69], [67,0,71,0,76,0,74,71],
+        [0,72,0,69,67,64,0,69], [66,0,0,0,0,62,64,66],
+        [67,0,0,64,0,67,71,72], [74,0,0,71,0,66,69,0],
+        [72,0,0,69,0,64,67,0], [71,69,67,0,0,62,64,0],
+        [64,0,67,69,0,72,71,67], [66,0,69,72,0,74,0,69],
+        [71,0,67,0,0,0,62,64], [66,0,0,69,0,0,0,74]
+      ]
+    },
+    // よーい、ひと振り！ — clock pulse under the face-off
+    opening: {
+      bpm:120, lead:'pluck', reply:'wood',
+      chords:'Em Em C B7 Em D C B7 Am Em B7 B7'.split(' '),
+      phrases:[
+        [64,0,71,0,0,67,71,0], [64,0,71,0,0,74,71,0],
+        [60,0,67,0,0,64,67,0], [63,0,66,0,71,0,0,0],
+        [76,0,71,0,0,67,71,0], [74,0,69,0,0,66,69,0],
+        [72,0,67,0,0,64,67,0], [71,0,66,0,63,0,66,0],
+        [69,0,72,0,0,69,76,0], [71,0,67,0,0,64,67,0],
+        [66,0,0,63,0,66,0,71], [0,66,0,71,0,75,0,0]
+      ]
+    },
+    // 花まる大勝利 — answering recorder and bells
+    win: {
+      bpm:126, lead:'reed', reply:'bell',
+      chords:'D G D A Bm G Em A D G A D'.split(' '),
+      phrases:[
+        [74,0,69,71,74,0,78,0], [79,0,0,78,76,74,71,0],
+        [69,0,74,0,78,0,74,0], [76,0,0,0,0,69,71,73],
+        [74,0,0,71,78,0,74,0], [79,0,78,76,74,0,71,0],
+        [67,0,71,0,76,0,74,71], [73,0,0,0,69,0,71,73],
+        [74,0,69,71,74,0,78,0], [79,0,0,74,71,0,74,0],
+        [76,0,73,0,69,0,73,0], [74,0,0,0,0,0,0,69]
+      ]
+    },
+    // また明日、もう一戦 — a descending phrase turns upward
+    lose: {
+      bpm:84, lead:'keys', reply:'reed',
+      chords:'Em Bm C G Am Em C D7 G Em Am B7'.split(' '),
+      phrases:[
+        [71,0,0,69,67,0,64,0], [66,0,0,62,0,0,0,0],
+        [67,0,0,64,62,0,60,0], [59,0,0,0,0,0,62,0],
+        [64,0,0,67,69,0,0,0], [67,0,0,64,0,0,0,0],
+        [60,0,64,0,67,0,69,0], [66,0,0,0,0,0,62,0],
+        [67,0,0,69,71,0,74,0], [71,0,67,0,64,0,0,0],
+        [64,0,69,0,72,0,71,69], [66,0,0,63,0,0,0,0]
+      ]
+    },
+    // カプセルのワルツ — six eighths per bar
+    gacha: {
+      bpm:136, level:.88, lead:'bell', reply:'wood',
+      chords:'C G7 G7 C F C Dm G7 C E7 Am Em F C G7 C'.split(' '),
+      phrases:[
+        [72,76,79,0,76,0], [74,0,71,0,67,0], [71,74,77,0,74,0], [76,0,72,0,0,0],
+        [69,72,77,0,76,77], [79,0,76,0,72,0], [74,0,69,71,72,69], [71,0,0,0,67,0],
+        [64,67,72,0,76,0], [71,0,68,0,64,0], [69,72,76,0,74,72], [71,0,67,0,0,0],
+        [69,0,72,0,77,0], [76,0,72,0,67,0], [71,0,74,0,77,74], [72,0,0,0,67,71]
+      ]
+    },
+    // 放課後リーグ — driving sixteenths, half-time bridge
+    online: {
+      bpm:144, level:.95, lead:'pluck', reply:'reed',
+      chords:('Em C G D Em C Am B7 Em C G D C Am B7 B7 '+
+        'G D Em Bm C G Am B7 Em D C G Am C B7 B7').split(' '),
+      phrases:[
+        [76,0,71,74,0,76,79,0], [0,76,72,0,67,0,71,72],
+        [74,0,71,67,0,71,74,0], [78,0,0,76,74,0,69,0],
+        [76,0,71,74,0,76,79,0], [81,79,76,0,72,0,67,0],
+        [69,72,0,76,0,72,71,69], [71,0,0,66,0,71,75,0],
+        [76,0,79,0,0,76,71,74], [0,72,0,67,72,76,0,79],
+        [74,0,71,67,0,69,71,0], [69,0,66,0,74,0,78,0],
+        [79,0,76,72,0,67,71,72], [76,0,72,69,0,64,67,69],
+        [71,0,66,0,63,0,66,0], [71,0,0,0,0,71,74,75],
+        [79,0,0,74,0,71,0,0], [78,0,0,74,0,69,0,0],
+        [76,0,0,71,0,67,69,71], [74,0,0,0,0,66,0,0],
+        [72,0,0,67,0,72,74,76], [74,0,0,71,0,67,0,0],
+        [69,0,0,72,0,76,0,72], [75,0,0,71,0,0,0,0],
+        [76,0,71,74,0,76,79,0], [78,0,74,0,69,0,74,0],
+        [76,0,72,0,67,71,72,76], [79,0,0,74,71,0,67,0],
+        [69,72,0,76,0,72,71,69], [67,0,72,0,76,0,79,0],
+        [78,0,75,0,71,0,66,0], [63,0,66,0,71,0,0,75]
+      ]
+    },
+    // 色えんぴつの午後 — slow piano over broken chords
+    maker: {
+      bpm:84, swing:.08, lead:'keys', reply:'wood',
+      chords:('C Em F G7 Am Em Dm G7 F G7 Em Am Dm Em F G7 '+
+        'C Em F G7 Am Dm G7 C').split(' '),
+      phrases:[
+        [64,0,67,0,0,69,67,0], [71,0,0,67,0,0,0,0],
+        [69,0,65,0,0,64,65,0], [62,0,0,0,0,0,59,62],
+        [64,0,69,0,0,71,72,0], [67,0,0,64,0,0,0,0],
+        [65,0,0,69,0,65,64,62], [59,0,0,0,0,0,0,60],
+        [65,0,69,0,72,0,0,69], [71,0,67,0,0,0,62,0],
+        [64,0,67,0,71,0,0,67], [69,0,0,64,0,0,60,0],
+        [62,0,65,0,69,0,0,0], [64,0,67,0,71,0,0,0],
+        [72,0,69,0,65,0,64,65], [67,0,0,0,0,0,62,0],
+        [64,0,67,0,0,69,67,0], [71,0,0,67,0,64,67,0],
+        [69,0,72,0,0,69,65,0], [67,0,0,62,0,0,0,0],
+        [64,0,69,0,0,72,71,69], [65,0,0,62,0,65,69,0],
+        [67,0,62,0,59,0,62,0], [60,0,0,0,0,0,0,62]
+      ]
+    },
     // 放課後のノート
     menu: {
       bpm: 100,
@@ -2173,12 +2282,14 @@ function composeTrack(scene) {
 
   // Bass and three close piano voices. F#m and F#7 are F-sharp minor and dominant.
   const schoolChords = {
+    C:[36,52,55,60], F:[41,53,57,60], Am:[33,52,57,60], Dm:[38,53,57,62],
+    D7:[38,54,57,60], B7:[35,51,57,59], E7:[40,52,56,62], G7:[31,53,55,59],
     D:[38,54,57,64], A:[33,52,57,61], Bm:[35,54,57,62], G:[31,50,55,59],
     Em:[40,52,55,59], 'F#m':[42,52,57,61], 'F#7':[42,52,58,61]
   };
   const musicRate = 24000;
   function schoolSample(voice, note) {
-    const duration = {wood:1.2, keys:1.5, bass:0.76, kick:0.23, tap:0.1, brush:0.085}[voice];
+    const duration = {reed:1.55, pluck:1, bell:1.6, wood:1.2, keys:1.5, bass:0.76, kick:0.23, tap:0.1, brush:0.085}[voice];
     const data = new Float32Array(Math.ceil(musicRate * duration));
     const omega = 2 * Math.PI * 440 * 2 ** ((note - 69) / 12);
     let seed = 3921, previous = 0;
@@ -2188,6 +2299,17 @@ function composeTrack(scene) {
       if (voice === 'wood') {
         sample = Math.sin(phase) * Math.exp(-5.2*t) + 0.33*Math.sin(phase*3.99)*Math.exp(-24*t)
           + 0.12*Math.sin(phase*6.8)*Math.exp(-54*t);
+      } else if (voice === 'reed') {
+        // A soft breath at the start and a slight vibrato as the note opens.
+        const p = phase + .13*Math.sin(32*t)*Math.min(1,t*7);
+        sample = (Math.sin(p)+.085*Math.sin(2*p)+.13*Math.sin(3*p))
+          * Math.exp(-3.1*t) * Math.min(1,t/.032);
+      } else if (voice === 'bell') {
+        sample = Math.sin(phase)*Math.exp(-4*t) + .32*Math.sin(phase*2.72)*Math.exp(-8*t)
+          + .17*Math.sin(phase*5.42)*Math.exp(-16*t);
+      } else if (voice === 'pluck') {
+        sample = (Math.sin(phase + .58*Math.sin(phase)*Math.exp(-12*t))
+          + .31*Math.sin(phase*2.005)+.25*Math.sin(phase*3)*Math.exp(-8*t))*Math.exp(-6*t);
       } else if (voice === 'keys') {
         sample = (Math.sin(phase + 0.35*Math.sin(phase*2)*Math.exp(-7*t))
           + 0.28*Math.sin(phase*2.006) + 0.16*Math.sin(phase*3)*Math.exp(-4*t))*Math.exp(-3.7*t);
@@ -2209,21 +2331,94 @@ function composeTrack(scene) {
     return data;
   }
 
+  // Each arrangement has its own accompaniment, metre and middle section.
+  function arrangeBar(play, score, bar, bass, chord) {
+    const notes = score.phrases[bar], beats = notes.length;
+    const middle = scene==='online' ? bar>=16 && bar<24 :
+      bar>=score.chords.length/3 && bar<score.chords.length*2/3;
+    const fill = bar%4===3;
+    const at = i => bar*beats + i + (i%2===1 ? score.swing||0 : 0);
+    const hit = (voice,n,i,v) => play(voice,n,at(i),v);
+    const strum = (i,v) => chord.forEach((n,k)=>play('keys',n,at(i)+k*.042,v));
+    const low = (i,interval=0,v=.19) => hit('bass',bass+interval,i,v);
+    const beat = (voice,steps,v) => steps.forEach(i=>hit(voice,0,i,v));
+    switch (scene) {
+      case 'match':
+        low(0); low(3,7,.12); low(5,12,.145);
+        strum(1,.051); strum(4,.055); if(!fill) strum(7,.036);
+        beat('kick',[0,5],.09); beat('tap',[2,6],.07); beat('brush',[1,3,5,7],.038);
+        break;
+      case 'opening':
+        low(0); low(4,12,.15);
+        for (let i=0;i<8;i+=2) hit('wood',chord[i===4?2:0],i+.5,.089);
+        strum(0,.052); strum(6,.046);
+        beat('tap',[0,2,4,6],.1); beat('kick',[0,4],.144);
+        beat('brush',fill?[1,3,5,6.5,7,7.5]:[1,3,5,7],.044);
+        break;
+      case 'win':
+        low(0); low(4,7,.16);
+        strum(0,.063); strum(2,.052); strum(5,.048);
+        beat('kick',[0,4],.13); beat('tap',[2,6],.104);
+        beat('brush',[1,3,5,7],.038);
+        if(fill) [0,1,2].forEach(j=>hit('bell',chord[j]+12,4+j*.5,.077));
+        break;
+      case 'lose':
+      case 'maker': {
+        const quiet = scene==='lose';
+        low(0,0,.15); low(4,7,.103);
+        const pattern = quiet ? [0,2,1,2] : [0,1,2,1,0,2,1];
+        pattern.forEach((j,i)=>hit(quiet?'keys':'pluck',chord[j],quiet?i*2:i+1,quiet ? .082:.071));
+        if (!quiet && !fill) beat('brush',[2,6],.023);
+        if (fill) hit('bell',chord[2]+12,4,.058);
+        break;
+      }
+      case 'gacha':
+        low(0,bar%2?7:0,.185); strum(2,.067); strum(4,.052);
+        beat('kick',[0],.093); beat('tap',[2,4],.065);
+        if (fill) [0,1,2].forEach(j=>hit('wood',chord[j]+12,3+j,.102));
+        break;
+      case 'online':
+        low(0); low(4,7,.148);
+        if(!middle){ low(3,12,.132); low(6,12,.136); }
+        strum(0,.05); strum(3,.044); strum(6,.041);
+        beat('kick',middle?[0,5]:[0,3,4,6.5],.149);
+        beat('tap',middle?[4]:[2,6],.118);
+        beat('brush',[1,3,5,7],.052);
+        if(!middle) for(let i=0;i<8;i++) hit('wood',chord[[0,1,2,1][i%4]],i+.5,.045);
+        if(fill) beat('tap',[6.5,7,7.5],.059);
+        break;
+    }
+    notes.forEach((n,i)=>{
+      if(!n) return;
+      const voice = middle ? score.reply : score.lead;
+      hit(voice,n,i,(i%2 ? .165:.2)*(voice==='reed' ? .92:1));
+      if ((scene==='online'||scene==='win') && !(i%2)) hit('wood',n-12,i,.08);
+      if (scene==='online' && !middle && i%4===0) hit('reed',n,i,.075);
+      if (scene==='match' && !notes[i+1]) hit('keys',n,i+1.5,.038);
+    });
+  }
+
   // Render once per song, wrapping note tails over the loop boundary.
   async function renderSchoolMusic(scene) {
     const score = schoolScores[scene], fast = scene === 'battle';
     const step = musicRate * 30 / score.bpm;
     const samples = new Map();
-    const mix = new Float32Array(Math.round(step * 8 * score.chords.length));
+    const mix = new Float32Array(Math.round(step * score.phrases[0].length * score.chords.length));
     function play(voice, note, start, level) {
       const key = voice + note;
       if (!samples.has(key)) samples.set(key, schoolSample(voice, note));
       const sound = samples.get(key);
       const offset = Math.round(start * step);
+      level *= score.level || 1;
       for (let i = 0; i < sound.length; i++) mix[(offset+i)%mix.length] += level * sound[i];
     }
     for (let bar = 0; bar < score.chords.length; bar++) {
       const [bass,...chord] = schoolChords[score.chords[bar]];
+      if (score.lead) {
+        arrangeBar(play,score,bar,bass,chord);
+        if (bar%3===0) await new Promise(resolve => setTimeout(resolve,0));
+        continue;
+      }
       const bridge = bar >= 8 && bar < 16;
       const fill = bar % 8 === 7;
       const down = bar * 8;
@@ -2297,13 +2492,19 @@ function playScene(scene) {
     renderTrack(scene).then(({samples,rate}) => {
       const buffer = ac.createBuffer(1, samples.length, rate);
       buffer.getChannelData(0).set(samples);
+      // Keep only three decoded loops on mobile. Pending renders have a null value.
       tracks.set(scene, buffer);
+      const ready = [...tracks.keys()].filter(key => tracks.get(key) && key !== musicScene);
+      const limit = tracks.get(musicScene) ? 2 : 3;
+      while (ready.length > limit) tracks.delete(ready.shift());
       if (musicScene === scene) playScene(scene);
     }).catch(error => { tracks.delete(scene); console.warn('BGM', error); });
     return;
   }
   const buffer = tracks.get(scene);
   if (!buffer) return;
+  tracks.delete(scene);
+  tracks.set(scene, buffer);
   const source = ac.createBufferSource(), fade = ac.createGain();
   source.buffer = buffer;
   source.loop = true;
@@ -3029,9 +3230,15 @@ function online() {
     if (WORDS.bad(v)) { nm.value = save.net.name || ''; toast('その なまえは 使えないよ'); return; }
     save.net.name = v; store(); netSend({ t: 'name', name: save.net.name });
   };
-  const ready = () => { el.querySelector('#onMe').innerHTML = meText(); el.querySelector('#onQ').disabled = false; el.querySelector('#onR').disabled = false; };
+  const card = el.querySelector('#onMe');
+  const ready = () => {
+    if (!card.isConnected) return;
+    card.innerHTML = meText();
+    el.querySelector('#onQ').disabled = el.querySelector('#onR').disabled = false;
+  };
   net.onMsg = (m) => {
-    if (m.t === 'me') el.querySelector('#onMe').innerHTML = meText();
+    if (!card.isConnected) return;
+    if (m.t === 'me') card.innerHTML = meText();
     if (m.t === 'error' || m.t === 'closed') {
       const me = el.querySelector('#onMe'); me.className = 'mecard alert';
       me.innerHTML = '<b>' + AI('warn', '#ffb02e') + 'つながりませんでした</b><small></small><button class="btn" id="retry">もう一度つなぐ</button>';
@@ -3072,6 +3279,7 @@ function onlineCode() {
 }
 // えんぴつを決めたら、相手をさがす
 function onlineSeek(ps) {
+  playScene('match');
   const wire = (p) => (D.PENCILS.some((x) => x.id === p.id) ? { id: p.id } : { id: p.id, name: p.name, color: p.color, hp: p.hp ?? 100, cap: p.cap, faces: p.faces });
   const pencils = ps.map(wire);
   const room = net.seek && net.seek.t === 'room';
@@ -3111,6 +3319,7 @@ function onlineReset(m) {
 }
 // マッチした: お互いの2本を見せ合って、使う1本を決める
 function onlineDraft(m) {
+  playScene('opening');
   mode = 'online'; net.draft = m;
   const oppName = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
   const el = sheet(`<h2>相手が見つかった！</h2>
@@ -3142,6 +3351,7 @@ function onlineDraft(m) {
 }
 // 始まる前に、使うえんぴつをお互いに見せる
 function onlineStart(m) {
+  playScene('opening');
   net.draft = null;
   onlineReset(m);
   tone(880, 0.12, 'triangle', 0.12, 1320); buzz(80);
@@ -3211,6 +3421,7 @@ function reRoll() {
 const onlineReason = (m) => ({ left: m.winner ? '相手が抜けた' : '通信が切れたまま戻れなかった', idle: m.winner ? '相手が時間切れ' : '時間切れ', resign: m.winner ? '相手がやめた' : 'とちゅうでやめた',
   invalid: '記録が合わなかった' })[m.reason] || '';
 function onlineSheet(win) {
+  playScene(win ? 'win' : 'lose');
   const m = net.endMsg, mt = net.match || net.lastMatch || {};
   let rate = 'レートを計算中…';
   if (m) rate = m.rated ? `レート ${m.rating}（${m.delta >= 0 ? '+' : ''}${m.delta}）${m.bonus ? '・連勝 +' + m.bonus : ''}${m.rank ? '・' + m.rank + '位' : ''}`
@@ -3229,8 +3440,8 @@ function onlineSheet(win) {
 function payOnline(win) { save.net.live = 0; if (net.paid) { store(); return; } net.paid = true; save.medals += win ? 40 : 10; store(); }
 // こちらの画面で決着した（勝敗とレートはサーバーが同じ計算で決めて知らせてくる）
 function onlineLocalEnd() {
-  playScene(null);
   if (net.localEnd) return;
+  playScene(null);
   if (net.endMsg) { const m = net.endMsg; net.lastMatch = net.match; net.match = null; net.q = []; net.endMsg = m; }
   net.localEnd = true; state = 'end'; hud(); $('quit').classList.add('hidden');
   const win = sides[0].hp > 0 && sides[1].hp <= 0 ? true : sides[0].hp <= 0 && sides[1].hp > 0 ? false : null;
@@ -3243,10 +3454,11 @@ function onlineLocalEnd() {
 }
 // サーバーが決着を知らせてきた（レートの結果・相手が抜けた・やめた・時間切れ）
 function onlineEnd(m) {
-  playScene(null);
   removeDuel();
   net.endMsg = m; net.lastMatch = net.match || net.lastMatch; net.match = null; net.q = [];
-  if (net.localEnd) { if ($('sheet').querySelector('#rk')) onlineSheet(net.localWin); return; }
+  // A late rating update must not replace the rankings list (#rk) with results.
+  if (net.localEnd) { if ($('sheet').querySelector('button#rk')) onlineSheet(net.localWin); return; }
+  playScene(null);
   net.localEnd = true; bid++; state = 'end'; hud(); $('quit').classList.add('hidden');
   const win = m.winner;
   net.localWin = win;
@@ -3263,7 +3475,7 @@ function onlineDropped() {
   const tryOnce = () => {
     if (!net.match || state === 'end' || mode !== 'online') { net.retrying = false; return; }
     if (performance.now() - net.retryAt > 32000) {
-      playScene(null);
+      playScene('lose');
       net.retrying = false; net.lastMatch = net.match; net.match = null; bid++; state = 'end'; $('quit').classList.add('hidden');
       save.net.live = 0; store();
       const el = overlay(`<h2>つながりが切れた</h2><p>30秒のあいだに戻れなかったので、対戦は負けになった</p><div class="list"><button class="btn" id="back">オンライン対戦へ</button></div>`);
@@ -3277,7 +3489,6 @@ function onlineDropped() {
 }
 // つなぎ直した（または開きなおした）: 手の記録から、今の対戦を組み立てなおす
 function onlineResume(m) {
-  playScene('battle');
   removeDuel();
   net.retrying = false;
   onlineReset(m);
@@ -3289,6 +3500,7 @@ function onlineResume(m) {
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
   sides = [mine, his]; turn = M.turn === seat ? 0 : 1; net.rng = M.rnd; G.th = M.th;
   opening = M.opening ? { ...M.opening, scores: [M.opening.scores[seat], M.opening.scores[1-seat]] } : null;
+  playScene(opening ? 'opening' : 'online');
   resetPencil(sides[turn].pencil);
   hud(); renderSkills(); banner('つなぎ直した');
   net.turnAt = performance.now();
@@ -3321,13 +3533,16 @@ function beginTurnCpu() {
   setTimeout(() => { if (my === bid && state === 'aim' && sides[turn] === s) launch(base * (1 + g * s.ai.skill)); }, 1100);
 }
 async function ranking() {
+  playScene('menu');
   const el = sheet(`<h2>ランキング</h2><p class="onme" id="rkMe">読みこみ中…</p><div class="rk" id="rk"></div><button class="btn sub" id="back">もどる</button>`);
   el.classList.add('ranking-sheet');
+  const rankLabel = el.querySelector('#rkMe');
   el.querySelector('#back').onclick = online;
   try {
     const r = await fetch(API + '/api/ranking?id=' + encodeURIComponent(save.net.id)).then((x) => x.json());
     const me = r.me;
-    el.querySelector('#rkMe').textContent = me && me.rank ? `あなた：${me.rank}位　レート ${me.rating}` : 'レート戦をすると、ランキングにのるよ';
+    if (!rankLabel.isConnected) return;
+    rankLabel.textContent = me && me.rank ? `あなた：${me.rank}位　レート ${me.rating}` : 'レート戦をすると、ランキングにのるよ';
     el.querySelector('#rkMe').insertAdjacentHTML('afterend', '<p class="gnote rkhint">いやな名前は、タップして 通報・ブロック できる</p>');
     const box = el.querySelector('#rk');
     if (!r.top.length) box.innerHTML = '<p class="gnote">まだだれもいない</p>';
@@ -3340,7 +3555,7 @@ async function ranking() {
       if (!p.me && p.key) { d.classList.add('tap'); d.onclick = () => whoMenu(p, ranking); }
       box.appendChild(d);
     }
-  } catch (e) { el.querySelector('#rkMe').textContent = 'サーバーにつながりません'; }
+  } catch (e) { rankLabel.textContent = 'サーバーにつながりません'; }
 }
 // ---------- 安全: ブロック・通報 ----------
 // ブロックした人は、この端末に覚える（key はサーバーのプレイヤー番号）。ランキングで名前を見せない
@@ -3567,6 +3782,7 @@ function drawMachine(disabled) {
     </svg></div></div>`;
 }
 function gacha(result) {
+  playScene('gacha');
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
   const el = sheet(`<h2>キャップガチャ</h2>
     <div class="gtop"><small>1回 ${GACHA_COST}メダル　かぶったら ${DUP_BACK}メダル もどる</small></div>
@@ -3781,7 +3997,7 @@ function pick(who, chosen) {
 let twoSel = [], toggleTwo = () => {};
 
 function start(chosen) {
-  playScene('battle');
+  playScene('opening');
   removeDuel();
   opening = null;
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
@@ -4071,6 +4287,7 @@ function legacyTurnOrder() {
 }
 
 function startBattle(first) {
+  playScene(mode === 'online' ? 'online' : 'battle');
   $('quit').classList.remove('hidden');
   turn = first; E.handicap(sides, first); hud();
   const withCap = sides.filter((x) => x.cap !== 'none');
@@ -4093,8 +4310,8 @@ function startBattle(first) {
 }
 
 function end() {
-  playScene(null);
   if (mode === 'online') return onlineLocalEnd();
+  playScene(null);
   state = 'end'; hud(); $('quit').classList.add('hidden');
   const win = sides[1].hp <= 0 && sides[0].hp > 0;
   if (mode === 'two') {
@@ -4104,6 +4321,7 @@ function end() {
     const my = bid;
     setTimeout(() => {
       if (my !== bid) return;
+      playScene('win');
       const el = overlay(`<h1 class="res win">${sides[w].name}の勝ち！</h1><div class="rescard"><p>${sides[0].base.name} 対 ${sides[1].base.name}</p><p class="mgain"><i class="coin"></i> +10<small>いま ${save.medals}</small></p></div>
         <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="back">メニュー</button></div>`);
       confetti(el);
@@ -4127,6 +4345,7 @@ function end() {
   const my = bid;
   setTimeout(() => {
     if (my !== bid) return;
+    playScene(win ? 'win' : 'lose');
     const fu = faceURL(rival.name, win ? 'sad' : 'happy');
     const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${win ? 'かち！' : 'まけ…'}</h1>${fu ? `<div class="resface ${win ? 'win' : 'lose'}"><img src="${fu}" alt=""><span class="bub"><small>${esc(rival.name)}</small>${win ? 'くやしい〜！ つぎは負けないぞ' : 'いい勝負！ またやろう'}</span></div>` : ''}<div class="rescard"><p>vs ${lap === 2 ? '2周目 ' : ''}${rival.name}（${byId(rival.pencil).name}${lap === 2 ? '＋' + RULES.capOf(rival.cap2).name : ''}）</p><p class="mgain"><i class="coin"></i> +<span class="cnt" data-n="${gain}">${gain}</span><small>いま ${save.medals}</small></p></div>${win ? '' : `<p class="tip">${AI('bulb', '#ffe066')}${TIPS[(Math.random() * TIPS.length) | 0]}</p>`}<div id="gotBox"></div>
       <div class="list"><button class="btn" id="again">${win ? '次の相手へ' : 'もういちど'}</button><button class="btn sub" id="back">メニュー</button></div>`);
@@ -4295,6 +4514,7 @@ const MK_COLORS = ['#2f6fd0', '#2f9a58', '#e3a000', '#7b4bb3', '#e8762b', '#1aa3
 let mk = null; // つくっているえんぴつ（見本を回す）
 
 function makerList() {
+  playScene('maker');
   mk = null;
   const list = save.custom || [];
   const el = sheet(`<h2>えんぴつをつくる</h2><p class="lead">形と面を選んで、じぶんだけのえんぴつを作ろう！</p>
@@ -4316,6 +4536,7 @@ function makerList() {
 }
 
 function editPencil(orig) {
+  playScene('maker');
   const p = orig ? JSON.parse(JSON.stringify(orig))
     : { id: 'c' + Date.now(), name: 'つくったえんぴつ', color: MK_COLORS[(Math.random() * MK_COLORS.length) | 0], hp: 100, note: 'じぶんで作ったえんぴつ',
         cap: 'none', faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] };
