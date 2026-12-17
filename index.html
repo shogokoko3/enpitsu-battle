@@ -839,6 +839,15 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 .mk-hp-option input:focus-visible+.mk-hp-card{outline:2px solid #245ba0;outline-offset:2px}
 .sheet.solid.maker-controls #mkHpHelp{color:#6b533d!important;font-size:12px;margin-top:6px}
 @media(max-width:340px){.mk-hp-value b{font-size:17px}.mk-hp-options{gap:4px}}
+.sound-panel{border-radius:12px;background:#fbf6ec;color:#3a2716;overflow:hidden}
+.sound-panel #sMute{border:0;width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:transparent;color:inherit;min-height:48px;font:inherit;font-weight:800;cursor:pointer}
+.sound-panel #sMute b{border-radius:18px;min-width:64px;padding:4px 12px;font-size:14px;background:#286450;color:#fff}
+.sound-panel #sMute b.off{background:#736555}
+.sound-panel .volume-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 8px;padding:10px 14px 4px;border-top:1px solid #e0d2ba;font-weight:800;font-size:15px;text-align:left}
+.sound-panel .volume-row output{color:#365c50;font-variant-numeric:tabular-nums}
+.sound-panel .volume-row input[type=range]{grid-column:1/-1;width:100%;height:40px;padding:0;margin:0;accent-color:#276556;background:transparent;cursor:pointer;touch-action:pan-y}
+.sound-panel .volume-row:has(input:disabled){opacity:.58}
+.sound-panel .volume-row input:disabled{cursor:default}
 /* Pencil maker controls share a raised edge; instructions sit flat on the paper. */
 .maker-controls{--mk-line:#856c50;--mk-shadow:#c2ad8d;--mk-active:#285d54}
 .maker-controls .mktabs button,.maker-controls .pick-groups button,.maker-controls .pick-slots button,.maker-controls .pick-options button,.maker-controls .pick-done,.maker-controls .shp,.maker-controls button.capb,.maker-controls .mk-hp-card,.maker-controls .maker-swatch,.maker-controls details.rules>summary{border:2px solid var(--mk-line);border-radius:9px;box-shadow:0 2px 0 var(--mk-shadow);cursor:pointer}
@@ -2118,23 +2127,285 @@ window.addEventListener('resize', fit);
 window.addEventListener('orientationchange', () => setTimeout(fit, 200));
 
 // ---------- 音 ----------
-let ac = null;
-function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); }
+// Keep the score in the standalone game. Render off the game loop on mobile.
+function composeTrack(scene) {
+  // Original music. The notes in each bar are eighths, with 0 for a rest.
+  const schoolScores = {
+    // 放課後のノート
+    menu: {
+      bpm: 100,
+      chords: 'D A Bm G D Em G A F#m Bm Em A G F#m Em A D A Bm G D Em A D'.split(' '),
+      phrases: [
+        [66,69,0,71,69,0,64,0], [61,64,0,66,0,64,61,0],
+        [62,66,0,69,71,0,69,66], [67,0,62,0,0,59,62,64],
+        [66,69,0,71,74,0,69,0], [67,66,64,0,59,0,64,0],
+        [62,0,67,69,71,0,67,0], [69,0,0,64,0,61,62,64],
+        [66,0,0,61,64,0,66,69], [71,0,69,66,62,0,0,0],
+        [64,67,0,71,0,69,67,0], [64,0,61,0,0,64,66,67],
+        [71,0,74,0,71,69,67,0], [69,0,66,0,64,0,61,0],
+        [59,62,64,0,67,0,66,64], [61,0,64,0,69,0,0,0],
+        [66,69,0,71,69,0,64,0], [61,64,0,66,0,64,61,0],
+        [62,66,69,0,71,74,0,71], [67,0,0,62,67,69,71,0],
+        [69,66,0,64,62,0,66,0], [64,0,67,71,0,69,67,0],
+        [64,0,61,0,69,67,66,64], [62,0,0,0,0,57,62,64]
+      ]
+    },
+    // 机上のライバル
+    battle: {
+      bpm: 128,
+      chords: 'Bm G D A Bm G Em F#7 Bm G D A G Em F#7 F#7 D A Bm G Em G A F#7'.split(' '),
+      phrases: [
+        [71,0,66,69,71,0,74,0], [0,71,67,0,62,67,69,0],
+        [66,69,74,0,73,0,69,66], [64,0,69,0,0,64,66,69],
+        [71,0,66,69,71,74,0,78], [79,0,78,74,71,0,67,0],
+        [64,67,71,0,69,67,66,64], [66,0,61,0,58,61,66,0],
+        [71,0,74,71,66,0,69,0], [67,0,62,67,71,0,74,0],
+        [0,69,66,0,62,66,69,74], [73,0,69,0,64,0,0,66],
+        [67,71,0,74,0,71,67,0], [64,67,71,0,76,74,71,0],
+        [70,0,66,0,61,66,70,73], [78,0,0,0,0,66,69,73],
+        [74,0,69,66,0,69,74,0], [76,0,73,0,69,0,64,0],
+        [66,71,0,73,74,0,71,0], [67,0,71,0,74,71,69,67],
+        [64,0,67,0,71,0,76,0], [74,0,71,69,67,0,62,0],
+        [64,69,73,0,76,0,73,69], [70,0,66,0,0,61,66,70]
+      ]
+    }
+  };
+
+  // Bass and three close piano voices. F#m and F#7 are F-sharp minor and dominant.
+  const schoolChords = {
+    D:[38,54,57,64], A:[33,52,57,61], Bm:[35,54,57,62], G:[31,50,55,59],
+    Em:[40,52,55,59], 'F#m':[42,52,57,61], 'F#7':[42,52,58,61]
+  };
+  const musicRate = 24000;
+  function schoolSample(voice, note) {
+    const duration = {wood:1.2, keys:1.5, bass:0.76, kick:0.23, tap:0.1, brush:0.085}[voice];
+    const data = new Float32Array(Math.ceil(musicRate * duration));
+    const omega = 2 * Math.PI * 440 * 2 ** ((note - 69) / 12);
+    let seed = 3921, previous = 0;
+    for (let i = 0; i < data.length; i++) {
+      const t = i / musicRate, phase = omega * t;
+      let sample;
+      if (voice === 'wood') {
+        sample = Math.sin(phase) * Math.exp(-5.2*t) + 0.33*Math.sin(phase*3.99)*Math.exp(-24*t)
+          + 0.12*Math.sin(phase*6.8)*Math.exp(-54*t);
+      } else if (voice === 'keys') {
+        sample = (Math.sin(phase + 0.35*Math.sin(phase*2)*Math.exp(-7*t))
+          + 0.28*Math.sin(phase*2.006) + 0.16*Math.sin(phase*3)*Math.exp(-4*t))*Math.exp(-3.7*t);
+      } else if (voice === 'bass') {
+        sample = (Math.sin(phase)+0.45*Math.sin(2*phase)+0.18*Math.sin(3*phase))*Math.exp(-6.3*t);
+      } else if (voice === 'kick') {
+        sample = Math.sin(2*Math.PI*(63*t + 2.4*(1-Math.exp(-39*t))))*Math.exp(-19*t);
+      } else {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const noise = seed / 2147483648 - 1;
+        sample = voice === 'tap'
+          ? (0.65*Math.sin(2*Math.PI*840*t) + 0.4*Math.sin(2*Math.PI*1280*t) + noise*0.55)*Math.exp(-54*t)
+          : (noise-previous)*Math.exp(-45*t);
+        previous = noise;
+      }
+      const attack = voice === 'keys' ? 0.009 : 0.002;
+      data[i] = sample * Math.min(1,t/attack,(duration-t)/0.025);
+    }
+    return data;
+  }
+
+  // Render once per song, wrapping note tails over the loop boundary.
+  async function renderSchoolMusic(scene) {
+    const score = schoolScores[scene], fast = scene === 'battle';
+    const step = musicRate * 30 / score.bpm;
+    const samples = new Map();
+    const mix = new Float32Array(Math.round(step * 8 * score.chords.length));
+    function play(voice, note, start, level) {
+      const key = voice + note;
+      if (!samples.has(key)) samples.set(key, schoolSample(voice, note));
+      const sound = samples.get(key);
+      const offset = Math.round(start * step);
+      for (let i = 0; i < sound.length; i++) mix[(offset+i)%mix.length] += level * sound[i];
+    }
+    for (let bar = 0; bar < score.chords.length; bar++) {
+      const [bass,...chord] = schoolChords[score.chords[bar]];
+      const bridge = bar >= 8 && bar < 16;
+      const fill = bar % 8 === 7;
+      const down = bar * 8;
+      play('bass',bass,down,0.21);
+      play('bass',bass+(bar%2 ? 7 : 12),down+4,0.15);
+      if (fast) play('bass',bass+12,down+3,0.095);
+      const accents = fast ? [0,3,6] : [0,3.12,6];
+      for (const hit of accents) {
+        if (hit === 6 && fill) continue;
+        chord.forEach((pitch,j) => play('keys',pitch,down+hit+j*0.035,hit===0 ? 0.058 : 0.039));
+      }
+      score.phrases[bar].forEach((pitch,i) => {
+        const at = down+i+(!fast && i%2 ? 0.115 : 0);
+        if (pitch) {
+          play(bridge ? 'keys' : 'wood',pitch,at,i%2 ? 0.166 : 0.204);
+          if (fast && i%4===0) play('keys',pitch-12,at,0.058);
+          if (i<6 && !score.phrases[bar][i+1]) play('wood',pitch,at+1.5,0.031);
+        }
+        if (i%2 || fast) play('brush',0,at,i%2 ? 0.040 : 0.021);
+        if (i===0 || (i===4 && !fill) || (fast && i===5)) play('kick',0,at,fast ? 0.16 : 0.082);
+        if (i===2 || i===6) play('tap',0,at,fast ? 0.105 : 0.064);
+        if (fill && i===7) play('tap',0,at+0.5,0.048);
+      });
+      if (bar%3===0) await new Promise(resolve => setTimeout(resolve,0));
+    }
+    // Short, quiet room reflections give the wooden notes some space.
+    for (const [delay,level] of [[743,0.12],[1277,0.082],[1913,0.052]]) {
+      for (let i=0; i<mix.length; i++) mix[i] += mix[(i+mix.length-delay)%mix.length]*level;
+    }
+    return mix;
+  }
+  return renderSchoolMusic(scene).then(samples => ({samples, rate:musicRate}));
+}
+
+function renderTrack(scene) {
+  return new Promise((resolve, reject) => {
+    const source = '(' + composeTrack.toString() + ')(' + JSON.stringify(scene) +
+      ').then(track => postMessage(track, [track.samples.buffer]));';
+    const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
+    try {
+      const worker = new Worker(url);
+      worker.onmessage = event => { worker.terminate(); resolve(event.data); };
+      worker.onerror = () => { worker.terminate(); reject(new Error('Music worker unavailable')); };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }).catch(() => composeTrack(scene));
+}
+
+let ac = null, musicBus, effectBus, currentTrack = null, musicScene = 'menu';
+const tracks = new Map();
+const soundDefaults = {bgmVolume:40, seVolume:80};
+for (const [key, fallback] of Object.entries(soundDefaults)) {
+  save[key] = Number.isFinite(save[key]) ? Math.min(100, Math.max(0, save[key])) : fallback;
+}
+
+function playScene(scene) {
+  musicScene = scene;
+  if (!ac || currentTrack?.scene === scene) return;
+  if (currentTrack) {
+    const {source,fade} = currentTrack;
+    const now = ac.currentTime;
+    fade.gain.cancelScheduledValues(now);
+    fade.gain.setTargetAtTime(0, now, 0.055);
+    source.stop(now + 0.35);
+    currentTrack = null;
+  }
+  if (!scene || save.mute || !save.bgmVolume) return;
+  if (!tracks.has(scene)) {
+    tracks.set(scene, null);
+    renderTrack(scene).then(({samples,rate}) => {
+      const buffer = ac.createBuffer(1, samples.length, rate);
+      buffer.getChannelData(0).set(samples);
+      tracks.set(scene, buffer);
+      if (musicScene === scene) playScene(scene);
+    }).catch(error => { tracks.delete(scene); console.warn('BGM', error); });
+    return;
+  }
+  const buffer = tracks.get(scene);
+  if (!buffer) return;
+  const source = ac.createBufferSource(), fade = ac.createGain();
+  source.buffer = buffer;
+  source.loop = true;
+  fade.gain.value = 0;
+  fade.gain.setTargetAtTime(1, ac.currentTime, 0.08);
+  source.connect(fade).connect(musicBus);
+  source.start();
+  currentTrack = {scene,source,fade};
+}
+
+function updateMix() {
+  if (!ac) return;
+  const muted = save.mute || document.hidden;
+  musicBus.gain.setTargetAtTime(muted ? 0 : save.bgmVolume / 100, ac.currentTime, 0.012);
+  effectBus.gain.setTargetAtTime(muted ? 0 : save.seVolume / 100, ac.currentTime, 0.012);
+  if (!muted) playScene(musicScene);
+}
+function audio() {
+  if (!ac) {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+    musicBus = ac.createGain();
+    effectBus = ac.createGain();
+    musicBus.gain.value = effectBus.gain.value = 0;
+    musicBus.connect(ac.destination);
+    effectBus.connect(ac.destination);
+    updateMix();
+  }
+  if (!document.hidden && (ac.state === 'suspended' || ac.state === 'interrupted')) ac.resume().catch(() => {});
+}
+function syncAudioVisibility() {
+  if (!ac) return;
+  updateMix();
+  if (document.hidden) ac.suspend().catch(() => {});
+  else audio();
+}
+document.addEventListener('visibilitychange', syncAudioVisibility);
+window.addEventListener('pageshow', syncAudioVisibility);
+window.addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') audio(); });
+
+function soundControls() {
+  return `<div class="sound-panel">
+    <button class="setrow" id="sMute"><span>すべての音</span><b></b></button>
+    <label class="volume-row" for="bgmVolume"><span>BGM（音楽）</span><output for="bgmVolume"></output>
+      <input id="bgmVolume" type="range" min="0" max="100" step="1"></label>
+    <label class="volume-row" for="seVolume"><span>SE（効果音）</span><output for="seVolume"></output>
+      <input id="seVolume" type="range" min="0" max="100" step="1"></label>
+  </div>`;
+}
+function bindSoundControls(el) {
+  const toggle = el.querySelector('#sMute');
+  const sliders = el.querySelectorAll('.volume-row input');
+  function paintSound() {
+    toggle.setAttribute('aria-pressed', String(!save.mute));
+    const label = toggle.querySelector('b');
+    label.textContent = save.mute ? 'オフ' : 'オン';
+    label.className = save.mute ? 'off' : 'on';
+    for (const input of sliders) {
+      const value = save[input.id];
+      input.value = value;
+      input.disabled = !!save.mute;
+      input.setAttribute('aria-valuetext', value + '%');
+      input.parentElement.querySelector('output').value = value + '%';
+    }
+  }
+  toggle.onclick = () => {
+    save.mute = !save.mute;
+    store();
+    paintSound();
+    audio();
+    updateMix();
+    if (!save.mute) tone(660, 0.12, 'triangle', 0.1);
+  };
+  for (const input of sliders) {
+    input.oninput = () => {
+      save[input.id] = input.valueAsNumber;
+      audio();
+      updateMix();
+      paintSound();
+    };
+    input.onchange = () => {
+      store();
+      if (input.id === 'seVolume') tone(660, 0.14, 'triangle', 0.12);
+    };
+  }
+  paintSound();
+}
+
 function tone(freq, dur, type, vol, slide, delay) {
-  if (!ac || save.mute) return;
+  if (!ac || save.mute || !save.seVolume) return;
   const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
   o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
   g.gain.setValueAtTime(vol || 0.15, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g).connect(effectBus); o.start(t); o.stop(t + dur + 0.02);
 }
 function knock(vol) { // 木に当たる音（短い雑音）
-  if (!ac || save.mute) return;
+  if (!ac || save.mute || !save.seVolume) return;
   const n = Math.floor(ac.sampleRate * 0.04), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 500; f.Q.value = 2; g.gain.value = vol;
-  s.buffer = buf; s.connect(f).connect(g).connect(ac.destination); s.start();
+  s.buffer = buf; s.connect(f).connect(g).connect(effectBus); s.start();
 }
 // 縦固定（できる端末だけ。iPhone の Safari では効かないので「縦にしてね」表示も残す）
 window.addEventListener('pointerdown', () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {}); } catch (e) {} }, { once: true });
@@ -2707,6 +2978,7 @@ function pencilRow(p, owned, extra) {
 }
 
 function menu() {
+  playScene('menu');
   removeDuel();
   opening = null;
   state = 'menu'; sides = []; $('hud0').innerHTML = ''; $('hud1').innerHTML = ''; say('');
@@ -2742,6 +3014,7 @@ const meText = () => {
   return `つよさ（レート） <b>${m.rating}</b><small>${m.rank ? `${m.rank}位・${m.wins}勝${m.losses}敗${m.streak > 1 ? '・' + m.streak + '連勝中' : ''}` : 'まだ対戦していない。勝つと上がる！'}</small>`;
 };
 function online() {
+  playScene('menu');
   mode = 'online'; net.match = null;
   const el = sheet(`<h2>オンライン対戦</h2><div class="mecard" id="onMe">${meText()}</div>
     <label class="nm">✎ なまえ <input id="onName" maxlength="8" placeholder="入れなくてもOK"></label>
@@ -2956,6 +3229,7 @@ function onlineSheet(win) {
 function payOnline(win) { save.net.live = 0; if (net.paid) { store(); return; } net.paid = true; save.medals += win ? 40 : 10; store(); }
 // こちらの画面で決着した（勝敗とレートはサーバーが同じ計算で決めて知らせてくる）
 function onlineLocalEnd() {
+  playScene(null);
   if (net.localEnd) return;
   if (net.endMsg) { const m = net.endMsg; net.lastMatch = net.match; net.match = null; net.q = []; net.endMsg = m; }
   net.localEnd = true; state = 'end'; hud(); $('quit').classList.add('hidden');
@@ -2969,6 +3243,7 @@ function onlineLocalEnd() {
 }
 // サーバーが決着を知らせてきた（レートの結果・相手が抜けた・やめた・時間切れ）
 function onlineEnd(m) {
+  playScene(null);
   removeDuel();
   net.endMsg = m; net.lastMatch = net.match || net.lastMatch; net.match = null; net.q = [];
   if (net.localEnd) { if ($('sheet').querySelector('#rk')) onlineSheet(net.localWin); return; }
@@ -2988,6 +3263,7 @@ function onlineDropped() {
   const tryOnce = () => {
     if (!net.match || state === 'end' || mode !== 'online') { net.retrying = false; return; }
     if (performance.now() - net.retryAt > 32000) {
+      playScene(null);
       net.retrying = false; net.lastMatch = net.match; net.match = null; bid++; state = 'end'; $('quit').classList.add('hidden');
       save.net.live = 0; store();
       const el = overlay(`<h2>つながりが切れた</h2><p>30秒のあいだに戻れなかったので、対戦は負けになった</p><div class="list"><button class="btn" id="back">オンライン対戦へ</button></div>`);
@@ -3001,6 +3277,7 @@ function onlineDropped() {
 }
 // つなぎ直した（または開きなおした）: 手の記録から、今の対戦を組み立てなおす
 function onlineResume(m) {
+  playScene('battle');
   removeDuel();
   net.retrying = false;
   onlineReset(m);
@@ -3101,7 +3378,7 @@ const APP_VERSION = '1.0';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
 function settings() {
   const el = sheet(`<h2>せってい</h2><div class="setlist">
-    <button class="setrow" id="sMute"><span>音</span><b></b></button>
+    ${soundControls()}
     <button class="setrow" id="sBlock"><span>ブロックした人</span><b>${(save.blocked || []).length}人 ›</b></button>
     <button class="setrow" id="sContact"><span>お問い合わせ</span><b>›</b></button>
     <a class="setrow" href="${SITE}terms.html" target="_blank" rel="noopener"><span>利用規約</span><b>›</b></a>
@@ -3109,9 +3386,7 @@ function settings() {
     <button class="setrow" id="sDelNet"><span>オンラインの記録を消す<small>なまえ・レート・ランキング</small></span><b>›</b></button>
     <button class="setrow danger" id="sDelAll"><span>すべてのデータを消す<small>メダル・えんぴつ・キャップも消えます</small></span><b>›</b></button>
     </div><p class="gnote">えんぴつバトル　版 ${APP_VERSION}</p><button class="btn sub" id="back">もどる</button>`);
-  const mute = el.querySelector('#sMute b'), paint = () => { mute.textContent = save.mute ? 'オフ' : 'オン'; mute.className = save.mute ? 'off' : 'on'; };
-  paint();
-  el.querySelector('#sMute').onclick = () => { save.mute = !save.mute; store(); paint(); audio(); tone(660, 0.1, 'triangle', 0.1); };
+  bindSoundControls(el);
   el.querySelector('#sBlock').onclick = blockList;
   el.querySelector('#sContact').onclick = contactForm;
   el.querySelector('#sDelNet').onclick = () => confirmBox('オンラインの記録を消す？', 'なまえ・レート・勝ち負け・ランキングの記録を、サーバーから消します。もどせません。メダルやえんぴつは残ります', '消す', () => {
@@ -3389,6 +3664,7 @@ function book() {
 }
 
 function rivals() {
+  playScene('menu');
   mode = 'rival';
   if (!lap2Open()) lap = 1;
   const el = sheet(`<h2>ライバルと勝負</h2><div class="laps" id="laps"></div><p id="lapNote"></p><div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
@@ -3422,6 +3698,7 @@ function rivals() {
 }
 
 function pick(who, chosen) {
+  playScene('menu');
   const title = mode === 'online' ? 'つかうえんぴつをえらぶ' : mode === 'two' ? 'ふたりで勝負' : `${lap === 2 ? '2周目 ' : ''}${rival.name}と勝負！`;
   const lead = mode === 'two' ? ((who === 0 ? '<p class="pbadge p1">' + PDOT(0) + ' <span class="pnm"></span> がえらぶ</p>' : '<p class="pbadge p2">' + PDOT(1) + ' こうたい！ <span class="pnm"></span> がえらぶ</p>') +
       `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
@@ -3504,6 +3781,7 @@ function pick(who, chosen) {
 let twoSel = [], toggleTwo = () => {};
 
 function start(chosen) {
+  playScene('battle');
   removeDuel();
   opening = null;
   audio(); hideSheet(); paused = false; bid++; fit(); $('quit').classList.remove('hidden');
@@ -3815,6 +4093,7 @@ function startBattle(first) {
 }
 
 function end() {
+  playScene(null);
   if (mode === 'online') return onlineLocalEnd();
   state = 'end'; hud(); $('quit').classList.add('hidden');
   const win = sides[1].hp <= 0 && sides[0].hp > 0;
@@ -3916,12 +4195,12 @@ function intFx(i, k) {
 }
 function useSkill(i, k) { if (canUse(i, k)) { audio(); applySkill(i, k); } }
 function whoosh() {
-  if (!ac) return;
+  if (!ac || save.mute || !save.seVolume) return;
   const n = Math.floor(ac.sampleRate * 0.5), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
   for (let j = 0; j < n; j++) d[j] = (Math.random() * 2 - 1) * Math.sin(Math.PI * j / n);
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.35;
-  src.buffer = buf; src.connect(f).connect(g).connect(ac.destination); src.start();
+  src.buffer = buf; src.connect(f).connect(g).connect(effectBus); src.start();
 }
 function renderSkills() {
   const two = mode === 'two' && sides.length === 2;
