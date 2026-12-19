@@ -132,7 +132,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .spin{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,255,255,.2);border-top-color:var(--gold);animation:spin 1s linear infinite;margin:8px auto}
 @keyframes spin{to{transform:rotate(360deg)}}
 .rk{display:flex;flex-direction:column;gap:4px;width:100%}
-.rkr{display:grid;grid-template-columns:minmax(3em,max-content) minmax(0,1fr) auto;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 10px}
+.rkr{display:grid;grid-template-columns:minmax(2.6em,max-content) auto minmax(0,1fr) auto;align-items:center;gap:clamp(4px,1.6vw,10px);background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 10px}
 .rkr .no{font-weight:900;text-align:center}.rkr .rt{font-weight:900}.rkr b{overflow-wrap:anywhere}.ranking-sheet .tmedal{visibility:hidden}
 .rkr.top1{background:#ffe066}.rkr.top2{background:#e3e7ee}.rkr.top3{background:#f0c9a0}
 .rkr.me{outline:3px solid #2f6fd0}
@@ -924,6 +924,17 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 .btn.danger{background:#c0392b!important;color:#fff}
 .sheet .whoname{font-size:22px!important;color:#4a2f17!important;font-weight:900;margin:4px 0;overflow-wrap:anywhere}
 .cbody{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:2px solid rgba(74,47,23,.25);background:#fff;color:#3a2716;resize:vertical}
+.net-icon{width:34px;height:34px;display:inline-block;vertical-align:middle;border-radius:50%;flex:none;overflow:hidden;box-shadow:0 0 0 2px #fff,0 2px 4px #38230b40}
+.net-icon .fimg{display:block;width:100%;height:100%}
+.rkr .net-icon{width:clamp(32px,10vw,44px);height:auto;aspect-ratio:1}
+.rkr.blk .net-icon{background:#d8d6cf;box-shadow:none}
+.rkr .rt{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ranking-sheet .onme .net-icon,.dsub .net-icon,.res-opponent .net-icon,.duel-score .net-icon{margin-right:7px}
+.dlab:has(.net-icon){align-items:center}
+.dlab .net-icon,.dsub .net-icon{width:30px;height:30px}
+.duel-score .net-icon{width:23px;height:23px;margin-right:4px;box-shadow:none}
+.duel-score:has(.net-icon){min-width:0;grid-template-columns:minmax(0,1fr)}
+@media(max-width:380px){.rkr{font-size:14px;padding:6px}.dlab:has(.net-icon){font-size:14px;gap:4px}}
 .rkr.tap{cursor:pointer}.rkr.blk b{opacity:.55;font-weight:700}.rkhint{margin:0 0 4px}
 .odds{display:flex;flex-direction:column;gap:4px;width:100%}
 .sheet .oddh{font-weight:900;margin:10px 0 2px;color:#4a2f17!important;opacity:1!important}
@@ -1195,6 +1206,12 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 .avatar-options button[aria-pressed=true]{border-color:#c88e14;background:#ffedb2;box-shadow:0 2px 0 #926428}
 .avatar-options [aria-pressed=true]:after{content:'✓';position:absolute;right:-3px;top:-5px;border:2px solid white;border-radius:50%;background:#245347;color:white;font:bold 14px/21px sans-serif;width:21px}
 .avatar-actions{display:grid;grid-template-columns:1fr 1.8fr;gap:12px}
+.avatar-actions small{grid-column:1/-1;color:#67472d;font-weight:700;line-height:1.5;text-wrap:balance}
+body.dueling #sheet.ov{z-index:6}
+@media(orientation:portrait){
+  .hud.net-player .nm{width:calc(100% - 46px);min-width:0;overflow:hidden}
+  .hud.net-player .av{width:36px;height:36px}
+}
 .avatar-actions button{min-height:48px;font-size:16px}
 .avatar-actions #avatarSave{background:#ffd052;border-color:#bd831d}
 @media(min-width:720px) and (orientation:landscape){
@@ -2415,7 +2432,7 @@ function netConnect(cb) {
   let ws;
   try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
   net.ws = ws; net.open = false; net.cb = cb;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', simul:1, id: save.net.id, secret: save.net.secret, name: save.net.name }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', simul:1, id: save.net.id, secret: save.net.secret, name: save.net.name, avatar: myIcon().join('') }));
   ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
   ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
   ws.onclose = () => {
@@ -2428,6 +2445,10 @@ function netOn(m) {
   if(m.t==='opening')return receiveDuel(m);
   if (m.t === 'g') { net.q.push(m.d); return; }
   if (m.t === 'me' && m.hidden && m.name !== save.net.name) { save.net.name = m.name; store(); }   // 通報で名前が隠された
+  if (m.t === 'me' && !net.open && net.avatarPending) {
+    net.avatarPending = false;
+    netSend({ t: 'avatar', avatar: myIcon().join('') });
+  }
   if (m.t === 'me') { net.me = m; if (!net.open) { net.open = true; net.retry = 0; const cb = net.cb; net.cb = null; cb && cb(); } }
   if (m.t === 'draft') return onlineDraft(m);
   if (m.t === 'matched') return onlineStart(m);
@@ -3296,8 +3317,9 @@ function hud() {
     const pct = Math.max(0, s.hp / s.max * 100);
     el.classList.toggle('turn', i === turn && state !== 'end');
     el.classList.toggle('pl0', mode === 'two' && i === 0); el.classList.toggle('pl1', mode === 'two' && i === 1);
+    el.classList.toggle('net-player', mode==='online');
     const keep = [...el.querySelectorAll('.dmg')]; // 飛んでいる数字は消さない
-    el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${mode === 'two' ? (i === 0 ? '1P' : '2P') : faceOf(s.human ? 'あなた' : s.name, !s.human && mode==='online')}</span><span class="nm"></span><span class="st"></span>` +
+    el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${mode === 'two' ? (i === 0 ? '1P' : '2P') : faceOf(s.human ? 'あなた' : s.name, mode==='online' && i===1 ? (net.match || net.lastMatch)?.opp || {} : null)}</span><span class="nm"></span><span class="st"></span>` +
       `<span class="bar"><span class="fill" style="width:${pct}%;background:${pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)'}"></span></span><span class="hp">${s.hp}</span>`;
     el.querySelector('.nm').textContent = s.name;
     const shown = state === 'rolling' ? 1 - turn : turn;
@@ -3502,16 +3524,29 @@ function portrait(recipe,mood){
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
 const faceCache=new Map();
-function faceURL(name,mood,remote=false){
-  const recipe=remote?[2,0,1,0,0,1,2,1]:name==='あなた'?myIcon():rivalPortraits.get(name);
+function faceURL(name,mood,remote=null){
+  let recipe;
+  if(remote){
+    const code=remote.avatar;
+    recipe=typeof code==='string' && code.length===portraitParts.length &&
+      [...code].every((ch,i)=>/^[0-9]$/.test(ch) && Number(ch)<portraitParts[i][1].length)
+      ? [...code].map(Number) : [2,0,1,0,0,1,2,1];
+  }else recipe=name==='あなた'?myIcon():rivalPortraits.get(name);
   if(!recipe)return null;
   const key=recipe.join(',')+':'+(mood||'');
-  if(!faceCache.has(key))faceCache.set(key,portrait(recipe,mood));
+  if(!faceCache.has(key)){
+    if(faceCache.size>=128)faceCache.delete(faceCache.keys().next().value);
+    faceCache.set(key,portrait(recipe,mood));
+  }
   return faceCache.get(key);
 }
 function faceOf(name,remote=false){
   const url=faceURL(name,'',remote);
   return url?'<img class="fimg" src="'+url+'" alt="">':esc([...name][0]||'？');
+}
+function netIcon(player=null){
+  const blocked=player?.key && isBlocked(player.key);
+  return '<span class="net-icon" aria-hidden="true">'+(blocked?'':faceOf('あなた',player))+'</span>';
 }
 function avatarEditor(){
   let draft=myIcon(),group=0;
@@ -3520,7 +3555,7 @@ function avatarEditor(){
       <section class="avatar-view"><img alt="アイコンのプレビュー"><button id="shuffleAvatar">おまかせ</button></section>
       <section class="avatar-edit"><div class="avatar-tabs" role="group" aria-label="変えるところ"></div>
       <div class="avatar-options" role="group" aria-label="パーツを選ぶ"></div></section>
-      <div class="avatar-actions"><button id="avatarCancel">やめる</button><button id="avatarSave">これに決める</button></div>
+      <div class="avatar-actions"><small>対戦相手とランキングを見る人に表示されるよ</small><button id="avatarCancel">やめる</button><button id="avatarSave">これに決める</button></div>
     </div><button class="hidden" id="back">もどる</button>`);
   el.classList.add('profile-editor');
   const view=el.querySelector('.avatar-view img'), tabs=el.querySelector('.avatar-tabs'), opts=el.querySelector('.avatar-options');
@@ -3554,7 +3589,13 @@ function avatarEditor(){
   loadParts();
   $('shuffleAvatar').onclick=()=>{draft=portraitParts.map(([,parts])=>Math.floor(Math.random()*parts.length));loadParts();};
   $('avatarCancel').onclick=$('back').onclick=settings;
-  $('avatarSave').onclick=()=>{save.avatar=draft.slice();store();settings();toast('アイコンを保存したよ');};
+  $('avatarSave').onclick=()=>{
+    save.avatar=draft.slice(); store();
+    if (net.open) netSend({ t:'avatar', avatar:myIcon().join('') });
+    else if (net.ws && net.ws.readyState <= 1) net.avatarPending=true;
+    else if (save.net.two || save.net.live !== undefined || net.me) netConnect();
+    settings(); toast('アイコンを保存したよ');
+  };
 }
 
 const FACE_COL = { atk: '#d9412f', crit: '#e98a12', heal: '#2f9a58', guard: '#2f6fd0', miss: '#7d828b', charge: '#8e4fcf', drain: '#c9478c', poison: '#5e3a99', again: '#14968f' };
@@ -3794,8 +3835,8 @@ function onlineDraft(m) {
   mode = 'online'; net.draft = m;
   const oppName = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
   const el = sheet(`<h2>相手が見つかった！</h2>
-    <div class="dropp"><p class="dlab"><b></b><small>レート ${m.opp.rating}</small></p><p class="dsub">相手が持ってきた ${m.opp.pencils.length}本</p><div class="list" id="dOpp"></div></div>
-    <p class="dlab me">あなたの${m.me.pencils.length}本 ― 使う1本を タップ</p><div class="list" id="dMe"></div>
+    <div class="dropp"><p class="dlab">${netIcon(m.opp)}<b></b><small>レート ${m.opp.rating}</small></p><p class="dsub">相手が持ってきた ${m.opp.pencils.length}本</p><div class="list" id="dOpp"></div></div>
+    <p class="dlab me">${netIcon()}あなたの${m.me.pencils.length}本 ― 使う1本を タップ</p><div class="list" id="dMe"></div>
     <p class="gnote dtime" id="dTime"></p>`);
   el.querySelector('.dropp b').textContent = oppName;
   for (const p of m.opp.pencils) { const r = pencilRow(p, true, ''); r.classList.add('dview'); el.querySelector('#dOpp').appendChild(r); }
@@ -3826,10 +3867,10 @@ function onlineStart(m) {
   net.draft = null;
   onlineReset(m);
   tone(880, 0.12, 'triangle', 0.12, 1320); buzz(80);
-  const el = sheet(`<h2>このえんぴつで 勝負！</h2><p class="dsub">${'x'}</p><div class="list" id="vOpp"></div><p class="vs">VS</p><div class="list" id="vMe"></div><p class="dsub">あなた</p>
+  const el = sheet(`<h2>このえんぴつで 勝負！</h2><p class="dsub">${netIcon(m.opp)}<span></span></p><div class="list" id="vOpp"></div><p class="vs">VS</p><div class="list" id="vMe"></div><p class="dsub">${netIcon()}あなた</p>
     <p class="vdesk"></p>
     <button class="btn" id="vGo">はじめる</button><p class="gnote" id="vTime"></p>`);
-  el.querySelector('.dsub').textContent = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
+  el.querySelector('.dsub > span:last-child').textContent = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
   el.querySelector('.vdesk').textContent = '机：' + E.deskOf(m.desk).name;
   const ro = pencilRow(m.opp.pencil, true, ''); ro.classList.add('dview'); el.querySelector('#vOpp').appendChild(ro);
   const rm = pencilRow(m.me.pencil, true, ''); rm.classList.add('dview'); el.querySelector('#vMe').appendChild(rm);
@@ -3899,7 +3940,7 @@ function onlineSheet(win) {
     : (mt.rated ? `${onlineReason(m) || 'この対戦は数えない'}ので、レートは動かない` : mt.bot ? 'レート1750からはれんしゅう相手でレートは動かない' : 'あいことば対戦なので、レートは動かない');
   const why = m && m.reason && m.reason !== 'done' ? `<p>${onlineReason(m)}</p>` : '';
   const title = win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…';
-  const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p>${mt.opp ? 'vs ' + mt.opp.name + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> メダル +${win ? 40 : 10}（いま ${save.medals}）</p>
+  const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p class="res-opponent">${mt.opp ? netIcon(mt.opp) + 'vs ' + esc(mt.opp.name) + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> メダル +${win ? 40 : 10}（いま ${save.medals}）</p>
     <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="rk">ランキング</button><button class="btn sub" id="back">メニュー</button></div>
     ${mt.opp && mt.opp.key ? '<button class="linkbtn" id="who">この相手を 通報・ブロック</button>' : ''}`);
   if (win) confetti(el);
@@ -4010,15 +4051,16 @@ async function ranking() {
   el.querySelector('#back').onclick = online;
   try {
     const r = await fetch(API + '/api/ranking?id=' + encodeURIComponent(save.net.id)).then((x) => x.json());
-    const me = r.me;
+    const me = r.top.find(p=>p.me) || r.me;
     if (!rankLabel.isConnected) return;
     rankLabel.textContent = me && me.rank ? `あなた：${me.rank}位　レート ${me.rating}` : 'レート戦をすると、ランキングにのるよ';
+    if (me?.rank) rankLabel.insertAdjacentHTML('afterbegin',netIcon());
     el.querySelector('#rkMe').insertAdjacentHTML('afterend', '<p class="gnote rkhint">いやな名前は、タップして 通報・ブロック できる</p>');
     const box = el.querySelector('#rk');
     if (!r.top.length) box.innerHTML = '<p class="gnote">まだだれもいない</p>';
     for (const p of r.top) {
       const d = document.createElement('div'); d.className = 'rkr' + (p.me ? ' me' : '') + (p.rank <= 3 ? ' top' + p.rank : '');
-      d.innerHTML = '<span class="no"></span><b></b><span class="rt"></span>';
+      d.innerHTML = '<span class="no"></span>' + netIcon(p.me ? null : p) + '<b></b><span class="rt"></span>';
       d.querySelector('.no').textContent = `${p.rank}位`; d.querySelector('b').textContent = p.name;
       d.querySelector('.rt').textContent = `レート ${p.rating}`;
       if (isBlocked(p.key)) { d.querySelector('b').textContent = '（ブロックした人）'; d.classList.add('blk'); }
@@ -4087,7 +4129,7 @@ function settings() {
   el.querySelector('#sAvatar').onclick=avatarEditor;
   el.querySelector('#sBlock').onclick = blockList;
   el.querySelector('#sContact').onclick = contactForm;
-  el.querySelector('#sDelNet').onclick = () => confirmBox('オンラインの記録を消す？', 'なまえ・レート・勝ち負け・ランキングの記録を、サーバーから消します。もどせません。メダルやえんぴつは残ります', '消す', () => {
+  el.querySelector('#sDelNet').onclick = () => confirmBox('オンラインの記録を消す？', 'なまえ・アイコン・レート・勝ち負け・ランキングの記録を、サーバーから消します。もどせません。メダルやえんぴつは残ります', '消す', () => {
     deleteOnline((ok) => { if (ok) { settings(); toast('オンラインの記録を消しました'); } else failBox(); });
   });
   el.querySelector('#sDelAll').onclick = () => confirmBox('すべてのデータを消す？', 'オンラインの記録と、この端末のメダル・えんぴつ・キャップ・ライバルの記録を ぜんぶ消します。もどせません', 'ぜんぶ消す', () => {
@@ -4555,6 +4597,7 @@ function beginDuel(match) {
   cards.forEach((card,col)=>{
     const seat=cols[col],isMe=seat===me;
     card.querySelector('small').textContent=(mode==='two'?(isMe?'1P':'2P'):(isMe?'自分':'相手'))+'・'+ordered[seat].name;
+    if (mode==='online') card.querySelector('small').insertAdjacentHTML('afterbegin',netIcon(isMe?null:match.opp));
     if (!isMe && mode!=='two') return;
     const lane=root.querySelectorAll('.duel-field>div')[col]; let drag;
     lane.onpointerdown=e=>{if(drag || !v.round || v.round.lanes[seat].launch)return;
