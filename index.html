@@ -2482,6 +2482,10 @@ function syncMessage(){
   return save.cloud.dirty?'保存待ち':'自動保存オン';
 }
 const syncErrors={
+  expired:'認証の期限が切れました。もう一度やり直してね。',
+  duplicate:'すでに連携されています。別の記録に付け替えることはできません。',
+  notLinked:'このアカウントに連携した記録がありません。元の端末で連携してね。',
+  disabled:'この連携は今は使えません。',provider:'認証を確認できませんでした。もう一度試してね。',
   changed:'ほかの端末で更新されたよ。両方の記録を見て選んでね。',
   code:'コードが違うか、期限切れ・使用済みだよ。',
   tab:'別のタブで記録が変わったよ。ページを開き直してね。',
@@ -2500,7 +2504,8 @@ function cloudNotice(error){
 async function cloudRequest(op,extra={}){
   if(staleTab)throw Error('tab');
   const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),10000);
-  const auth=(op==='preview'||op==='link')?{}:{id:save.net.id,secret:save.net.secret};
+  const guestId=op.startsWith('identity')&&!save.cloud;
+  const auth=(op==='preview'||op==='link'||guestId)?{}:{id:save.net.id,secret:save.net.secret};
   try{
     const res=await fetch(API+'/api/cloud',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({op,...auth,...extra}),cache:'no-store',credentials:'omit',redirect:'error',
@@ -4346,6 +4351,118 @@ function cloudProfile(name,medals,pencils,caps,caption,face=''){
 function localProfile(title){
   return cloudProfile(save.net.name,save.medals,save.owned.length+(save.custom||[]).length,save.caps.length,title,faceOf('あなた'));
 }
+// The callback never includes a provider token or a game credential. Only the
+// tab that initiated the flow can exchange its receipt for a confirmed action.
+const identityNames={google:'Google',apple:'Apple',nintendo:'ニンテンドーアカウント'};
+const identityKey='enpitsu-link-v1';
+function identityRandom(){
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+    .replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+}
+async function identityOptions(){
+  const anchor=$(save.cloud?'cloudIssue':'cloudJoin');
+  if(!anchor)return;
+  try{
+    const status=await cloudRequest('identityStatus',{authorized:!!save.cloud});
+    if(!anchor.isConnected)return;
+    const enabled=status.available.filter(p=>p==='nintendo'?typeof window.EnpitsuNative?.authorize==='function':
+      (p==='google'||p==='apple')&&location.protocol==='https:'&&!window.Capacitor?.isNativePlatform?.());
+    const choices=[...new Set([...enabled,...status.linked])].filter(p=>Object.hasOwn(identityNames,p));
+    if(!choices.length)return;
+    const btn=document.createElement('button');
+    btn.id='openIds';btn.className='setrow';
+    btn.innerHTML='<span>'+(save.cloud?'アカウント連携':'連携したアカウントでログイン')+
+      '<small>'+choices.map(p=>identityNames[p]).join('・')+'</small></span><b>›</b>';
+    btn.onclick=()=>identityList(choices,status.linked);
+    anchor.before(btn);
+  }catch{ /* Offline or an older server: the transfer-code path remains available. */ }
+}
+function identityList(choices,linked){
+  const mode=save.cloud?'attach':'login';
+  cloudPanel(mode==='attach'?'アカウント連携':'ログイン',
+    (save.cloud?localProfile('この記録に連携します'):'')+
+    '<p>'+(save.cloud?'連携すると、別の端末から同じ記録を開けます。自分のアカウントだけを選んでね。':'このゲームで連携したアカウントを選んでね。記録を確認してから切り替えられます。')+'</p>'+
+    choices.map(p=>'<button class="setrow id-choice" id="id-'+p+'"><span>'+identityNames[p]+'</span><b>'+
+      (linked.includes(p)?'連携済み':save.cloud?'連携する':'ログイン')+' ›</b></button>').join('')+
+    '<a class="cloud-policy" target="_blank" rel="noopener" href="'+SITE+'privacy.html">プライバシーポリシー</a>',cloudHome);
+  for(const provider of choices){
+    if(linked.includes(provider)){
+      $('id-'+provider).onclick=()=>{
+        cloudPanel('連携を解除する？','<p>'+identityNames[provider]+' からこの記録を開けなくなります。今の端末とクラウドの記録は残ります。</p>'+
+          '<button class="btn danger" id="unlinkId">連携を解除する</button><button class="btn sub" id="idCancel">やめる</button>',cloudHome);
+        $('idCancel').onclick=cloudHome;
+        cloudAct('unlinkId',async()=>{
+          await cloudRequest('identityUnlink',{provider});
+          cloudHome();$('cloudMsg').textContent='連携を解除しました';
+        });
+      };
+      continue;
+    }
+    cloudAct('id-'+provider,async()=>{
+      if(save.cloud)await pushCloud();
+      const info={provider,mode,proof:identityRandom(),local:save.net.id,at:Date.now()};
+      const start=await cloudRequest('identityStart',info);
+      if(provider==='nintendo'){
+        const assertion=await window.EnpitsuNative.authorize({challenge:start.challenge});
+        const {receipt}=await cloudRequest('identityNative',{...info,state:start.state,assertion});
+        await identityPreview(info,receipt);
+      }else{
+        const url=new URL(start.url);
+        if(url.origin!==(provider==='apple'?'https://appleid.apple.com':'https://accounts.google.com'))throw Error('provider');
+        sessionStorage.setItem(identityKey,JSON.stringify(info));
+        location.assign(url.href);
+      }
+    });
+  }
+}
+async function identityPreview(info,receipt){
+  const {provider,mode,proof}=info;
+  if(!Object.hasOwn(identityNames,provider)||save.net.id!==info.local||
+    !!save.cloud!==(mode==='attach')||Date.now()-info.at>780000)throw Error('expired');
+  const req={provider,mode,proof,receipt};
+  const r=await cloudRequest('identityPreview',req);
+  if(mode==='attach'){
+    cloudPanel('連携の確認',localProfile('今のゲームの記録')+
+      '<p>認証した '+identityNames[provider]+' とこの記録を連携します。別の端末からも遊べるようになります。</p>'+
+      '<button class="btn" id="confirmId">この記録と連携する</button><button class="btn sub" id="idCancel">やめる</button>',cloudHome);
+    cloudAct('confirmId',async()=>{
+      await cloudRequest('identityConfirm',req);
+      cloudHome();$('cloudMsg').textContent=identityNames[provider]+' と連携しました';
+    });
+  }else{
+    const login={id:r.id,secret:Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')};
+    cloudPanel('この記録でログイン？',localProfile('今の端末')+
+      cloudProfile(r.name,r.medals,r.pencils,r.caps,identityNames[provider]+'　レート '+r.rating,faceOf('あなた',r))+
+      '<p class="cloud-warn">今の端末の記録が置き換わります。記録は合算できません。</p>'+
+      '<button class="btn" id="confirmId">この記録に切り替える</button><button class="btn sub" id="idCancel">やめる</button>',cloudHome);
+    cloudAct('confirmId',async()=>{
+      try{localWrite(save)}catch{throw Error('storage')}
+      let result;
+      try{result=await cloudRequest('identityConfirm',{...req,device:login.secret,target:r.id,rev:r.rev})}
+      catch(e){
+        if(syncErrors[e.message]&&e.message!=='expired')throw e;
+        try{result=await cloudRequest('read',login)}catch{throw e}
+      }
+      takeProgress(result,login);cloudHome();$('cloudMsg').textContent='ログインしました';
+    });
+  }
+  $('idCancel').onclick=cloudHome;
+}
+function identityReturn(){
+  if(!location.hash.startsWith('#identity='))return;
+  const receipt=location.hash.slice(10);
+  history.replaceState(null,'',location.pathname+location.search);
+  let info;
+  try{info=JSON.parse(sessionStorage.getItem(identityKey));sessionStorage.removeItem(identityKey)}catch{}
+  if(!info)return;
+  $('title').classList.add('hidden');
+  const wait=cloudPanel('アカウントの確認','<p>連携先を確認しています…</p>',cloudHome);
+  $('back').disabled=true;
+  const cancel=message=>{if(wait.isConnected){cloudHome();$('cloudMsg').textContent=message}};
+  if(receipt==='cancel')return cancel('認証をキャンセルしました');
+  if(!/^[\w-]{43}$/.test(receipt))return cancel(syncErrors.provider);
+  identityPreview(info,receipt).catch(e=>cancel(syncErrors[e.message]||syncErrors.network));
+}
 function cloudHome(){
   if(staleTab){
     cloudPanel('共通アカウント','<p>'+syncErrors.tab+'</p><button class="btn" id="refreshTab">開き直す</button>');
@@ -4358,7 +4475,7 @@ function cloudHome(){
       '<div class="cloud-or">すでにアカウントがある人</div>'+
       '<button class="btn sub" id="cloudJoin">引き継ぎコードを入力</button>');
     $('cloudCreate').onclick=cloudCreate;
-    $('cloudJoin').onclick=cloudJoin;
+    $('cloudJoin').onclick=cloudJoin; identityOptions();
     return;
   }
   if(cloudError==='auth'||cloudError==='missing'){
@@ -4387,7 +4504,7 @@ function cloudHome(){
     cloudNotice('');await pushCloud();cloudHome();$('cloudMsg').textContent='最新の記録です';
   });
   $('cloudIssue').onclick=()=>codeConfirm(false);
-  $('cloudLogout').onclick=leaveCloud;
+  $('cloudLogout').onclick=leaveCloud; identityOptions();
 }
 function cloudCreate(){
   cloudPanel('クラウド保存をはじめる',localProfile('この記録を使います')+
@@ -6211,6 +6328,7 @@ function frame(t) {
 }
 controlsFrom(inputType); fit(); menu(); requestAnimationFrame(frame); titleScreen();
 startCloud();
+identityReturn();
 // オンライン対戦の途中で閉じた・開きなおした → つないで続きをもらう（サーバーに対戦が残っていれば resume が届く）
 if (save.net.live && Date.now() - save.net.live < 15 * 60 * 1000) {
   netConnect(() => setTimeout(() => { if (!net.match) { save.net.live = 0; store(); } }, 3000));
