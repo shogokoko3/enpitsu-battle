@@ -1190,6 +1190,29 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 .sheet.solid .profile-link{background:#fff7d7;border:2px solid #ca913e;color:#382c20}
 .profile-link b{display:flex;gap:9px;align-items:center}
 .profile-link .fimg{width:44px;height:44px}
+.cloud-sheet .cloudbox{display:flex;flex-direction:column;gap:14px;align-items:stretch;margin-block:auto;padding-block:12px;width:min(100%,460px);max-width:460px;color:#48301d}
+.cloud-sheet:after{display:none!important}
+.cloudbox p,.cloudbox label{color:#49301f;font-size:15px;font-weight:700;line-height:1.65;margin:0;text-align:left;text-wrap:pretty}
+.cloudbox .btn{min-height:50px;margin:0;font-size:16px}
+.cloudbox .cloud-card{background:#fffdf5;border:2px solid #dbc6a4;box-shadow:0 3px #decdad;border-radius:17px;padding:12px 14px}
+.cloud-top,.cloud-state{display:flex;align-items:center;gap:14px;text-align:left}
+.cloud-top img{width:60px;height:60px;border-radius:50%}
+.cloud-top small,.cloud-top strong,.cloud-items b{display:block}
+.cloud-top strong{font-size:21px;overflow-wrap:anywhere}
+.cloud-top small,.cloud-or{font-weight:800;color:#725035;font-size:13px}
+.cloud-items{display:grid;grid-template-columns:repeat(3,1fr);font-size:13px;font-weight:700;border-top:1px dashed #cfb896;margin-top:10px;padding-top:10px}
+.cloud-items b{font-size:18px;color:#28594e}
+.cloud-items span+span{border-left:1px solid #dcc8a8}
+.cloud-state{flex-wrap:wrap;justify-content:space-between;color:#1e6148;font-weight:800}
+.cloud-policy{font-weight:700;color:#1f5594}
+.cloudbox .cloud-warn{background:#fff0cf;border-left:4px solid #e89433;padding:8px 12px;border-radius:6px}
+.cloudbox #cloudMsg{font-size:14px;text-align:center;color:#884221}
+.cloudbox #cloudMsg:empty{display:none}
+.cloudbox #linkCode,.cloudbox output{padding:14px;border-radius:12px;border:2px solid #94765a;background:white;font:bold 18px/1.65 monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;min-width:0;width:100%;color:#244d47;text-align:center}
+.cloudbox output{font-size:20px;text-wrap:balance}
+@media (min-width:780px) and (orientation:landscape){
+  .cloud-sheet .cloudbox{max-width:570px;width:min(100%,570px);gap:10px}
+}
 .sheet.profile-editor:after{display:none}
 .sheet.profile-editor .avatar-editor{display:grid;width:min(100%,490px);max-width:none;gap:14px;margin-block:auto;padding:8px 0 14px;align-items:center}
 .avatar-editor button{width:100%;background:#fffdf6;border:2px solid #ccbba0;color:#352a1c;font:inherit;font-weight:800;cursor:pointer;border-radius:12px;box-shadow:0 2px 0 #91734d;line-height:1.25;padding:6px 2px;font-size:clamp(12px,3.15vw,16px)}
@@ -2430,7 +2453,132 @@ const rivalPencil = (rv) => {
   faces[rv.cap2Slot] = [RULES.capOf(rv.cap2).trigger, 0];
   return Object.assign({}, p, { cap: rv.cap2, item: rv.cap2Item || null, faces });
 };
-const store = () => { try { localStorage.setItem('enpitsu-battle-v2', JSON.stringify(save)); } catch (e) {} };
+// Only opt-in profiles send progress. Audio, local blocks, network keys and battle state stay on the device.
+const saveKey='enpitsu-battle-v2';
+let syncTimer, pushing, cloudError='', cloudLast='', staleTab=false;
+function localWrite(next){
+  if(staleTab)throw Error('tab');
+  localStorage.setItem(saveKey,JSON.stringify(next));
+}
+function progress(){
+  return {version:1,name:save.net.name,...onlineIcon(),owned:save.owned,beaten:save.beaten,beaten2:save.beaten2,
+    medals:save.medals,caps:save.caps,custom:save.custom||[]};
+}
+const store=()=>{
+  if(save.cloud){
+    const current=JSON.stringify(progress());
+    if(current!==cloudLast){
+      save.cloud.dirty=true; cloudLast=current;
+      clearTimeout(syncTimer); syncTimer=setTimeout(autoPush,550);
+    }
+  }
+  try{localWrite(save)}catch(e){if(save.cloud) cloudError=staleTab?'tab':'storage'}
+};
+function syncMessage(){
+  if(!save.cloud)return '別の端末でも遊べるよ';
+  if(staleTab)return 'ページを開き直してね';
+  if(cloudError==='changed')return '別の端末に新しい記録あり';
+  if(cloudError)return '同期を確認してね';
+  return save.cloud.dirty?'保存待ち':'自動保存オン';
+}
+const syncErrors={
+  changed:'ほかの端末で更新されたよ。両方の記録を見て選んでね。',
+  code:'コードが違うか、期限切れ・使用済みだよ。',
+  tab:'別のタブで記録が変わったよ。ページを開き直してね。',
+  storage:'この端末に保存できません。ブラウザの保存設定と空き容量を確認してね。',
+  auth:'この端末では接続できません。引き継ぎコードを確認してね。',
+  missing:'クラウドに記録がありません。',format:'記録の形式を確認できません。ゲームを更新してね。',
+  needCode:'先に引き継ぎコードを発行して、大切に保管してね。',
+  busy:'対戦が終わってから試してね。',limit:'連携できる端末の上限です。',
+  slow:'少し待ってから、もう一度試してね。',network:'通信できません。端末の記録は残ります。'
+};
+function cloudNotice(error){
+  cloudError=error;
+  if($('cloudSubtitle'))$('cloudSubtitle').textContent=syncMessage();
+  if($('syncLabel'))$('syncLabel').textContent=syncMessage();
+}
+async function cloudRequest(op,extra={}){
+  if(staleTab)throw Error('tab');
+  const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),10000);
+  const auth=(op==='preview'||op==='link')?{}:{id:save.net.id,secret:save.net.secret};
+  try{
+    const res=await fetch(API+'/api/cloud',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({op,...auth,...extra}),cache:'no-store',credentials:'omit',redirect:'error',
+      signal:controller.signal,keepalive:op==='save'});
+    const r=await res.json();
+    if(!res.ok)throw Error(r.error||'network');
+    return r;
+  }finally{clearTimeout(timeout)}
+}
+function persistCloud(next){
+  try{localWrite(next)}catch{throw Error(staleTab?'tab':'storage')}
+  save=next;cloudLast=JSON.stringify(progress());cloudNotice('');
+}
+async function pushCloud(revision){
+  if(pushing){await pushing;if(!save.cloud?.dirty)return}
+  if(!save.cloud || !save.cloud.dirty)return;
+  if(cloudError==='changed' && revision===undefined)throw Error('changed');
+  const c=save.cloud,body=JSON.stringify(progress());
+  pushing=(async()=>{
+    try{
+      const result=await cloudRequest('save',{rev:revision??c.rev,data:JSON.parse(body)});
+      if(save.cloud!==c)return;
+      const dirty=JSON.stringify(progress())!==body;
+      persistCloud({...save,cloud:{rev:result.rev,at:result.at,dirty}});
+      if(dirty){clearTimeout(syncTimer);syncTimer=setTimeout(autoPush,100)}
+    }catch(e){
+      if(save.cloud===c)cloudNotice(syncErrors[e.message]?e.message:'network');
+      throw e;
+    }
+  })();
+  try{await pushing}finally{pushing=null}
+}
+function autoPush(){
+  if(!save.cloud?.dirty || staleTab || cloudError==='changed')return;
+  pushCloud().catch(()=>{
+    if(cloudError==='changed')toast('別の端末に新しい記録があります。せっていを確認してね');
+    if(cloudError==='network'){clearTimeout(syncTimer);syncTimer=setTimeout(autoPush,30000)}
+  });
+}
+function takeProgress(result,login){
+  const {data:d,at,rev}=result;
+  if(!d || d.version!==1 || !rev)throw Error('format');
+  const {owned,beaten,beaten2,medals,caps,custom}=d;
+  const next={...save,owned,beaten,beaten2,medals,caps,custom,named:true,
+    avatar:[...d.avatar].map(Number).concat(d.frame),cloud:{rev,at,dirty:false},
+    net:{...(login||save.net),name:d.name}};
+  persistCloud(next);
+  if(net.ws){net.ws.onclose=net.ws.onmessage=null;net.ws.close()}
+  Object.assign(net,{ws:null,me:null,open:false,match:null,onMsg:null,cb:null});
+  lap=1;
+}
+async function backgroundSync(){
+  const c=save.cloud;
+  if(!c||staleTab||net.match||cloudError==='changed')return;
+  if(c.dirty)return autoPush();
+  try{
+    const remote=await cloudRequest('read');
+    if(save.cloud!==c||c.dirty||staleTab)return;
+    if(remote.rev>c.rev){
+      if($('mSet') && !net.match && state==='menu'){
+        takeProgress(remote);menu();toast('クラウドから最新の記録を読み込みました');
+      }else cloudNotice('changed');
+    }else cloudNotice('');
+  }catch(e){cloudNotice(syncErrors[e.message]?e.message:'network')}
+}
+function startCloud(){
+  cloudLast=JSON.stringify(progress());
+  if(!save.net.live || Date.now()-save.net.live>=15*60*1000)backgroundSync();
+  addEventListener('online',backgroundSync);
+  addEventListener('storage',event=>{
+    if(event.key!==saveKey)return;
+    if(!save.cloud){try{if(!JSON.parse(event.newValue||'null')?.cloud)return}catch{return}}
+    staleTab=true;clearTimeout(syncTimer);cloudNotice('tab');toast(syncErrors.tab);
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)autoPush();else if($('mSet'))backgroundSync();
+  });
+}
 
 // ---------- オンライン（つなぐ・送る・受ける） ----------
 // 対戦の手（はじき・スキル・割りこみ・止まった結果・装備）は、いつも「転がす側」の画面が出す。
@@ -2456,7 +2604,7 @@ function netConnect(cb) {
   let ws;
   try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
   net.ws = ws; net.open = false; net.cb = cb;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', simul:1, id: save.net.id, secret: save.net.secret, name: save.net.name, ...onlineIcon() }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', simul:1, cloud:!!save.cloud, id: save.net.id, secret: save.net.secret, name: save.net.name, ...onlineIcon() }));
   ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
   ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
   ws.onclose = () => {
@@ -3644,7 +3792,8 @@ function avatarEditor(){
   $('avatarCancel').onclick=$('back').onclick=settings;
   $('avatarSave').onclick=()=>{
     save.avatar=draft.slice(); store();
-    if (net.open) netSend({ t:'avatar', ...onlineIcon() });
+    if (save.cloud) autoPush();
+    else if (net.open) netSend({ t:'avatar', ...onlineIcon() });
     else if (net.ws && net.ws.readyState <= 1) net.avatarPending=true;
     else if (save.net.two || save.net.live !== undefined || net.me) netConnect();
     settings(); toast('アイコンを保存したよ');
@@ -3792,7 +3941,7 @@ function online() {
   nm.onchange = () => {
     const v = nm.value.trim().slice(0, 8);
     if (WORDS.bad(v)) { nm.value = save.net.name || ''; toast('その なまえは 使えないよ'); return; }
-    save.net.name = v; store(); netSend({ t: 'name', name: save.net.name });
+    save.net.name = v; store(); if(save.cloud)autoPush();else netSend({ t: 'name', name: save.net.name });
   };
   const card = el.querySelector('#onMe');
   const ready = () => {
@@ -4156,9 +4305,201 @@ function whoMenu(p, back) {
 // ---------- せってい ----------
 const APP_VERSION = '1.0';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
+// Device linking is separate from the six-character private match code.
+function cloudDate(at){
+  return new Date(at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function cloudPanel(title,body,back=settings){
+  const el=sheet('<h2>'+title+'</h2><div class="cloudbox">'+body+'<p role="status" id="cloudMsg"></p></div><button id="back">もどる</button>');
+  el.classList.add('cloud-sheet');$('back').onclick=back;
+  return el.querySelector('.cloudbox');
+}
+function cloudAct(id,action){
+  $(id).onclick=async()=>{
+    const box=$('cloudMsg').parentNode;
+    if(box.ariaBusy==='true')return;
+    box.ariaBusy='true';
+    const buttons=[...box.querySelectorAll('button'),$('back')];
+    const active=buttons.filter(b=>!b.disabled);
+    active.forEach(b=>b.disabled=true);
+    $('cloudMsg').textContent='通信中…';
+    try{
+      await action();
+      if(box.isConnected && $('cloudMsg').textContent==='通信中…')$('cloudMsg').textContent='';
+    }catch(e){
+      if(!box.isConnected)return;
+      const key=syncErrors[e.message]?e.message:'network';
+      if(['auth','missing','changed'].includes(key) && save.cloud){
+        cloudNotice('changed');cloudHome();
+      }
+      $('cloudMsg').textContent=syncErrors[key];
+    }finally{
+      box.ariaBusy='false';
+      if(box.isConnected)active.forEach(b=>b.disabled=false);
+    }
+  };
+}
+function cloudProfile(name,medals,pencils,caps,caption,face=''){
+  return '<section class="cloud-card"><div class="cloud-top">'+face+'<div><small>'+esc(caption)+'</small><strong>'+esc(name||'ななしの鉛筆')+'</strong></div></div>'+
+    '<div class="cloud-items"><span>メダル<b>'+medals+'</b></span><span>えんぴつ<b>'+pencils+'本</b></span><span>キャップ<b>'+caps+'こ</b></span></div></section>';
+}
+function localProfile(title){
+  return cloudProfile(save.net.name,save.medals,save.owned.length+(save.custom||[]).length,save.caps.length,title,faceOf('あなた'));
+}
+function cloudHome(){
+  if(staleTab){
+    cloudPanel('共通アカウント','<p>'+syncErrors.tab+'</p><button class="btn" id="refreshTab">開き直す</button>');
+    $('refreshTab').onclick=()=>location.reload();return;
+  }
+  if(!save.cloud){
+    cloudPanel('共通アカウント',localProfile('この端末の記録')+
+      '<p>今の記録をクラウドに保存すると、別の端末でも続きから遊べるよ。</p>'+
+      '<button class="btn" id="cloudCreate">今の記録でアカウントを作る</button>'+
+      '<div class="cloud-or">すでにアカウントがある人</div>'+
+      '<button class="btn sub" id="cloudJoin">引き継ぎコードを入力</button>');
+    $('cloudCreate').onclick=cloudCreate;
+    $('cloudJoin').onclick=cloudJoin;
+    return;
+  }
+  if(cloudError==='auth'||cloudError==='missing'){
+    cloudPanel('連携が切れています','<p>アカウントが削除されたか、この端末の連携が解除されています。</p><p>新しいプレイヤーとして始めると、端末の鉛筆やメダルを残して、レートと戦績をリセットします。</p><button class="btn" id="retryCloud">接続を確認する</button><button class="btn sub" id="detachCloud">この端末の記録で始める</button>');
+    cloudAct('retryCloud',async()=>{await cloudRequest('read');cloudNotice('');cloudHome()});
+    cloudAct('detachCloud',async()=>{
+      try{await cloudRequest('read');cloudNotice('');cloudHome();return}
+      catch(e){if(!['auth','missing'].includes(e.message))throw e}
+      clearTimeout(syncTimer);
+      const next={...save,net:{id:crypto.randomUUID(),secret:crypto.randomUUID().replaceAll('-',''),name:save.net.name}};
+      delete next.cloud;localWrite(next);location.reload();
+    });
+    return;
+  }
+  const warn=cloudError?'<p class="cloud-warn">'+syncErrors[cloudError]+'</p>':'';
+  cloudPanel('共通アカウント',localProfile('クラウド保存中のアカウント')+
+    '<div class="cloud-state"><b id="syncLabel">'+syncMessage()+'</b><small>最終保存　'+cloudDate(save.cloud.at)+'</small></div>'+warn+
+    '<button class="btn" id="cloudSync">'+(cloudError==='changed'?'記録を比べる':'今すぐ同期する')+'</button>'+
+    '<button class="btn sub" id="cloudIssue">引き継ぎコードを発行</button>'+
+    '<p>ほかの端末では「引き継ぎコードを入力」を選んでね。遊ぶ端末を変える前に同期しよう。</p>'+
+    '<button class="setrow" id="cloudLogout"><span>この端末からログアウト</span><b>›</b></button>');
+  cloudAct('cloudSync',async()=>{
+    if(pushing)await pushing.catch(()=>{});
+    const r=await cloudRequest('read');
+    if(r.rev!==save.cloud.rev)return compareCloud(r);
+    cloudNotice('');await pushCloud();cloudHome();$('cloudMsg').textContent='最新の記録です';
+  });
+  $('cloudIssue').onclick=()=>codeConfirm(false);
+  $('cloudLogout').onclick=leaveCloud;
+}
+function cloudCreate(){
+  cloudPanel('クラウド保存をはじめる',localProfile('この記録を使います')+
+    '<p>名前・アイコン・メダル・えんぴつ・キャップ・ライバル戦の記録をサーバーに自動保存します。レートと戦績もそのまま使えます。</p>'+
+    '<p>音量とブロック一覧は、この端末だけに残ります。名前には本名を使わないでね。</p>'+
+    '<a class="cloud-policy" target="_blank" rel="noopener" href="'+SITE+'privacy.html">プライバシーポリシー</a>'+
+    '<button class="btn" id="cloudEnable">同意して自動保存をはじめる</button><button class="btn sub" id="cloudCancel">やめる</button>',cloudHome);
+  $('cloudCancel').onclick=cloudHome;
+  cloudAct('cloudEnable',async()=>{
+    try{localWrite(save)}catch{throw Error('storage')}
+    const result=await cloudRequest('create',{data:progress()});
+    persistCloud({...save,cloud:{rev:result.rev,at:result.at,dirty:false}});
+    codeConfirm(true);
+  });
+}
+function compareCloud(r){
+  const d=r.data,dirty=save.cloud.dirty;
+  cloudNotice('changed');
+  cloudPanel('どの記録を使う？',localProfile('この端末'+(dirty?'・未送信の変更あり':''))+
+    cloudProfile(d.name,d.medals,d.owned.length+d.custom.length,d.caps.length,'クラウド　'+cloudDate(r.at),faceOf('あなた',d))+
+    '<p>記録は合算できません。選んだ記録で、もう一方を置き換えます。</p>'+
+    '<button id="useCloud" class="btn">クラウドの記録を使う</button>'+
+    (dirty?'<button id="useHere" class="btn sub">この端末の記録を使う</button>':''),cloudHome);
+  function confirm(local){
+    cloudPanel('記録を置き換える？','<p>'+(local?'クラウドの記録をこの端末の内容で上書きします。':'この端末の進み具合をクラウドの内容に置き換えます。')+'もとには戻せません。</p>'+
+      '<button id="cloudYes" class="btn danger">置き換える</button><button class="btn sub" id="cloudCancel">やめる</button>',()=>compareCloud(r));
+    $('cloudCancel').onclick=()=>compareCloud(r);
+    cloudAct('cloudYes',async()=>{
+      if(local)await pushCloud(r.rev);
+      else{
+        const fresh=await cloudRequest('read');
+        if(fresh.rev!==r.rev)return compareCloud(fresh);
+        takeProgress(fresh);
+      }
+      cloudHome();$('cloudMsg').textContent='同期しました';
+    });
+  }
+  $('useCloud').onclick=()=>confirm(false);
+  if(dirty)$('useHere').onclick=()=>confirm(true);
+}
+function codeConfirm(first=false){
+  cloudPanel(first?'アカウントを作りました':'引き継ぎコード',
+    '<p>'+(first?'クラウドに保存しました。機種変更や端末をなくしたときのために、コードを発行して保管しよう。':'新しく発行すると、前のコードは使えなくなります。')+'</p>'+
+    '<p class="cloud-warn">コードを知っている人は、あなたの記録を使えます。友だちにも教えないでね。</p>'+
+    '<button class="btn" id="codeGenerate">コードを発行する</button><button class="btn sub" id="cloudCancel">あとで</button>',cloudHome);
+  $('cloudCancel').onclick=cloudHome;
+  cloudAct('codeGenerate',async()=>{
+    await pushCloud();
+    const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const code=Array.from(crypto.getRandomValues(new Uint8Array(28)),v=>abc[v%32]).join('');
+    const r=await cloudRequest('issue',{rev:save.cloud.rev,code});
+    const shown=code.match(/.{4}/g).join('-');
+    cloudPanel('引き継ぎコード','<p>この画面を閉じると、同じコードは表示できません。安全な場所に保管してね。</p>'+
+      '<output id="transferKey">'+shown+'</output><p>1回だけ使えます。期限は '+new Date(r.expires).toLocaleDateString('ja-JP')+' です。</p>'+
+      '<button class="btn" id="copyKey">コピーする</button><button class="btn sub" id="codeDone">保管したので閉じる</button>',cloudHome);
+    $('copyKey').onclick=async()=>{
+      try{await navigator.clipboard.writeText(shown);$('copyKey').textContent='コピーしたよ'}
+      catch{$('cloudMsg').textContent='コードを長押ししてコピーしてね'}
+    };
+    $('codeDone').onclick=cloudHome;
+  });
+}
+function cloudJoin(){
+  cloudPanel('アカウントを引き継ぐ','<p>元の端末で「せってい」→「共通アカウント」から発行したコードを入れてね。</p>'+
+    '<label for="linkCode">引き継ぎコード（英数字28文字）</label>'+
+    '<input type="text" id="linkCode" maxlength="34" autocapitalize="characters" spellcheck="false" autocomplete="off" placeholder="XXXX-XXXX-…">'+
+    '<button class="btn" id="lookupKey" disabled>記録を確認する</button>',cloudHome);
+  const field=$('linkCode');
+  field.oninput=()=>{
+    field.value=field.value.normalize('NFKC').toUpperCase().replace(/[-\s]/g,'');
+    $('lookupKey').disabled=!/^[A-HJ-NP-Z2-9]{28}$/.test(field.value);
+    $('cloudMsg').textContent=field.value.length+' / 28';
+  };
+  cloudAct('lookupKey',async()=>{
+    const code=field.value,r=await cloudRequest('preview',{code});
+    const login={id:r.id,secret:Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')};
+    cloudPanel('この記録に切り替える？',localProfile('今の端末')+
+      cloudProfile(r.name,r.medals,r.pencils,r.caps,'引き継ぐ記録　'+cloudDate(r.at)+'　レート '+r.rating,faceOf('あなた',r))+
+      '<p class="cloud-warn">今の記録は置き換わり、元のプレイヤーには戻れません。記録は合算できません。</p>'+
+      '<button class="btn" id="confirmLink">この記録に切り替える</button><button class="btn sub" id="cloudCancel">やめる</button>',cloudJoin);
+    $('cloudCancel').onclick=cloudHome;
+    cloudAct('confirmLink',async()=>{
+      try{localWrite(save)}catch{throw Error('storage')}
+      let result;
+      try{result=await cloudRequest('link',{code,...login,rev:r.rev})}
+      catch(e){
+        if(syncErrors[e.message] && e.message!=='code')throw e;
+        // A response can be lost after the one-time code has already been consumed.
+        try{result=await cloudRequest('read',login)}catch{throw e}
+      }
+      takeProgress(result,login);codeConfirm(false);
+      $('cloudMsg').textContent='引き継ぎ完了！ 次回のために新しいコードを保管してね。';
+    });
+  });
+}
+function leaveCloud(){
+  cloudPanel('ログアウトする？','<p>この端末のゲーム記録を消して、最初から遊べるようにします。クラウドの記録は残ります。</p>'+
+    '<p class="cloud-warn">ほかに連携した端末がないと、再開には未使用のコードが必要です。必ず保管してね。</p>'+
+    '<button class="btn" id="cloudIssue">コードを発行する</button>'+
+    '<button class="btn sub" id="exitDevice">保管したのでログアウトする</button>',cloudHome);
+  $('cloudIssue').onclick=()=>codeConfirm(false);
+  cloudAct('exitDevice',async()=>{
+    await pushCloud();
+    await cloudRequest('logout',{rev:save.cloud.rev});
+    clearTimeout(syncTimer);delete save.cloud;
+    localStorage.removeItem(saveKey);location.reload();
+  });
+}
 function settings() {
   const el = sheet(`<h2>せってい</h2><div class="setlist">
     <button class="setrow profile-link" id="sAvatar"><span>自分のアイコンをつくる</span><b>${faceOf("あなた")} ›</b></button>
+    <button class="setrow" id="sCloud"><span>共通アカウント<small id="cloudSubtitle">${syncMessage()}</small></span><b>クラウド保存 ›</b></button>
     ${soundControls()}
     <details class="control-help"><summary>コントローラー・キーボードの操作</summary>
       <dl><dt>はじく</dt><dd>左スティックを上に倒して戻す。深く倒すほど強くなるよ。</dd>
@@ -4175,17 +4516,18 @@ function settings() {
     <button class="setrow" id="sContact"><span>お問い合わせ</span><b>›</b></button>
     <a class="setrow" href="${SITE}terms.html" target="_blank" rel="noopener"><span>利用規約</span><b>›</b></a>
     <a class="setrow" href="${SITE}privacy.html" target="_blank" rel="noopener"><span>プライバシーポリシー</span><b>›</b></a>
-    <button class="setrow" id="sDelNet"><span>オンラインの記録を消す<small>なまえ・レート・ランキング</small></span><b>›</b></button>
+    <button class="setrow" id="sDelNet"><span>オンラインの記録を消す<small>なまえ・レート・クラウド保存</small></span><b>›</b></button>
     <button class="setrow danger" id="sDelAll"><span>すべてのデータを消す<small>メダル・えんぴつ・キャップも消えます</small></span><b>›</b></button>
     </div><p class="gnote">えんぴつバトル　版 ${APP_VERSION}</p><button class="btn sub" id="back">もどる</button>`);
   bindSoundControls(el);
   el.querySelector('#sAvatar').onclick=avatarEditor;
+  $('sCloud').onclick=cloudHome;
   el.querySelector('#sBlock').onclick = blockList;
   el.querySelector('#sContact').onclick = contactForm;
-  el.querySelector('#sDelNet').onclick = () => confirmBox('オンラインの記録を消す？', 'なまえ・アイコン・レート・勝ち負け・ランキングの記録を、サーバーから消します。もどせません。メダルやえんぴつは残ります', '消す', () => {
+  el.querySelector('#sDelNet').onclick = () => confirmBox('オンラインの記録を消す？', 'クラウド保存・連携・レート・戦績を含むアカウントを削除します。引き継ぎコードも使えなくなります。この端末の進み具合は残ります', '消す', () => {
     deleteOnline((ok) => { if (ok) { settings(); toast('オンラインの記録を消しました'); } else failBox(); });
   });
-  el.querySelector('#sDelAll').onclick = () => confirmBox('すべてのデータを消す？', 'オンラインの記録と、この端末のメダル・えんぴつ・キャップ・ライバルの記録を ぜんぶ消します。もどせません', 'ぜんぶ消す', () => {
+  el.querySelector('#sDelAll').onclick = () => confirmBox('すべてのデータを消す？', 'クラウド保存・連携・オンラインの記録と、この端末のメダル・えんぴつ・キャップ・ライバルの記録を ぜんぶ消します。もどせません', 'ぜんぶ消す', () => {
     deleteOnline((ok) => {
       if (!ok) return failBox();
       try { localStorage.removeItem('enpitsu-battle-v2'); } catch (e) {}
@@ -4211,6 +4553,7 @@ function deleteOnline(done) {
   const t = setTimeout(() => end(false), 10000);
   net.onMsg = (m) => {
     if (m.t === 'deleted') {
+      clearTimeout(syncTimer);delete save.cloud;cloudNotice('');
       const r = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join('');
       save.net = { id: (crypto.randomUUID ? crypto.randomUUID() : r(32)), secret: r(40), name: save.net.name || '' };
       save.blocked = []; net.me = null; store(); end(true);
@@ -5518,8 +5861,8 @@ const holds = new Map(), padStates = new Map();
 function padText(field){
   const box=document.createElement('dialog');
   box.className='pad-text';
-  const code=field.id==='code';
-  box.setAttribute('aria-label',code?'あいことばを入力':'名前を入力');
+  const code=field.id==='code'||field.id==='linkCode';
+  box.setAttribute('aria-label',field.id==='linkCode'?'引き継ぎコードを入力':code?'あいことばを入力':'名前を入力');
   box.innerHTML='<div class="text-display"><output></output><small></small></div><div class="letters"></div><div class="edit-tools"><button>文字を切替</button><button>１文字消す</button><button>完了</button></div>';
   const [change,erase,done]=box.querySelectorAll('.edit-tools button'), keys=box.querySelector('.letters');
   const pages=['あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよわをらりるれろんー！？☆',
@@ -5528,13 +5871,13 @@ function padText(field){
   let page=code?pages.length-1:0, value=field.value;
   const show=()=>{
     box.querySelector('output').textContent=value||'…';
-    box.querySelector('small').textContent=value.length+' / '+field.maxLength;
+    box.querySelector('small').textContent=value.length+' / '+(field.id==='linkCode'?28:field.maxLength);
   };
   function render(){
     keys.replaceChildren();
     for(const c of pages[page]){
       const key=document.createElement('button');key.textContent=c;
-      key.onclick=()=>{ if(value.length<field.maxLength){value+=c;show();} };
+      key.onclick=()=>{ if(value.length<(field.id==='linkCode'?28:field.maxLength)){value+=c;show();} };
       keys.append(key);
     }
   }
@@ -5867,6 +6210,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 controlsFrom(inputType); fit(); menu(); requestAnimationFrame(frame); titleScreen();
+startCloud();
 // オンライン対戦の途中で閉じた・開きなおした → つないで続きをもらう（サーバーに対戦が残っていれば resume が届く）
 if (save.net.live && Date.now() - save.net.live < 15 * 60 * 1000) {
   netConnect(() => setTimeout(() => { if (!net.match) { save.net.live = 0; store(); } }, 3000));
