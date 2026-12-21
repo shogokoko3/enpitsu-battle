@@ -1398,9 +1398,9 @@ body.dueling #sheet.ov{z-index:6}
 #campus button{cursor:pointer}
 #campus button:disabled{cursor:default}
 #campus small{display:block;font-size:12px;line-height:1.6}
-#campus .chalk{display:flex;align-items:center;justify-content:center;gap:17px;padding:15px 8px;background:linear-gradient(120deg,var(--ink1,#286958),var(--ink2,#17453e));border:5px solid #bc8249;box-shadow:0 3px #794625,inset 0 0 0 2px #0003;color:white}
-#campus .chalk small{color:#ffe69a}
-#campus .chalk strong{font-size:clamp(19px,5vw,25px);display:block}
+:is(#campus,#clubContent) .chalk{display:flex;align-items:center;justify-content:center;gap:17px;padding:15px 8px;background:linear-gradient(120deg,var(--ink1,#286958),var(--ink2,#17453e));border:5px solid #bc8249;box-shadow:0 3px #794625,inset 0 0 0 2px #0003;color:white}
+:is(#campus,#clubContent) .chalk small{color:#ffe69a}
+:is(#campus,#clubContent) .chalk strong{font-size:clamp(19px,5vw,25px);display:block}
 .chapter-list,.skin-case{display:grid;gap:8px}
 .chapter-list button,.skin-case button,.campus-link,.chapter-paper,.cup-chart,.skin-case{border:1.5px solid #dabf99;background:#fffdf5;box-shadow:0 3px #d9c3a7;padding:12px;color:#432d1c;font:inherit}
 .chapter-list button,.skin-case button,.campus-link{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;text-align:left;padding:8px 11px}
@@ -1508,6 +1508,52 @@ body.dueling #sheet.ov{z-index:6}
  .sheet .favorite-pair .row.pc .ph .tag{font-size:11px}
  .toprow{gap:5px}
 }
+/* 放課後カップ・練習ノート */
+.sheet.menu .news-bell{position:absolute;top:calc(var(--st) + 11px);left:calc(var(--sl) + 159px);height:42px!important;min-height:0!important;width:42px!important;padding:0;display:grid;place-items:center;background:#fff6d7;border:2px solid #e1bc77;color:#633d21;border-radius:50%;cursor:pointer;box-shadow:0 3px #7a461537;z-index:4}
+.sheet.menu .news-bell.unread:after{content:'';position:absolute;right:-1px;top:-2px;background:#d84635;width:10px;height:10px;border-radius:50%;border:2px solid white}
+@media(orientation:landscape){.sheet.menu .news-bell{left:calc(max(4vw,var(--sl)) + 150px)}}
+@media(max-height:510px){.sheet.menu .news-bell{height:34px!important;width:34px!important;top:6px}}
+@media(max-width:375px){.sheet.menu .news-bell{left:calc(var(--sl) + 140px);height:36px!important;width:36px!important}.sheet.menu .how-open{padding:0 6px;font-size:12px}.sheet.menu .mtop .tmedal{font-size:12px;padding:7px}}
+.rank-seal{display:inline-flex;align-items:center;gap:5px;border:2px solid var(--ink);background:#fffcf1;color:var(--ink);border-radius:20px;line-height:1.25;padding:3px 10px;font-weight:900;font-size:14px;vertical-align:middle}
+.rank-seal i{font-style:normal;clip-path:polygon(50% 0,100% 21%,94% 74%,50% 100%,6% 74%,0 21%);color:#ffefaf;background:var(--ink);padding:3px;font-size:14px}
+.sheet .club-box p,.sheet .club-box h4{margin:8px 0;line-height:1.55}
+#clubContent .club-box p{color:#523a22!important;font-size:15px;line-height:1.65;text-align:left;margin:0}
+#clubContent .club-box h3{margin:0}
+#clubContent .chalk{border-radius:12px;text-align:left}
+#clubContent .chalk small{display:block;font-size:13px}
+#clubContent .chalk svg{width:54px;height:54px;flex:none}
+#clubContent .rank-seal{width:fit-content}
+#clubContent .club-line .rank-seal{flex:none;min-width:116px}
+#clubContent .club-line span:not(.rank-seal){overflow-wrap:anywhere}
+#clubContent .club-line:has(.rank-seal){display:flex;justify-content:space-between;flex-wrap:wrap}
+.sheet .xp-mark{color:#75400a!important}
+.sheet.ov .xp-mark{margin:3px auto 9px}
+.sheet .club-box .ten-grid small{color:#6d430d;font-size:11px}
+@media(max-width:345px){.sheet.menu .mtop .tmedal{max-width:calc(100vw - 195px);font-size:11px}}
+
+.bracket{display:grid;gap:6px;background:#20564d;border:4px solid #b77b42;border-radius:13px;text-align:center;color:#fffdf3;padding:12px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.bracket small{color:#ffdf81}.bracket strong{display:block;color:#fff3ab}.bracket em{display:block;font-size:11px;color:#dceade}
+.round-pairs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.round-pairs section{border:1px solid #9fc9b8;padding:6px;border-radius:8px;font-size:13px}
+.xp-mark{display:block;width:fit-content;margin-top:6px;font-size:12px;line-height:1.5;padding:2px 8px;border-radius:10px;background:#fff0c1;color:#824c12;font-weight:900}
+.xp-mark[data-level="0"]{background:#f1e8d9;color:#705940}
+.xp-spark{position:fixed;inset:0;pointer-events:none;z-index:16;overflow:hidden}
+.xp-spark i{position:absolute;top:72%;left:50%;font:900 20px sans-serif;text-shadow:0 2px #8a4d29;opacity:0;animation:trail-star .65s ease-out}
+@keyframes trail-star{15%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(140deg) scale(.3);opacity:0}}
+.sheet .drill-choice{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:16px}
+.sheet .drill-choice button{width:48px;min-height:42px;font-size:19px}
+.shot-bar{display:grid;grid-template-columns:1.5fr 1fr 42px;align-items:center;gap:6px;font-size:13px;margin:6px 0}
+.shot-bar progress,.pity progress{width:100%;height:14px;accent-color:#2b9273}.shot-bar b{text-align:right}
+.pity{font-weight:900;color:#724511;font-size:13px;text-align:center;border-radius:12px;padding:5px 12px;background:#fff2c8;margin:6px auto;max-width:480px}
+.pity progress{display:block;accent-color:#e8a513;height:10px}
+.pity.golden{background:linear-gradient(110deg,#ffc23d,#fff6bd,#ffc23d);border:2px solid #df8f16;box-shadow:0 0 24px #ffcd29;font-size:19px;padding:12px}
+.ten-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0}
+.ten-grid button{font:inherit;color:#5a3b22;cursor:pointer;min-width:0;padding:4px 0;border:2px solid #abcae4;background:#f6fbff;border-radius:9px;box-shadow:0 2px #976a392b;display:grid;justify-items:center}
+.ten-grid button.rare{background:#fff0b6;border-color:#e5a827}
+.ten-grid button[aria-pressed="true"]{outline:3px solid #2364bb;outline-offset:-2px}
+.ten-grid button svg{width:90%;max-width:68px;height:auto}.ten-grid button b,.ten-grid button small{font-size:11px;line-height:1.45;margin:0;color:#74491a;letter-spacing:0}
+.prize-info{font-weight:900;text-align:left}
+.sheet .multi-prizes{margin:8px 0;text-align:center}
+.sheet #practiceAction[data-free]{margin:0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1700,6 +1746,7 @@ body.dueling #sheet.ov{z-index:6}
     // キャップを起動する面（点数はキャップの方にふくまれる）
     ['equip', 0, 0, 0], ['evo', 0, 0, 0], ['growf', 0, 0, 0], ['shave', 0, 0, 0], ['twin', 0, 0, 0], ['lot', 0, 0, 0],
     ['jet', 0, 0, 0], ['mag', 0, 0, 0], ['curse', 0, 0, 0], ['erase', 0, 0, 0], ['mirror', 0, 0, 0],
+    ['sprout',0,0,0], ['storm',0,0,0],
   ];
   // ミスの面を1つ入れるごとに、使える点数の枠が増える（ミスが多いほど、ほかの面を強くできる）
   const BASE_BUDGET = 13, PER_MISS = 1, MAX_MISS = 3;
@@ -1730,10 +1777,14 @@ body.dueling #sheet.ov{z-index:6}
       techNote: '相手の一番強い面に のろい（次にその面が出たら ミス）', small: 'こうげきが当たると 相手の「次は2倍」を消す' },
     { id: 'erase', name: 'けしゴムキャップ', kind: '相手', rarity: 3, cost: 0, icon: '', color: '#5a9ec9', trigger: 'erase', tech: ['eraset', 0],
       techNote: '相手のまもり・ためる・キャップのパワーアップと、自分のどくを消す', small: '自分は どくを受けない' },
+    { id:'sprout', name:'ふたばキャップ',kind:'回復',rarity:2,cost:1,icon:'',color:'#309766',trigger:'sprout',tech:['sproutt',0],
+      techNote:'若葉の守り：かいふく20 ＋ まもり',small:'ミスの面が かいふく10 に' },
+    { id:'storm', name:'いなずまキャップ',kind:'相手',rarity:3,cost:1,icon:'',color:'#7452c2',trigger:'storm',tech:['stormt',0],
+      techNote:'こうげき20 ＋ 相手のけずりカスを1こ奪う（空きがあるとき）',small:'こうげき10の面が こうげき20 に' },
     { id: 'mirror', name: 'かがみキャップ', kind: '相手', rarity: 3, cost: 0, icon: '', color: '#7a8aa0', trigger: 'mirror', tech: ['mirrort', 0],
       techNote: '次に受けるこうげきを そのまま相手に返す', small: '受けたダメージの1割を 相手に返す' },
   ];
-  const TRIGGER_NAME = { equip: 'そうび', evo: 'しんか', growf: 'せいちょう', shave: 'けずる', twin: 'ぶんしん', lot: 'くじ', jet: 'ロケット', mag: 'じしゃく', curse: 'のろう', erase: 'けす', mirror: 'うつす' };
+  const TRIGGER_NAME = { sprout:'めぶき',storm:'らいめい',equip: 'そうび', evo: 'しんか', growf: 'せいちょう', shave: 'けずる', twin: 'ぶんしん', lot: 'くじ', jet: 'ロケット', mag: 'じしゃく', curse: 'のろう', erase: 'けす', mirror: 'うつす' };
   for (const c of CAPS) if (c.trigger) {
     c.note = c.id === 'gear'
       ? '「そうび」の面が出たら、つるぎかたてを1つ選んで装着。装備の面 → そのつるぎ・たての技／ほかの面 → 小さなこうか'
@@ -1817,6 +1868,8 @@ body.dueling #sheet.ov{z-index:6}
       if (f[0] === c.trigger) return c.tech.slice();
       if (e && e.small.atkPlus && isAtk(f[0])) return [f[0], f[1] + e.small.atkPlus];
       if (e && e.small.critPlus && f[0] === 'crit') return [f[0], f[1] + e.small.critPlus];
+      if (cap==='sprout' && f[0]==='miss') return ['heal',10];
+      if (cap==='storm' && f[0]==='atk' && f[1]===10) return ['atk',20];
       if (cap === 'evolve' && f[0] === 'miss') return ['atk', 20];
       if (cap === 'grow' && (f[0] === 'atk' || f[0] === 'crit')) return [f[0], f[1] + 5 * (lv || 1)];
       return f.slice();
@@ -1826,11 +1879,32 @@ body.dueling #sheet.ov{z-index:6}
 
   const label = ([k, v]) => ({ atk: 'こうげき' + v, crit: 'かいしん' + v, heal: 'かいふく' + v, guard: 'まもり', miss: 'ミス',
     charge: 'ためる', drain: 'すいとり' + v, poison: 'どく', again: 'もういっかい',
+    sprout:'めぶき',sproutt:'若葉の守り',storm:'らいめい',stormt:'いなずま',
     equip: 'そうび', evo: 'しんか', growf: 'せいちょう', geart: 'わざ', shave: 'けずる', twin: 'ぶんしん', lot: 'くじ', jet: 'ロケット', mag: 'じしゃく', curse: 'のろう', erase: 'けす', mirror: 'うつす',
     shavet: 'けずりカス+3', twint: '分身', lott: 'くじ', jett: 'ロケット', magt: 'じしゃく', curset: 'のろい', eraset: 'けしゴム', mirrort: 'かがみ', evot: 'しんか' + v, growt: 'せいちょう' })[k] || k;
   var api = { label, needOf, HP_COST, FACE_OPTS, BASE_BUDGET, PER_MISS, MAX_MISS, BUDGET_BY_MISS, CAPS, LIMITS, MIN_ATTACK, costOf, capOf, missOf, budgetOf, check, SHAPES, shapeOf, capFaces, isTrigger, TRIGGER_NAME, EQUIP, equipOf };
   // 前の形（つるぎキャップ・たてキャップ）で作った鉛筆は、装備キャップとして読む
   api.fixCap = (id) => (id === 'sword' || id === 'shield' ? 'gear' : id);
+  // All clients and the authoritative cloud draw use the same guarantee and duplicate rules.
+  api.spinBatch = function(data,count,random=Math.random,pool=CAPS){
+    if(![1,10].includes(count)||data.medals<count*50)throw Error('funds');
+    const prizes=[];
+    let pity=Number.isInteger(data.pity)&&data.pity>=0&&data.pity<20?data.pity:0;
+    for(let i=0;i<count;i++){
+      const forced=pity===19, roll=random(), tier=forced||roll>=.85?3:roll<.5?1:2;
+      const choices=pool.filter(c=>c.rarity===tier);
+      const cap=choices[Math.floor(random()*choices.length)].id,dup=data.caps.includes(cap);
+      if(!dup)data.caps.push(cap);
+      data.medals-=dup?30:50;
+      pity=tier===3?0:pity+1;
+      prizes.push({cap,dup,forced});
+    }
+    data.pity=pity;
+    return prizes;
+  };
+  api.ranks=[['ブロンズ',100,'#96512d'],['シルバー',1550,'#536d85'],['ゴールド',1650,'#996011'],['プラチナ',1750,'#08766c'],['ダイヤ',1850,'#235ec0'],['マスター',2000,'#7e3698']];
+  api.rankOf=rating=>api.ranks.reduce((n,t,i)=>Math.round(rating)>=t[1]?i:n,0);
+
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RULES = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -1855,6 +1929,7 @@ body.dueling #sheet.ov{z-index:6}
   const label = ([k, v]) => ({ atk: 'こうげき ' + v, crit: 'かいしん ' + v, heal: 'かいふく ' + v, guard: 'まもり', miss: 'ミス',
     charge: 'ためる', drain: 'すいとり ' + v, poison: 'どく', again: 'もういっかい',
     equip: 'そうび', evo: 'しんか', growf: 'せいちょう', geart: 'わざ', evot: 'しんか ' + v, growt: 'せいちょう',
+    sprout:'めぶき',sproutt:'若葉の守り',storm:'らいめい',stormt:'いなずま',
     shave: 'けずる', twin: 'ぶんしん', lot: 'くじ', jet: 'ロケット', mag: 'じしゃく', curse: 'のろう', erase: 'けす', mirror: 'うつす',
     shavet: 'けずりカス+3', twint: '分身', lott: 'くじ', jett: 'ロケット', magt: 'じしゃく', curset: 'のろい', eraset: 'けしゴム', mirrort: 'かがみ' })[k] || k;
   const noop = () => {};
@@ -2038,6 +2113,14 @@ body.dueling #sheet.ov{z-index:6}
       fx.shakeIt(); fx.buzz(140); fx.tone(140, 0.25, 'sawtooth', 0.22, 50); fx.tone(990, 0.15, 'square', 0.08, 0, 0.05);
       fx.capFire(turn, '技！');
       say(`${me.name}のキャップの技「${label(f)}」` + shieldNote);
+    } else if(k==='sproutt'){
+      heal(me,turn,20*mult);me.guard=true;fx.capFire(turn,'若葉の守り');
+      fx.popup('かいふく '+20*mult+' ＋ まもり','#9ff0b8');say('ふたばの力で回復して、次のダメージを半分に！');
+    } else if(k==='stormt'){
+      const damage=hurt(foe,1-turn,20*mult),take=foe.chips>0&&me.chips<MAX_CHIPS;
+      if(take){foe.chips--;me.chips++}
+      fx.capFire(turn,'いなずま');fx.shakeIt();fx.popup('いなずま！ '+damage+(take?'<small>けずりカス +1</small>':''),'#ffe066');
+      say('いなずまで '+damage+'ダメージ'+(take?'、けずりカスを1こ奪った！':'')+shieldNote);
     } else if (k === 'shavet') {
       me.chips = Math.min(MAX_CHIPS, me.chips + 3); fx.capFire(turn, 'けずりカス +3');
       fx.popup(`${capC.icon} けずる！<small>けずりカス +3</small>`, '#ffd28a'); fx.tone(1200, 0.15, 'triangle', 0.1, 1800);
@@ -2443,6 +2526,8 @@ body.dueling #sheet.ov{z-index:6}
       <path d="m26 47 5 10" fill="none"/>
       <path d="m24 24 14 7" fill="none" stroke="#f9f2d9" stroke-width="3"/>
     </g>`,
+    sprout: `<g stroke="#154d37" stroke-linejoin="round" stroke-width="3"><path d="M31 44Q3 36 7 13Q32 10 34 33Q36 7 58 6Q61 37 31 44" fill="#85d957"/><path d="M16 23L32 42L49 18M32 42V51" fill="none"/><path d="M33 36Q15 18 10 34Q8 43 33 57Q56 42 54 34Q49 18 33 36" fill="#fb726d"/><path d="M16 35l4-3" stroke="white" stroke-linecap="round"/></g>`,
+    storm: `<g stroke="#462d70" stroke-linejoin="round" stroke-width="3"><path d="M15 40C0 37 3 15 16 16C22 -1 46 1 49 18C66 18 65 42 51 42Z" fill="#ac98ed"/><path d="M8 29Q9 21 17 21" stroke="white" fill="none"/><path fill="#ffd138" d="M34 13L15 38H29L23 59L51 29H36L46 13Z"/><path d="M34 19l-9 13" stroke="#fff6bb"/></g>`,
     mirror: `<g transform="rotate(27 32 32)" stroke="#3e4558" stroke-width="3.5" stroke-linejoin="round">
       <rect x="28" y="39" width="9" height="21" rx="4" fill="#dbac62"/>
       <ellipse cx="32" cy="23.5" rx="17" ry="21" fill="#ebc880"/>
@@ -2637,6 +2722,7 @@ const byId = (id) => D.PENCILS.find((p) => p.id === id) || ((typeof save !== 'un
 const label = ([k, v]) => ({ atk: 'こうげき ' + v, crit: 'かいしん ' + v, heal: 'かいふく ' + v, guard: 'まもり', miss: 'ミス',
   charge: 'ためる', drain: 'すいとり ' + v, poison: 'どく', again: 'もういっかい',
   equip: 'そうび', evo: 'しんか', growf: 'せいちょう', geart: 'わざ', evot: 'しんか ' + v, growt: 'せいちょう',
+  sprout:'めぶき',sproutt:'若葉の守り',storm:'らいめい',stormt:'いなずま',
   shave: 'けずる', twin: 'ぶんしん', lot: 'くじ', jet: 'ロケット', mag: 'じしゃく', curse: 'のろう', erase: 'けす', mirror: 'うつす',
   shavet: 'けずりカス+3', twint: '分身', lott: 'くじ', jett: 'ロケット', magt: 'じしゃく', curset: 'のろい', eraset: 'けしゴム', mirrort: 'かがみ' })[k] || k;
 const $ = (id) => document.getElementById(id);
@@ -2723,7 +2809,9 @@ function pencilPrefs(s){
     const pair=s.kits?.[i];
     return Array.isArray(pair)&&pair.length===2&&pair[0]!==pair[1]&&pair.every(k=>allowed.has(k)&&!D.PENCILS.find(p=>p.id===k)?.boss)?pair.slice():[];
   });
-  return {favorites,kits,...D.schoolProgress(s)};
+  const mastery=Object.fromEntries([...allowed].filter(id=>Number.isSafeInteger(s.mastery?.[id])&&s.mastery[id]>0).map(id=>[id,Math.min(999999,s.mastery[id])]));
+  const pity=Number.isInteger(s.pity)&&s.pity>=0&&s.pity<20?s.pity:0;
+  return {favorites,kits,mastery,pity,...D.schoolProgress(s)};
 }
 function pencilChoice(p,row){
   const pair=document.createElement('div'),b=document.createElement('button');
@@ -2964,6 +3052,17 @@ function netConnect(cb) {
   };
 }
 function netOn(m) {
+  if(m.t==='cupStatus'){
+    net.cup=m.cup;
+    if(m.cup.done&&!$('finalReady')&&$('again')&&net.endMsg?.cup&&net.endMsg.round!==2&&net.endMsg.winner){
+      $('again').textContent='大会結果を見る';
+      const panel=$('sheet').querySelector('.bracket');
+      if(panel)panel.outerHTML=bracket(m.cup);
+    }
+    if($('finalReady'))nextCup();
+    if($('onCup'))$('onCup').textContent=m.cup.done?'大会の結果':'決勝に進む';
+    return;
+  }
   if(m.t==='stamp')return showStamp(m);
   if(m.t==='pong')return pong(m);
   if(m.replaced&&(net.match||net.draft||net.retrying))return recoveryEnd(m.msg,true);
@@ -3664,6 +3763,8 @@ function capFaceLabel(cap, f, lv, item) {
   if (cap === 'curse') return k === 'atk' || k === 'crit' || k === 'drain' ? '呪' : '';
   if (cap === 'erase') return '毒無';
   if (cap === 'mirror') return '返';
+  if(cap==='sprout'&&k==='miss')return '回10';
+  if(cap==='storm'&&k==='atk'&&f[1]===10)return '攻20';
   if (cap === 'grow') return k === 'atk' || k === 'crit' ? '+' + 5 * (lv || 1) : '';
   return '';
 }
@@ -3758,6 +3859,7 @@ function launch(w0, dampK) {
   pen.launchP = { w0, dk: dampK, th: G.th, fence, weak, n: E.nOf(sides[turn]) };
   pen.cpuTrigY = PASS_Y + R * (1 + Math.random() * 5); pen.cpuChecked = false;
   pen.drag = 0; acc = 0; state = 'rolling';
+  if(turn===0||mode==='two')xpSpark(sides[turn].base.id);
   tone(220, 0.08, 'triangle', 0.2, 440);
   renderSkills();
 }
@@ -4226,6 +4328,7 @@ function pencilRow(p, owned, extra) {
   if (mk) { const m = document.createElement('span'); m.className = 'pmark'; m.innerHTML = ART.mark(mk, '#fff'); m.style.background = p.color; b.querySelector('.ph').prepend(m); }
   b.querySelector('.pb').appendChild(b.querySelector('.pn'));
   if (owned) b.appendChild(faceChips(p.faces));
+  if(owned&&xpOf(p.id).uses)b.insertAdjacentHTML('beforeend',xpTag(p.id));
   const tg = b.querySelector('.tag'); tg.textContent = extra || ''; if (!extra) tg.remove();
   return b;
 }
@@ -4261,18 +4364,53 @@ function boardArt(){
 }
 
 // A separate practice desk. It shares the fixed-step physics, damage and chip rules but pays no rewards.
-function practiceDesk(){
+function practiceDesk(free=false,pid){
+  free=free===true;
   playScene('menu');
   const el=sheet('<h2>はじめての練習</h2><div class="practice"><canvas class="board" width="720" height="600" aria-label="練習机。上にはじくか、下のボタンを使ってね"></canvas>'+
     '<div class="club-box lesson"><b class="lesson-tag"></b><h3></h3><div class="lesson-copy"></div>'+
     '<div id="targetHP"><b></b><div class="lesson-hp"><i></i></div></div><div class="lesson-result" aria-live="polite"></div>'+
-    '<button class="btn" id="practiceAction"></button><button class="club-chip" id="practiceExit">練習をやめる</button></div></div><button class="btn sub" id="back">もどる</button>');
+    '<button class="btn" id="practiceAction"></button><button class="club-chip" id="practiceFree">自由練習・出目の分析</button><button class="club-chip" id="practiceExit">練習をやめる</button></div></div><button class="btn sub" id="back">もどる</button>');
   const board=el.querySelector('.board'),g=board.getContext('2d'),act=$('practiceAction'),msg=el.querySelector('.lesson-result');
-  const pencil={...D.PENCILS[0],faces:[20,30,20,40,20,30].map(n=>['atk',n])};
+  const options=[...D.PENCILS.filter(p=>save.owned.includes(p.id)),...(save.custom||[]).filter(p=>RULES.check(p.faces,p.cap,p.hp).ok)];
+  const shots=[];
+  const pencil=free?(options.find(p=>p.id===pid)||options[0]):{...D.PENCILS[0],faces:[20,30,20,40,20,30].map(n=>['atk',n])};
   const game=E.createMatch([pencil,pencil],123,0,-1),player=game.sides[0],target=game.sides[1];
   target.hp=target.max=50;
-  let step=0,busy=false,drag=null;
+  let step=free?1:0,busy=false,drag=null;
   $('back').onclick=$('practiceExit').onclick=menu;
+  $('practiceFree').onclick=()=>practiceDesk(true);
+  const panel=el.querySelector('.lesson'),info=el.querySelector('.lesson-copy');
+  function paintReport(){
+    const good=shots.filter(x=>x.face>=0),n=shots.length,avg=arr=>arr.length?Math.round(arr.reduce((v,x)=>v+x.power,0)/arr.length)+'%':'―';
+    const last=shots.at(-1);
+    const rate=n?Math.round(100*good.length/n)+'%':'―';
+    info.innerHTML='<div class="club-metrics">'+[['成功率',rate],['平均の力',avg(shots)],['金色',shots.filter(x=>x.result==='bonus').length+'回']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
+      '<small>直近 '+n+'回中 '+good.length+'回成功 ・ 成功時の力 '+avg(good)+'</small>';
+    const report=$('shotChart');
+    report.innerHTML='<b>面ごとの出目</b>'+pencil.faces.map((f,i)=>{
+      const count=good.filter(x=>x.face===i).length;
+      return '<div class="shot-bar"><span>'+(i+1)+'　'+esc(RULES.label(f))+'</span><progress max="'+(good.length||1)+'" value="'+count+'"></progress><b>'+count+'回</b></div>';
+    }).join('')+'<small>白線を越えて机に止まれば成功。ミスの面も含みます。集計は画面を閉じるか、えんぴつを変えるまでの直近50回です。</small>';
+    msg.textContent=last?'力 '+last.power+'%　'+(last.face<0?(last.result==='fall'?'落下！ 少し弱く':'届かず。もう少し強く'):(last.result==='bonus'?'金色！ ':'成功！ ')+(last.face+1)+'面目 '+RULES.label(pencil.faces[last.face])):'上にはじくか、力を選んで試そう';
+  }
+  function freeDesk(){
+    el.querySelector('h2').textContent='自由練習';
+    $('practiceFree').remove();$('targetHP').remove();el.querySelector('.lesson-tag').remove();
+    const h=el.querySelector('h3');let cur=options.indexOf(pencil);
+    h.className='drill-choice';
+    h.innerHTML='<button class="club-chip" aria-label="前のえんぴつ">‹</button><span>'+esc(pencil.name)+'</span><button class="club-chip" aria-label="次のえんぴつ">›</button>';
+    h.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>practiceDesk(true,options[(cur+(i?1:-1)+options.length)%options.length].id));
+    act.insertAdjacentHTML('beforebegin','<div class="drill-choice"><button id="lessForce" class="club-chip">−</button><b id="forceLabel"></b><button id="moreForce" class="club-chip">＋</button></div>');
+    let force=Math.round(P.aim(E.STAGE,'ok',pencil.faces.length)/.6);
+    const set=n=>{force=Math.max(5,Math.min(100,n));$('forceLabel').textContent='はじく力　'+force+'%'};
+    $('lessForce').onclick=()=>set(force-5);$('moreForce').onclick=()=>set(force+5);set(force);
+    act.textContent='この力ではじく';act.onclick=action;
+    act.insertAdjacentHTML('afterend','<section id="shotChart"></section><button class="club-chip" id="clearShots">記録をリセット</button>');
+    $('clearShots').onclick=()=>{if(!busy){shots.length=0;paintReport();draw()}};
+    $('practiceExit').textContent='練習を終える';
+    act.dataset.free='1';act.getPower=()=>force*.6;paintReport();draw();
+  }
   function draw(body){
     g.setTransform(2,0,0,2,0,0);
     const y=v=>28+(v-P.EDGE_Y)*.5;
@@ -4319,6 +4457,7 @@ function practiceDesk(){
     step++;show();
   }
   function action(){
+    if(free)return flick(act.getPower());
     if(step===3){mode='rival';rivals();return}
     if(step===2&&!player.sharpen){
       E.skill(game,0,'sharpen');msg.textContent='こうげき ＋15！ あと一度はじいてみよう。';
@@ -4330,7 +4469,7 @@ function practiceDesk(){
     if(busy||step>=3||!board.isConnected||act.onclick!==action)return;
     if(step===2&&!player.sharpen){msg.textContent='先に「とがらす」を押してみよう！';return}
     if(!w){msg.textContent='もう少し速く、上にはじいてね。';return}
-    const body=P.body(w,1,0,6);body.fence=step===0;
+    const body=P.body(w,free ? .9+Math.random()*.2:1,free?Math.floor(Math.random()*pencil.faces.length)*P.sOf(pencil.faces.length):0,pencil.faces.length);body.fence=step===0;
     busy=true;act.disabled=true;knock(.4);
     let ticks=0;const start=performance.now();
     function animate(now){
@@ -4340,6 +4479,11 @@ function practiceDesk(){
       draw(body);
       if(!result&&ticks<28800)return requestAnimationFrame(animate);
       busy=false;act.disabled=false;
+      if(free){
+        const n=pencil.faces.length,face=result==='ok'||result==='bonus'?(Math.round(body.th/P.sOf(n))%n+n)%n:-1;
+        shots.push({result,face,power:Math.round(w/.6)});if(shots.length>50)shots.shift();
+        paintReport();if(inputType==='pad')act.focus();return;
+      }
       if(step&&result!=='ok'&&result!=='bonus'){
         msg.textContent=result==='fall'?'机から落ちたよ。少し弱くしよう。':'とどかず！ もう少し強くはじこう。';draw();return;
       }
@@ -4358,10 +4502,15 @@ function practiceDesk(){
     }
     requestAnimationFrame(animate);
   }
-  board.onpointerdown=e=>{if(!busy){board.setPointerCapture(e.pointerId);drag={y:e.clientY,at:performance.now()}}};
-  board.onpointercancel=()=>{drag=null};
-  board.onpointerup=e=>{if(!drag)return;const speed=(drag.y-e.clientY)/Math.max(20,performance.now()-drag.at)/FLICK_REF;drag=null;flick(BattleInput.flick(speed))};
-  show();
+  board.onpointerdown=e=>{if(!busy&&!drag&&e.isPrimary){board.setPointerCapture(e.pointerId);drag={id:e.pointerId,y:e.clientY,at:performance.now(),w:innerWidth,h:innerHeight}}};
+  board.onpointercancel=board.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+  board.onpointerup=e=>{
+    if(drag?.id!==e.pointerId)return;
+    const d=drag;drag=null;
+    if(d.w!==innerWidth||d.h!==innerHeight||d.y-e.clientY<12)return;
+    flick(BattleInput.flick((d.y-e.clientY)/Math.max(20,performance.now()-d.at)/FLICK_REF));
+  };
+  if(free)freeDesk();else show();
 }
 // 放課後の学校。通常のライバル戦と別の進行を持ち、同じ対戦エンジンで遊ぶ。
 let campusRun=null;
@@ -4598,6 +4747,137 @@ function festivalPage(back=online){
   netConnect(()=>{if(box.isConnected)clubCall('festival').then(render).catch(failed)});
 }
 
+const stepsXP=[0,3,10,30,60],xpTitles=['見習い','使い手','名人','達人','相棒'];
+function playerPen(id){
+  if(!id)return;
+  return [...D.PENCILS,...(save.custom||[])].find(p=>p.id===id||'c-'+p.id.slice(0,20).replace(/[^a-z0-9]/gi,'')===id);
+}
+function xpOf(id){
+  const key=playerPen(id)?.id,uses=save.mastery?.[key]||0;
+  const level=stepsXP.reduce((n,t,i)=>uses>=t?i:n,0);
+  return {key,level,uses,next:stepsXP[level+1]};
+}
+function usePencil(id){
+  const {key,level,uses,next}=xpOf(id);
+  if(!key)return;
+  (save.mastery??={})[key]=Math.min(999999,uses+1);
+}
+function xpTag(id,result=false){
+  const {level,uses,next}=xpOf(id);
+  return `<span class="xp-mark" data-level="${level}">${result?esc(playerPen(id)?.name||'')+'　'+(level&&stepsXP[level]===uses?'熟練度アップ！ ':''):''}${'★'.repeat(level)} ${xpTitles[level]}　${uses}戦${next?' ・ 次まで'+(next-uses)+'戦':' ・ 最高熟練度'}</span>`;
+}
+function xpSpark(id){
+  const {level}=xpOf(id);
+  if(!level||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const flash=document.createElement('div');flash.className='xp-spark';
+  flash.style.color=['','#b7ffdf','#a1e7ff','#ffe464','#ffbada'][level];
+  for(let i=0;i<level*4+2;i++){
+    const spark=document.createElement('i');spark.textContent=i%2?'✦':'★';
+    spark.style.setProperty('--x',((i%2?-1:1)*(7+Math.random()*33))+'vmin');
+    spark.style.setProperty('--y',(-5-Math.random()*32)+'vmin');
+    spark.style.animationDelay=i*9+'ms';flash.append(spark);
+  }
+  document.body.append(flash);setTimeout(()=>flash.remove(),950);
+}
+function newsPage(back=menu){
+  const box=clubPage('お知らせ');$('back').onclick=back;
+  save.newsRead=APP_VERSION;store();
+  box.innerHTML=`<article class="chalk">${campusIcon}<div><small>アップデート　v${APP_VERSION}</small><strong>放課後カップ開幕！</strong></div></article>
+    <article class="club-box"><b>4人で優勝をめざそう</b><p>オンライン対戦に新しい大会と6段階のランクが登場。戦績で相性も確認できるよ。</p><button id="newsOnline" class="club-chip main">オンライン対戦へ</button></article>
+    <article class="club-box"><b>毎週月曜にお題が変わるよ</b><p>レート戦で1勝、または3戦完走で限定スキン！</p><button id="newsEvent" class="club-chip main">今週のイベントを見る</button></article>
+    <article class="club-box"><b>えんぴつを育てよう</b><p>3・10・30・60戦で星の演出が変わるよ。「あそび方」には出目を記録できる自由練習を追加。</p><button id="newsPractice" class="club-chip main">自由練習へ</button></article>
+    <article class="club-box"><b>新キャップと10連ガチャ</b><p>「ふたば」「いなずま」が仲間入り。20回以内に★3が必ず1個出るよ。</p><button id="newsGacha" class="club-chip main">キャップガチャへ</button></article>
+    <article class="club-box"><b>メンテナンス案内</b><p id="maintenance">予定を確認しています…</p></article>`;
+  $('newsOnline').onclick=online;$('newsEvent').onclick=()=>festivalPage(()=>newsPage(back));
+  $('newsGacha').onclick=()=>gacha();$('newsPractice').onclick=()=>practiceDesk(true);
+  const note=$('maintenance');
+  fetch(API+'/api/notices',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?.(6000)})
+    .then(r=>r.ok?r.json():Promise.reject()).then(v=>{note.textContent=v.maintenance||'現在、予定はありません。'})
+    .catch(()=>{note.textContent='通信できません。あとでもう一度確認してね。'});
+}
+
+function rankSeal(rating,delta=0){
+  const i=RULES.rankOf(rating),[name,,color]=RULES.ranks[i],old=RULES.rankOf(rating-(delta||0));
+  const tag=i>old?'昇格！ ':i<old?'降格　':'';
+  return `<span class="rank-seal" style="--ink:${color}"><i>★</i>${tag}${name}</span>`;
+}
+function rankGuide(){
+  const box=clubPage('ランクとレート'),m=net.me;
+  const i=RULES.rankOf(m.rating),next=RULES.ranks[i+1];
+  box.innerHTML=`<div class="club-box">${rankSeal(m.rating)}<h3>レート ${m.rating}</h3>
+    <p>${next?next[0]+'まで あと '+(next[1]-m.rating):'最高ランクに到達！'}</p>
+    <small>通算レートで決まります。境目をこえると昇格、下回ると降格。シーズンが変わってもランクは続きます。</small></div>
+    <div class="club-box">${RULES.ranks.map((r,n)=>'<div class="club-line">'+rankSeal(r[1])+'<span>'+r[1]+' 〜</span><b>'+(n===i?'いまここ':'')+'</b></div>').join('')}</div>`;
+}
+function matchReport(box,r){
+  const name=k=>D.PENCILS.find(p=>p.id===k)?.name||'自作のえんぴつ';
+  const rec=x=>x.games+'戦 '+x.wins+'勝 '+x.losses+'敗 '+(x.games-x.wins-x.losses)+'分';
+  const pairs=r.pairs||[],poor=r.rivals||[];
+  const detail=document.createElement('details');detail.className='club-box pencil-record';
+  detail.innerHTML='<summary>相性・苦手な相手</summary><small>v1.5以降のレート戦。自作はまとめて集計します。</small>'+
+    '<h4>自分のえんぴつ × 相手のえんぴつ</h4>'+
+    (pairs.map(x=>`<div class="club-line"><span>${name(x.mine)} × ${name(x.against)}<small>${rec(x)}${x.games<3?'　参考記録':x.losses>x.wins?'　苦手':x.wins>x.losses?'　得意':''}</small></span><b>${Math.round(x.wins/x.games*100)}%</b></div>`).join('')||'<small>レート戦に参加すると、相性がわかるよ。</small>')+
+    '<h4>苦手な対戦相手</h4><small>直近30戦のうち、レート戦で2回以上対戦して負け越した相手</small>'+
+    (poor.map(x=>'<div class="club-line"><span>'+esc(x.name)+'</span><b>'+rec(x)+'</b></div>').join('')||'<small>該当する相手はいません。</small>');
+  box.before(detail);
+}
+function bracket(c){
+  const slot=i=>i===null?'未定':(c.slot===i?'あなた':esc(c.names[i]));
+  return `<section class="bracket"><b>放課後カップ</b><div class="round-pairs">${[0,1].map(i=>`<section><small>準決勝 ${i+1}</small><div>${slot(i*2)}<em> vs </em>${slot(i*2+1)}</div><strong>${c.winners[i]===null?'対戦中':'勝者　'+slot(c.winners[i])}</strong></section>`).join('')}</div>
+    <small>決勝</small><div>${slot(c.winners[0])}　vs　${slot(c.winners[1])}</div>
+    ${c.done?'<strong>'+(c.champion===null?'大会終了':'優勝　'+slot(c.champion))+'</strong>':''}</section>`;
+}
+function cupPageOnline(){
+  if(net.cup?.winners.includes(net.cup.slot)&&!net.cup.done)return nextCup();
+  const box=clubPage('放課後カップ');
+  box.innerHTML=`<div class="chalk">${cupIcon}<div><small>オンライン限定　4人制</small><strong>2勝で優勝！</strong></div></div>
+    <div class="club-box"><b>準決勝 → 決勝</b><p>えんぴつを1本選んで参加。4人集まると2組で同時に対戦するよ。決勝も同じえんぴつで勝負！</p>
+    <small>先攻決めあり。引き分けは後攻の勝ち。レートは変わりません。両方の準決勝が終わったら60秒以内に決勝に進んでね。</small></div><button class="btn" id="cupJoin">参加するえんぴつを選ぶ</button>`;
+  $('cupJoin').onclick=()=>{net.seek={t:'cup'};pick(0,[])};
+}
+function nextCup(){
+  const c=net.cup;
+  if(!c||net.match)return;
+  const box=clubPage('放課後カップ');state='menu';bid++;
+  box.innerHTML=bracket(c)+'<p class="gnote" id="cupClock"></p><button class="btn" id="finalReady"></button><button class="btn sub" id="withdraw">大会を辞退する</button>';
+  const b=$('finalReady'),clock=$('cupClock');
+  const leave=()=>{if(!c.done)netSend({t:'cupLeave'});net.cup=null;online()};
+  $('back').onclick=$('withdraw').onclick=()=>{
+    if(c.done)return leave();
+    if($('withdraw').dataset.confirm)return leave();
+    $('withdraw').dataset.confirm='1';$('withdraw').textContent='辞退してオンライン画面へ';$('withdraw').focus();
+  };
+  if(!net.open&&!c.done){b.textContent='もう一度つなぐ';b.onclick=()=>netConnect(()=>{if(box.isConnected){net.cup=null;online()}});return}
+  b.textContent=c.done?'オンライン画面へ':c.ready?'決勝の相手を待っています…':'決勝に進む';
+  b.disabled=!c.done&&c.ready;
+  if(c.done)$('withdraw').remove();
+  b.onclick=()=>{if(c.done)return leave();b.disabled=true;netSend({t:'cupReady'})};
+  function timer(){
+    if(!clock.isConnected||c.done)return;
+    clock.textContent=c.until?'決勝の参加締切まで '+Math.max(0,Math.ceil((c.until-Date.now())/1000))+'秒':'もう一方の準決勝が終わるまで待ってね。';
+    setTimeout(timer,500);
+  }
+  timer();
+  net.onMsg=m=>{
+    if(!box.isConnected||m.t!=='closed')return;
+    b.textContent='もう一度つなぐ';b.disabled=false;
+    b.onclick=()=>netConnect(()=>{if(box.isConnected){net.cup=null;online()}});
+  };
+}
+function cupResult(el,m){
+  const final=m.round===2,won=m.winner,c=net.cup||m.cup;
+  const b=el.querySelector('#again');
+  el.querySelector('h1').textContent=won?(final?'優勝！':'決勝進出！'):final?'準優勝！':'準決勝 終了';
+  if(!final)c.winners[m.round]=won?c.slot:(c.slot^1);
+  else {c.done=true;c.champion=won?c.slot:c.winners.find(x=>x!==c.slot)}
+  b.parentElement.insertAdjacentHTML('beforebegin',bracket(c));
+  b.textContent='オンライン画面へ';
+  if(!final&&won){
+    b.textContent=c.done?'大会結果を見る':'大会表・決勝へ';b.onclick=nextCup;
+    el.querySelector('#rk').remove();el.querySelector('#back').remove();
+  }else net.cup=null;
+}
+
 function menu() {
   campusRun=null;
   playScene('menu');
@@ -4607,7 +4887,7 @@ function menu() {
   state = 'menu'; sides = []; $('hud0').innerHTML = ''; $('hud1').innerHTML = ''; say('');
   paused = false; bid++; $('quit').classList.add('hidden'); renderSkills(); fit();
   desk = { zones: [], rulers: [] }; pen = null;
-  const el = sheet(`<button class="msettings" id="mSet" aria-label="せってい">${ART.menu('settings')}</button><button class="how-open ${save.learned?'':'fresh'}" id="mHow">あそび方</button><div class="mtop"><span class="tmedal"><i class="coin"></i> ${save.medals} メダル</span></div>
+  const el = sheet(`<button class="msettings" id="mSet" aria-label="せってい">${ART.menu('settings')}</button><button class="how-open ${save.learned?'':'fresh'}" id="mHow">あそび方</button><button id="mNews" class="news-bell ${save.newsRead!==APP_VERSION?'unread':''}" aria-label="お知らせ"><svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 23Q8 20 8 13A8 8 0 0 1 24 13Q24 20 27 23Z" fill="#ffcd51"/><path d="M13 26Q16 31 19 26M16 3V1"/></svg></button><div class="mtop"><span class="tmedal"><i class="coin"></i> ${save.medals} メダル</span></div>
     ${boardArt()}<div class="mlogo"><small>えんぴつ</small><b>バトル</b></div>
     <div class="tpen mini"><span class="er"></span><span class="fe"></span><span class="bd"><span class="rl"><span>こうげき 30</span><span>かいしん 45</span><span>かいふく 20</span><span>ミス</span><span>こうげき 20</span><span>もういっかい</span></span></span><span class="tp"></span></div>
     <div class="first-games">
@@ -4624,6 +4904,7 @@ function menu() {
   el.querySelector('#mCaps').onclick = () => { capBook(); const bk = $('sheet').querySelector('#back'); if (bk) bk.onclick = menu; };
   el.classList.add('menu');
   $('mHow').onclick=practiceDesk;
+  $('mNews').onclick=()=>newsPage();
   el.querySelector('#mRival').onclick = () => { audio(); rivals(); };
   $('mCampus').onclick=()=>{audio();campusHome()};
   el.querySelector('#mTwo').onclick = () => { audio(); mode = 'two'; pick(0, []); };
@@ -4639,7 +4920,7 @@ function menu() {
 const meText = () => {
   const m = net.me;
   if (!m) return 'つないでいます…';
-  return `つよさ（レート） <b>${m.rating}</b><small>${m.rank ? `${m.rank}位・${m.wins}勝${m.losses}敗${m.streak > 1 ? '・' + m.streak + '連勝中' : ''}` : 'まだ対戦していない。勝つと上がる！'}</small>`;
+  return `${rankSeal(m.rating)} レート <b>${m.rating}</b><small>${m.rank ? `${m.rank}位・${m.wins}勝${m.losses}敗${m.streak > 1 ? '・' + m.streak + '連勝中' : ''}` : 'まだ対戦していない。勝つと上がる！'}</small>`;
 };
 const bonusNames={login:'ログインボーナス',play:'レート戦を1回',win:'レート戦で1勝',three:'レート戦を3回',season:'シーズン報酬'};
 async function rewardsPage(){
@@ -4969,6 +5250,7 @@ async function statsPage(){
     }
     if(!rows.length)detail.insertAdjacentHTML('beforeend','<small>次のレート戦から集計します。</small>');
     badges.before(detail);
+    matchReport(badges,r);
     for(let i=0;i<3;i++){
       const item=document.createElement('div');item.className='club-line';
       item.innerHTML='<span class="net-icon"><img alt="" class="fimg" src="'+portrait(myIcon().slice(0,8).concat(i+8))+'"></span><span>'+awards[i+1]+(r.badge===i+1?' ✓':'')+'<small>'+goals[i]+'</small></span>'+chip('badge','');
@@ -4987,7 +5269,7 @@ async function statsPage(){
       const row=document.createElement('div');row.className='club-line';
       const date=new Date(g.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
       const name=isBlocked(g.opp.key)?'ブロックした人':g.opp.name;
-      row.innerHTML=netIcon(g.opp)+'<span>'+esc(name)+'<small>'+date+' ・ '+({rated:'レート戦',friendly:'友だち',cpu:'CPU'})[g.kind]+'</small></span>'+
+      row.innerHTML=netIcon(g.opp)+'<span>'+esc(name)+'<small>'+date+' ・ '+({cup:'放課後カップ',rated:'レート戦',friendly:'友だち',cpu:'CPU'})[g.kind]+'</small></span>'+
         '<strong>'+(g.delta===null?'':(g.delta>0?'+':'')+g.delta)+'</strong><b class="club-result '+(g.result>0?'win':g.result<0?'loss':'')+'">'+['負け','引分','勝ち'][g.result+1]+'</b>';
       if(g.replay){
         const play=document.createElement('button');play.className='club-chip';play.textContent='▶';play.setAttribute('aria-label','リプレイを再生');
@@ -5003,6 +5285,7 @@ function online() {
   const el = sheet(`<h2>オンライン対戦</h2><div class="mecard" id="onMe">${meText()}</div>
     <label class="nm">✎ なまえ <input id="onName" maxlength="8" placeholder="入れなくてもOK"></label>
     <div class="list"><button class="btn big" id="onQ" disabled><span class="mi" style="background:#d9412f">${ART.menu('rival')}</span><span>だれかと対戦<small>勝つとレートが上がる</small></span></button>
+    <div class="club-split"><button class="btn" id="onCup" disabled>放課後カップ</button><button class="btn sub" id="onTier" disabled>ランク表</button></div>
     <button class="btn sub" id="onR" disabled><i class="bk" style="background:#5a6270">${ART.menu('key')}</i>あいことばで友だちと対戦</button>
     <div class="club-split"><button class="btn sub" id="onFriends" disabled>フレンド</button><button class="btn sub" id="onStats" disabled>戦績・実績</button></div>
     <div class="club-split"><button class="btn sub" id="onRank">ランキング</button><button class="btn" id="onGifts" disabled>ミッション・報酬</button></div>
@@ -5017,6 +5300,9 @@ function online() {
     if (WORDS.bad(v)) { nm.value = save.net.name || ''; toast('その なまえは 使えないよ'); return; }
     save.net.name = v; store(); if(save.cloud)autoPush();else netSend({ t: 'name', name: save.net.name });
   };
+  $('onTier').onclick=rankGuide;
+  $('onCup').onclick=()=>net.cup?.done?nextCup():cupPageOnline();
+  if(net.cup)$('onCup').textContent=net.cup.done?'大会の結果':'決勝に進む';
   $('onGifts').onclick=rewardsPage;
   $('onFestival').onclick=()=>festivalPage();
   setSocialButton($('onWatch'),'allowWatch','観戦を許可');
@@ -5027,6 +5313,7 @@ function online() {
     card.innerHTML = meText();
     el.querySelector('#onQ').disabled = el.querySelector('#onR').disabled = false;
     $('onFestival').disabled=$('onFriends').disabled=$('onStats').disabled=$('onGifts').disabled=false;
+    $('onCup').disabled=$('onTier').disabled=false;
     clubCall('rewards').then(r=>{if(card.isConnected&&r.gifts.some(g=>g.done>=g.goal&&!g.claimed))$('onGifts').textContent='ミッション・報酬 ●'}).catch(()=>{});
     clubCall('friends').then(r=>{if(card.isConnected&&r.people.some(p=>p.invite||p.status==='received'))$('onFriends').textContent='フレンド ●'}).catch(()=>{});
     if(inputType==='pad')el.querySelector('#onQ').focus();
@@ -5083,6 +5370,7 @@ function onlineSeek(ps) {
     <div class="list"><button class="btn sub" id="cancel">やめる</button></div>`);
   el.classList.add('match-wait');
   const friend=net.seek?.t==='friend';
+  if(net.seek?.t==='cup'){el.querySelector('h2').textContent='放課後カップ';$('wmsg').textContent='大会にエントリー中…'}
   if(friend){el.querySelector('h2').textContent=net.seek.invite?'招待に参加中':'フレンドを招待中';$('wmsg').textContent='接続しています…'}
   net.onMsg = (m) => {
     if (m.t === 'waiting' && m.note) el.querySelector('#wmsg').textContent = m.note.replace(/\s*（(?=見つからなければ)/, '\n（');
@@ -5114,6 +5402,7 @@ function onlineSides(m) {
   return [a, b];
 }
 function onlineReset(m) {
+  net.cup=m.cup||null;
   net.nextStamp=0;
   if (m.simul) m.clockOffset=serverOffset(m.now);
   net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed);
@@ -5165,6 +5454,7 @@ function onlineStart(m) {
     <button class="btn" id="vGo">はじめる</button><p class="gnote" id="vTime"></p>`);
   el.querySelector('.dsub > span:last-child').textContent = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
   el.querySelector('.vdesk').textContent = '机：' + E.deskOf(m.desk).name;
+  if(m.cup)el.querySelector('h2').textContent=m.round===2?'放課後カップ・決勝':'放課後カップ・準決勝';
   const ro = pencilRow(m.opp.pencil, true, ''); ro.classList.add('dview'); el.querySelector('#vOpp').appendChild(ro);
   const rm = pencilRow(m.me.pencil, true, ''); rm.classList.add('dview'); el.querySelector('#vMe').appendChild(rm);
   let gone = false, n = 6;
@@ -5236,6 +5526,8 @@ function onlineSheet(win) {
   let rate = 'レートを計算中…';
   if (m) rate = m.rated ? `レート ${m.rating}（${m.delta >= 0 ? '+' : ''}${m.delta}）${m.bonus ? '・連勝 +' + m.bonus : ''}${m.rank ? '・' + m.rank + '位' : ''}`
     : (mt.rated ? `${onlineReason(m) || 'この対戦は数えない'}ので、レートは動かない` : mt.bot ? 'レート1750からはれんしゅう相手でレートは動かない' : '友だち対戦なので、レートは動かない');
+  if(m?.cup)rate='大会戦 ・ レート変動なし'+(m.tieBreak?'（引き分けは後攻の勝ち）':'');
+  else if(m?.rated)rate=rankSeal(m.rating,m.delta)+' '+rate;
   const why = m && m.reason && m.reason !== 'done' ? `<p>${onlineReason(m)}</p>` : '';
   const title = win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…';
   const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p class="res-opponent">${mt.opp ? netIcon(mt.opp) + 'vs ' + esc(mt.opp.name) + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> ${m?.settled?'受け取り済み':m?'メダル +'+(win?40:10):'報酬を確認中'}（いま ${save.medals}）</p>
@@ -5251,11 +5543,13 @@ function onlineSheet(win) {
   el.querySelector('#again').onclick = online;
   el.querySelector('#rk').onclick = ranking;
   el.querySelector('#back').onclick = menu;
+  if(m?.reason==='done'&&m.used)el.querySelector('#again').parentElement.insertAdjacentHTML('beforebegin',xpTag(m.used,true));
+  if(m?.cup){if(!net.cup)net.cup=m.cup;cupResult(el,m)}
 }
 function payOnline(win) {
   if(net.endMsg){save.net.live=0;delete save.net.liveId}
   if(net.paid||!net.endMsg){store();return}
-  net.paid=true;logMove('m',net.endMsg.match);save.medals+=net.endMsg.winner?40:10;store();
+  net.paid=true;if(net.endMsg.reason==='done')usePencil(net.endMsg.used||net.lastMatch?.me?.pencil?.id);logMove('m',net.endMsg.match);save.medals+=net.endMsg.winner?40:10;store();
 }
 // こちらの画面で決着した（勝敗とレートはサーバーが同じ計算で決めて知らせてくる）
 function onlineLocalEnd() {
@@ -5264,7 +5558,7 @@ function onlineLocalEnd() {
   playScene(null);
   if (net.endMsg) { const m = net.endMsg; net.lastMatch = net.match; net.match = null; net.q = []; net.endMsg = m; }
   net.localEnd = true; state = 'end'; hud(); $('quit').classList.add('hidden');
-  const win = sides[0].hp > 0 && sides[1].hp <= 0 ? true : sides[0].hp <= 0 && sides[1].hp > 0 ? false : null;
+  const win = net.endMsg?.tieBreak ? net.endMsg.winner : sides[0].hp > 0 && sides[1].hp <= 0 ? true : sides[0].hp <= 0 && sides[1].hp > 0 ? false : null;
   net.lastMatch = net.match || net.lastMatch; net.localWin = win;
   payOnline(win);
   popup(win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…', win ? '#ffe066' : '#ccc');
@@ -5278,7 +5572,7 @@ function onlineEnd(m) {
   removeDuel();
   net.endMsg = m; net.lastMatch = net.match || net.lastMatch; net.match = null; net.q = [];
   // A late rating update must not replace the rankings list (#rk) with results.
-  if (net.localEnd) { payOnline(m.winner); if ($('sheet').querySelector('button#rk')) onlineSheet(net.localWin); return; }
+  if (net.localEnd) { if(m.tieBreak)net.localWin=m.winner;payOnline(m.winner); if ($('sheet').querySelector('button#rk')) onlineSheet(net.localWin); return; }
   playScene(null);
   net.localEnd = true; bid++; state = 'end'; hud(); $('quit').classList.add('hidden');
   const win = m.winner;
@@ -5480,7 +5774,7 @@ function whoMenu(p, back) {
   el.querySelector('#back').onclick = () => { net.onMsg = null; back(); };
 }
 // ---------- せってい ----------
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
 // Device linking is separate from the six-character private match code.
 function cloudDate(at){
@@ -5904,6 +6198,7 @@ function settings() {
     <button class="setrow profile-link" id="sAvatar"><span>自分のアイコンをつくる</span><b>${faceOf("あなた")} ›</b></button>
     <button class="setrow" id="sCloud"><span>共通アカウント<small id="cloudSubtitle">${syncMessage()}</small></span><b>クラウド保存 ›</b></button>
     <button class="setrow" id="sHow"><span>あそび方</span><b>練習する ›</b></button>
+    <button class="setrow" id="sNews"><span>お知らせ</span><b>更新・イベント ›</b></button>
     ${soundControls()}
     <details class="control-help"><summary>コントローラー・キーボードの操作</summary>
       <dl><dt>はじく</dt><dd>左スティックを上に倒して戻す。深く倒すほど強くなるよ。</dd>
@@ -5927,6 +6222,7 @@ function settings() {
     </div><p class="gnote">えんぴつバトル　版 ${APP_VERSION}</p><button class="btn sub" id="back">もどる</button>`);
   bindSoundControls(el);
   $('sHow').onclick=practiceDesk;
+  $('sNews').onclick=()=>newsPage(settings);
   el.querySelector('#sAvatar').onclick=avatarEditor;
   $('sCloud').onclick=cloudHome;
   el.querySelector('#sBlock').onclick = blockList;
@@ -6012,6 +6308,7 @@ function gachaOdds() {
   const pool = RULES.CAPS.filter((c) => c.id !== 'none' && c.rarity);
   const el = sheet(`<h2>出る確率</h2><p class="lead">1回 ${GACHA_COST}メダル。メダルは ゲームの中だけで もらえ、お金では 買えません</p><div class="odds" id="od"></div><button class="btn sub" id="back">もどる</button>`);
   const box = el.querySelector('#od');
+  box.insertAdjacentHTML('beforebegin','<p class="club-box">通常の抽選は下の確率です。★3が19回続けて出なければ、次は★3の中から同じ確率で1個。★3が出るとカウントは0に戻ります。単発と10連で共通です。</p>');
   for (const t of [3, 2, 1]) {
     const list = pool.filter((c) => c.rarity === t);
     const h = document.createElement('p'); h.className = 'oddh'; h.textContent = `${stars(t)}　あわせて ${RARITY_W[t]}%`; box.appendChild(h);
@@ -6025,12 +6322,29 @@ function gachaOdds() {
   el.querySelector('#back').onclick = () => gacha();
 }
 // ---------- キャップガチャ ----------
-function rollCap() {
-  const pool = RULES.CAPS.filter((c) => c.id !== 'none' && c.rarity);
-  let r = Math.random() * 100, tier = 3;
-  for (const t of [1, 2, 3]) { if (r < RARITY_W[t]) { tier = t; break; } r -= RARITY_W[t]; }
-  const list = pool.filter((c) => c.rarity === tier);
-  return list[Math.floor(Math.random() * list.length)];
+function prizeSummary(prizes){
+  const list=prizes.map(x=>({...x,c:RULES.capOf(x.cap)}));
+  return {...list.reduce((a,b)=>b.c.rarity>a.c.rarity||b.forced?b:a),list};
+}
+function showTen(el,result){
+  const card=document.createElement('section');card.className='club-box multi-prizes';
+  const list=result.list,refund=list.filter(x=>x.dup).length*DUP_BACK;
+  card.innerHTML='<b>10連の結果</b><small>ダブりで '+refund+'メダル もどったよ</small><div class="ten-grid"></div><div class="prize-info"></div>';
+  const info=card.lastElementChild;
+  for(const x of list){
+    const b=document.createElement('button');b.type='button';
+    b.innerHTML=ART.cap(x.c.id,x.c.color)+'<b>'+stars(x.c.rarity)+'</b><small>'+(x.dup?'+20':'NEW')+'</small>';
+    b.className=x.c.rarity===3?'rare':'';
+    b.setAttribute('aria-label',x.c.name+' '+(x.dup?'ダブり':'新しく獲得'));
+    b.onclick=()=>{
+      for(const other of b.parentNode.children)other.setAttribute('aria-pressed',String(b===other));
+      info.replaceChildren(x.c.name+(x.forced?'　★3確定！':''),capHow(x.c));
+    };
+    card.querySelector('.ten-grid').append(b);
+    if(x.c===result.c&&x.forced===result.forced)b.click();
+  }
+  $('gres').append(card);
+  if(result.c.rarity===3)confetti(el);
 }
 const stars = (n) => '★'.repeat(n);
 // キャップのこうかを短く2行で（一覧用）
@@ -6112,32 +6426,34 @@ function drawMachine(disabled) {
     </svg></div></div>`;
 }
 // A timeout can follow a successful debit. Retry only with the same request and revision.
-async function drawCloud(){
+async function drawCloud(count){
   if(navigator.onLine===false)throw Error('network');
   await pushCloud();
   const c=save.cloud;
   if(!c||c.dirty||cloudError==='changed')throw Error('changed');
   if(!c.pendingDraw){
-    c.pendingDraw=requestToken();
+    c.pendingDraw=requestToken();save.cloud.pendingCount=count;
     try{localWrite(save)}catch{throw Error(staleTab?'tab':'storage')}
   }
-  const receipt=await cloudRequest('draw',{request:c.pendingDraw,rev:c.rev});
+  const receipt=await cloudRequest('draw',{request:c.pendingDraw,rev:c.rev,count:c.pendingCount||1});
   if(save.cloud!==c||c.dirty||receipt.rev!==c.rev+1)throw Error('changed');
-  const cap=RULES.CAPS.find(x=>x.id===receipt.cap);
-  if(!cap)throw Error('format');
-  const {medals,caps}=receipt.data;
-  persistCloud({...save,medals,caps,cloud:{rev:receipt.rev,at:receipt.at,dirty:false}});
-  return {c:cap,dup:receipt.dup};
+  const prizes=receipt.prizes||[{cap:receipt.cap,dup:receipt.dup}];
+  if(prizes.length!==(c.pendingCount||1)||prizes.some(x=>RULES.capOf(x.cap).id!==x.cap))throw Error('format');
+  const {medals,caps,pity}=receipt.data;
+  persistCloud({...save,medals,caps,pity:pity||0,cloud:{rev:receipt.rev,at:receipt.at,dirty:false}});
+  return prizeSummary(prizes);
 }
 function gacha(result) {
   playScene('gacha');
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
   const el = sheet(`<h2>キャップガチャ</h2>
     <div class="gtop"><small>1回 ${GACHA_COST}メダル　かぶったら ${DUP_BACK}メダル もどる${save.cloud?'　通信が必要です':''}</small></div>
+    <div class="pity" id="pity"><span>★★★ 確定まで あと ${20-(save.pity||0)}回</span><progress max="20" value="${save.pity||0}"></progress></div>
     ${drawMachine(save.medals < GACHA_COST)}
     <button class="gpeekw" id="gpeekw"><span>キャップずかん <b>${all.filter((c) => hasCap(c.id)).length} / ${all.length}</b> ▶</span><div class="gpeek" id="gpeek"></div></button>
     <div id="gres"></div>
     <button class="btn" id="spin" ${save.medals < GACHA_COST ? 'disabled' : ''}>回す（${GACHA_COST}メダル）<small class="left">あと ${Math.floor(save.medals / GACHA_COST)}回 回せる</small></button>
+    <button class="btn sub" id="ten" ${save.medals<500||save.cloud?.pendingDraw?'disabled':''}>10連で回す（500メダル）</button>
     <p class="gnote">メダルは対戦でもらえる（勝つと +40・負けても +10）<br>出やすさ ★ 50%・★★ 35%・★★★ 15%</p>
     <button class="linkbtn" id="odds">キャップごとの 出る確率</button>
     <button class="btn sub" id="back">もどる</button>`);
@@ -6149,7 +6465,7 @@ function gacha(result) {
   if (result) el.querySelector('#gpeekw').style.display = 'none';
   gachaTail(el, result);
   if (save.medals < GACHA_COST) el.querySelector('#spin').textContent = `メダルが足りない（あと ${GACHA_COST - save.medals}）`;
-  if(save.cloud?.pendingDraw)$('spin').textContent='前の抽選結果を確認する';
+  if(save.cloud?.pendingDraw){$('spin').disabled=false;$('spin').textContent=(save.cloud.pendingCount===10?'10連の':'前の')+'抽選結果を確認する'}
 }
 function capBook() {
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
@@ -6172,14 +6488,19 @@ function capBookRows(el, all) {
 }
 function gachaTail(el, result) {
   if (result) {
-    showGot(el, result); el.querySelector('#gm').style.display = 'none';
+    if(result.list?.length===10)showTen(el,result);else showGot(el,result); el.querySelector('#gm').style.display = 'none';
     const put = document.createElement('button'); put.className = 'btn'; put.id = 'put'; put.innerHTML = AI('pencil', '#3a2716') + 'えんぴつにつける';
     put.onclick = () => (save.custom && save.custom.length ? makerList() : editPencil(null));
     el.querySelector('#spin').before(put); el.querySelector('#spin').classList.add('sub'); el.querySelector('#spin').textContent = `もう1回（${GACHA_COST}メダル）`; }
   el.querySelector('#back').onclick = menu;
-  el.querySelector('#spin').onclick = async () => {
+  const ten=el.querySelector('#ten');
+  ten.onclick=()=>spin(10);
+  el.querySelector('#spin').onclick=()=>spin(save.cloud?.pendingCount||1);
+  async function spin(count){
     const btn = el.querySelector('#spin');
-    if (btn.disabled || save.medals < GACHA_COST) return;
+    if(btn.disabled||(!save.cloud?.pendingDraw&&save.medals<count*GACHA_COST))return;
+    ten.disabled=true;
+    el.querySelector('#gknob').disabled=true;
     btn.disabled = true;
     btn.textContent = '抽選中…';
     el.querySelector('#put')?.remove();
@@ -6187,27 +6508,34 @@ function gachaTail(el, result) {
     el.querySelector('.gflash')?.remove();
     el.classList.remove('gwin1','gwin2','gwin3');
     el.querySelector('#gm').style.removeProperty('display');
-    let c,dup;
+    let outcome;
     if(save.cloud){
       const disabled=[...el.querySelectorAll('button:enabled')];
       disabled.forEach(b=>b.disabled=true);
-      try{({c,dup}=await drawCloud())}
+      try{outcome=await drawCloud(count)}
       catch(e){
         if(!btn.isConnected)return;
         const reason=syncErrors[e.message]?e.message:'network';
         if(reason==='changed'||reason==='funds'){
-          delete save.cloud.pendingDraw;cloudNotice('changed');store();
+          delete save.cloud.pendingDraw;delete save.cloud.pendingCount;cloudNotice('changed');store();
           btn.textContent='共通アカウントで同期する';btn.onclick=cloudHome;
         }else btn.textContent=save.cloud.pendingDraw?'抽選結果をもう一度確認':'もう一度試す';
-        btn.disabled=false;toast(syncErrors[reason]);return;
+        el.querySelector('#gknob').disabled=false;ten.disabled=!!save.cloud?.pendingDraw||save.medals<500||reason==='changed'||reason==='funds';btn.disabled=false;toast(syncErrors[reason]);return;
       }finally{disabled.forEach(b=>b.disabled=false)}
       if(!btn.isConnected)return;
     }else{
-      save.medals-=GACHA_COST;
-      c=rollCap();dup=hasCap(c.id);
-      if(dup)save.medals+=DUP_BACK;else save.caps.push(c.id);
-      store();
+      const next={...save,caps:save.caps.slice()};
+      outcome=prizeSummary(RULES.spinBatch(next,count));
+      try{localWrite(next)}catch{gacha();toast('端末に保存できません。空き容量を確認してね');return}
+      save=next;
     }
+    const {c,list}=outcome;
+    const pity=el.querySelector('#pity');
+    if(c.rarity===3){
+      pity.classList.add('golden');
+      pity.textContent=list.some(x=>x.forced)?'★3確定！　金のカプセル':'★★★　スーパーレア！';
+      [660,880,1320].forEach((v,i)=>tone(v,.18,'triangle',.09,0,.22*i));
+    }else pity.querySelector('span').textContent=count===10?'10連 抽選中…':'抽選中…';
     const balance=el.querySelector('.tmedal');
     if(balance)balance.innerHTML='<i class="coin"></i> '+save.medals;
     btn.classList.remove('sub');
@@ -6223,7 +6551,7 @@ function gachaTail(el, result) {
       cap.className = 'prize-ball open';
       if (c.rarity === 3) fanfare(); else [523, 659, 784].forEach((f, k) => tone(f, 0.14, 'triangle', 0.1, 0, k * 0.08));
       buzz(60);
-      setTimeout(() => { if (cap.isConnected) gacha({ c, dup }); }, 650);
+      setTimeout(() => { if (cap.isConnected) gacha(outcome); }, 650);
     }, 1100);
   };
 }
@@ -6243,7 +6571,13 @@ function showGot(el, { c, dup }) {
 
 function book() {
   const el = sheet(`<h2>えんぴつずかん ${save.owned.length} / ${D.PENCILS.length}</h2><div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
-  for (const p of D.PENCILS) el.querySelector('#lst').appendChild(pencilRow(p, save.owned.includes(p.id)));
+  $('lst').innerHTML='<div class="club-box"><b>えんぴつの熟練度</b><small>最後まで戦うと＋1戦。3・10・30・60戦で、はじいたときの星が増えます。強さは変わりません。</small></div>';
+  for(const p of [...(save.custom||[]),...D.PENCILS]){
+    const owned=save.owned.includes(p.id)||(save.custom||[]).includes(p);
+    const row=pencilRow(p,owned);
+    if(owned&&!xpOf(p.id).uses)row.insertAdjacentHTML('beforeend',xpTag(p.id));
+    $('lst').appendChild(row);
+  }
   el.querySelector('#back').onclick = menu;
 }
 
@@ -6287,7 +6621,7 @@ function pick(who, chosen) {
   const lead = mode === 'two' ? ((who === 0 ? '<p class="pbadge p1">' + PDOT(0) + ' <span class="pnm"></span> がえらぶ</p>' : '<p class="pbadge p2">' + PDOT(1) + ' こうたい！ <span class="pnm"></span> がえらぶ</p>') +
       `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
       (who === 0 ? '<p class="lead">1台を2人でこうたいして使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">${PDOT(0)} ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
-    : mode === 'online' ? '<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
+    : mode === 'online' ? net.seek?.t==='cup'?'<p class="lead">放課後カップで使う1本を選んでね</p>':'<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
     : !rival ? '<p class="lead">オンラインで つかうえんぴつをタップしてね</p>'
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかうえんぴつをタップしてね</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか など', 'キャップの面。出るとキャップが強くなる']];
@@ -6318,6 +6652,7 @@ function pick(who, chosen) {
     if (false) { const t = document.createElement('span'); t.className = 'rec'; t.innerHTML = AI('star', '#3a2716') + 'おすすめ'; r.prepend(t); r.classList.add('recd'); }
     if (mode === 'online' && owned) { r.dataset.pid = p.id; r.querySelector('.tag').textContent = 'えらぶ'; }
     r.onclick = () => {
+      if(mode==='online'&&net.seek?.t==='cup')return onlineSeek([p]);
       if (mode === 'online') return toggleTwo(p, r);
       const c = chosen.concat([p]);
       if (mode === 'two' && who === 0) return pick(1, c);
@@ -6335,6 +6670,7 @@ function pick(who, chosen) {
     el.querySelector('#lst').appendChild(mb);
   }
   el.querySelector('#back').onclick = campusRun ? campusBack : mode === 'online' ? (net.seek?.t==='friend'?friendsPage:online) : mode === 'two' ? menu : rivals;
+  if(mode==='online'&&net.seek?.t==='cup'){$('back').onclick=cupPageOnline;return}
   if (mode === 'online') {
     // オンライン: 2本えらんで持ちこむ（相手の2本を見てから、使う1本を決める）
     const bar = document.createElement('div'); bar.className = 'twobar';
@@ -6700,6 +7036,8 @@ function end() {
   playScene(null);
   state = 'end'; hud(); $('quit').classList.add('hidden');
   const win = sides[1].hp <= 0 && sides[0].hp > 0;
+  usePencil(sides[0].base.id);
+  if(mode==='two'&&sides[1].base.id!==sides[0].base.id)usePencil(sides[1].base.id);
   if (mode === 'two') {
     const w = sides[0].hp > 0 ? 0 : 1;
     logMove('two');
@@ -6738,6 +7076,7 @@ function end() {
     const fu = faceURL(rival.name, win ? 'sad' : 'happy');
     const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${win ? 'かち！' : 'まけ…'}</h1>${fu ? `<div class="resface ${win ? 'win' : 'lose'}"><img src="${fu}" alt=""><span class="bub"><small>${esc(rival.name)}</small>${win ? 'くやしい〜！ つぎは負けないぞ' : 'いい勝負！ またやろう'}</span></div>` : ''}<div class="rescard"><p>vs ${lap === 2 ? '2周目 ' : ''}${rival.name}（${byId(rival.pencil).name}${lap === 2 ? '＋' + RULES.capOf(rival.cap2).name : ''}）</p><p class="mgain"><i class="coin"></i> +<span class="cnt" data-n="${gain}">${gain}</span><small>いま ${save.medals}</small></p></div>${win ? '' : `<p class="tip">${AI('bulb', '#ffe066')}${TIPS[(Math.random() * TIPS.length) | 0]}</p>`}<div id="gotBox"></div>
       <div class="list"><button class="btn" id="again">${win ? '次の相手へ' : 'もういちど'}</button><button class="btn sub" id="back">メニュー</button></div>`);
+    el.querySelector('#again').parentElement.insertAdjacentHTML('beforebegin',xpTag(sides[0].base.id,true));
     if (got) {
       const g = document.createElement('div'); g.className = 'get';
       g.innerHTML = '<b class="gotT">' + AI('party', '#e98a12') + esc(got.name) + ' ゲット！</b>';
