@@ -1486,6 +1486,28 @@ body.dueling #sheet.ov{z-index:6}
  .sheet.menu .first-games :is(#mCampus,#mRival){padding-block:4px;font-size:14px}
  .sheet.menu .first-games .mi[style],.sheet.menu .first-games svg{width:30px;height:30px}
 }
+/* Shared tap targets and narrow-device support */
+.cloudbox [data-history] span,.cloud-state small{min-width:0;overflow-wrap:anywhere}
+.cloudbox [data-history] small{white-space:normal}
+@media(pointer:coarse),(max-width:480px){
+  .sheet button, .sheet .setrow,.sheet .club-chip,.sheet .tback,.sheet .fav-key{touch-action:manipulation}
+  .sheet .club-chip,.sheet .tback,.sheet .fav-key,.sheet .setrow,.duel-pause{min-height:44px;min-width:44px}
+  .sheet .favorite-pair{grid-template-columns:minmax(0,1fr) 44px}
+  .sheet input:not([type=range]),.sheet textarea{font-size:16px!important;scroll-margin-block:86px}
+  .sheet.solid{scroll-padding-block:calc(var(--st) + 70px) calc(var(--sb) + 28px)}
+  .sheet .club-actions{flex-wrap:wrap}
+  .sheet .club-chip{line-height:1.3;padding-inline:6px}
+  .sheet .mbooks .btn.book{min-height:44px}
+}
+@media(max-width:359px){
+ .sheet .topbar h2{font-size:15px}
+ .sheet .club-split .btn{font-size:13px;white-space:normal}
+ .sheet .topbar .tmedal{padding:5px 7px;font-size:13px}
+ .sheet .favorite-pair .row.pc .ph{flex-wrap:wrap}
+ .sheet .favorite-pair .row.pc .ph b{font-size:14px}
+ .sheet .favorite-pair .row.pc .ph .tag{font-size:11px}
+ .toprow{gap:5px}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -2621,7 +2643,28 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- 記録（この端末だけ） ----------
 let save = { owned: D.START.slice(), beaten: [] };
-try { const s = JSON.parse(localStorage.getItem('enpitsu-battle-v2') || 'null'); if (s && s.owned) save = s; } catch (e) {}
+const saveKey='enpitsu-battle-v2', mirrorKey=saveKey+'-recovery';
+let recovered=false,writeFailed=false;
+function validSave(s){
+  return s&&Array.isArray(s.owned)&&Array.isArray(s.beaten)&&
+    (!s.custom||Array.isArray(s.custom)&&s.custom.every(p=>p&&Array.isArray(p.faces)))&&
+    (!s.cloud||s.net?.id&&s.net?.secret&&Number.isSafeInteger(s.cloud.rev));
+}
+function readSave(raw){
+  try{const s=JSON.parse(raw);return validSave(s)?s:null}catch{return null}
+}
+try{
+  const raw=localStorage.getItem(saveKey),primary=readSave(raw);
+  if(primary)save=primary;
+  else if(raw!==null){
+    const backup=readSave(localStorage.getItem(mirrorKey));
+    if(backup){save=backup;recovered=true}
+  }
+}catch{writeFailed=true}
+function clearDevice(){
+  localStorage.removeItem(mirrorKey);
+  localStorage.removeItem(saveKey);
+}
 (save.custom || []).forEach((x) => { if (x.name === 'じぶんのえんぴつ') x.name = 'つくったえんぴつ'; });
 const AI = (id, color) => `<i class="ai">${ART.mark(id, color)}</i>`;
 const PDOT = (i) => `<i class="pdot p${i}">${i + 1}P</i>`;
@@ -2649,11 +2692,29 @@ const rivalPencil = (rv) => {
   return Object.assign({}, p, { cap: rv.cap2, item: rv.cap2Item || null, faces });
 };
 // Only opt-in profiles sync progress. Block keys are shared for the duration of a connection.
-const saveKey='enpitsu-battle-v2';
 let syncTimer, pushing, cloudError='', cloudLast='', staleTab=false;
+function designState(s){
+  return {custom:s.custom||[],favorites:s.favorites||[],kits:s.kits||[]};
+}
 function localWrite(next){
   if(staleTab)throw Error('tab');
-  localStorage.setItem(saveKey,JSON.stringify(next));
+  try{
+    const prior=readSave(localStorage.getItem(saveKey));
+    if(prior&&prior.net?.id!==next.net?.id)localStorage.removeItem(mirrorKey);
+    if(next.cloud||(prior&&prior.net?.id!==next.net?.id))delete next.localDesigns;
+    else if(prior&&JSON.stringify(designState(prior))!==JSON.stringify(designState(next))){
+      next.localDesigns=[{at:Date.now(),...designState(prior)},...(prior.localDesigns||[])].slice(0,5);
+    }
+    const raw=JSON.stringify(next);
+    try{localStorage.setItem(saveKey,raw)}
+    catch{localStorage.removeItem(mirrorKey);localStorage.setItem(saveKey,raw)}
+    // A duplicate only repairs a damaged primary record. Never reinstate a missing or signed-out account.
+    try{localStorage.setItem(mirrorKey,raw)}catch{localStorage.removeItem(mirrorKey)}
+    writeFailed=false;
+  }catch(e){
+    if(!writeFailed){writeFailed=true;queueMicrotask(()=>{fault('storage');toast('保存できません。端末の空き容量を確認してね')})}
+    throw e;
+  }
 }
 function pencilPrefs(s){
   const allowed=new Set([...(s.owned||[]),...(s.custom||[]).map(p=>p.id)]);
@@ -2747,6 +2808,7 @@ const syncErrors={
 };
 function cloudNotice(error){
   cloudError=error;
+  if(error==='network'||error==='inventory')fault('sync');
   if($('cloudSubtitle'))$('cloudSubtitle').textContent=syncMessage();
   if($('syncLabel'))$('syncLabel').textContent=syncMessage();
 }
@@ -2833,7 +2895,7 @@ function startCloud(){
   addEventListener('online',backgroundSync);
   addEventListener('storage',event=>{
     if(event.key!==saveKey)return;
-    if(!save.cloud){try{if(!JSON.parse(event.newValue||'null')?.cloud)return}catch{return}}
+    if(event.newValue!==null){if(!save.cloud){try{if(!JSON.parse(event.newValue||'null')?.cloud)return}catch{return}}}
     staleTab=true;clearTimeout(syncTimer);cloudNotice('tab');toast(syncErrors.tab);
   });
   document.addEventListener('visibilitychange',()=>{
@@ -2852,6 +2914,30 @@ if (!save.net) {
   save.net = { id: (crypto.randomUUID ? crypto.randomUUID() : r(32)), secret: r(40), name: '' }; store();
 }
 const net = { ws: null, open: false, me: null, match: null, bot: false, q: [], onMsg: null, rng: null, cb: null, waitEquip: null, endMsg: null, paid: false, retry: 0 };
+const faultLabels={script:'ゲームの実行',promise:'処理の中断',storage:'端末への保存',sync:'クラウド同期',reconnect:'対戦の復帰',latency:'通信の遅れ'};
+const faultCounts=new Map(),lastFault=new Map();
+function fault(kind){
+  if(!Object.hasOwn(faultLabels,kind))return;
+  const now=Date.now();
+  faultCounts.set(kind,(faultCounts.get(kind)||0)+1);
+  if(!save.shareDiagnostics||now-(lastFault.get(kind)||0)<60000)return;
+  lastFault.set(kind,now);
+  fetch(API+'/api/diagnostics',{method:'POST',body:JSON.stringify({kind}),credentials:'omit',
+    referrerPolicy:'no-referrer',redirect:'error',keepalive:true,headers:{'Content-Type':'application/json'}}).catch(()=>{});
+}
+window.addEventListener('error',()=>fault('script'));
+window.addEventListener('unhandledrejection',()=>fault('promise'));
+function diagnosticPage(){
+  const issues=[...faultCounts].map(([k,n])=>faultLabels[k]+'　'+n+'件').join('<br>');
+  cloudPanel('動作チェック','<div class="cloud-state"><b>起動してからの記録</b><small>'+ (issues||'エラーは検出されていません')+'</small></div>'+
+    '<p>直近の通信の往復時間　'+(net.rtt?Math.round(net.rtt)+' ms':'未計測')+'</p>'+
+    '<button class="setrow" id="shareIssues"><span>不具合の種類を自動送信</span><b></b></button>'+
+    '<p>オンにすると、発生した不具合の種類だけを送信します。名前・入力内容・対戦記録は含みません。いつでもオフにできます。</p>',settings);
+  const btn=$('shareIssues');
+  const paint=()=>{btn.setAttribute('aria-pressed',String(!!save.shareDiagnostics));btn.querySelector('b').textContent=save.shareDiagnostics?'オン':'オフ'};
+  btn.onclick=()=>{save.shareDiagnostics=!save.shareDiagnostics;store();paint()};
+  paint();
+}
 const grand = () => (mode === 'online' && net.rng ? net.rng() : Math.random());
 const netSend = (v) => { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(v)); };
 // 対戦の手を送る。人どうしは自分が転がす番のときだけ。Bot 戦は両方の手を自分の画面が出す
@@ -2864,9 +2950,9 @@ function netConnect(cb) {
   if (net.ws && net.ws.readyState <= 1) { if (net.open) cb && cb(); else net.cb = cb; return; }
   let ws;
   try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { if(net.retrying)return; net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
-  net.ws = ws; net.open = false; net.cb = cb; net.pingAt=0;
+  net.ws = ws; net.open = false; net.cb = cb; net.pingAt=0;net.heard=performance.now();net.slow=0;net.rtt=0;
   ws.onopen = () => ws.send(JSON.stringify({ t: 'hello',allowWatch:!!save.allowWatch,resume:save.net.liveId, blocks:blockKeys().slice(-300), simul:1, cloud:!!save.cloud, id: save.net.id, secret: save.net.secret, name: save.net.name, ...onlineIcon() }));
-  ws.onmessage = (e) => { if(net.ws!==ws)return; net.pingAt=0;let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
+  ws.onmessage = (e) => { if(net.ws!==ws)return; net.heard=performance.now();let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
   ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
   ws.onclose = event => {
     if(net.ws!==ws)return;
@@ -2879,7 +2965,7 @@ function netConnect(cb) {
 }
 function netOn(m) {
   if(m.t==='stamp')return showStamp(m);
-  if(m.t==='pong')return;
+  if(m.t==='pong')return pong(m);
   if(m.replaced&&(net.match||net.draft||net.retrying))return recoveryEnd(m.msg,true);
   if(m.t==='resume_missing')return recoveryEnd('');
   if(net.retrying&&m.t==='error')return recoveryEnd(m.msg,true);
@@ -2942,8 +3028,6 @@ function fit() {
   V.x0 = -offX / scale; V.x1 = (cw - offX) / scale; V.y0 = -offY / scale; V.y1 = (ch - offY) / scale;
 }
 const ro = new ResizeObserver(fit); ro.observe(document.body);
-window.addEventListener('resize', fit);
-window.addEventListener('orientationchange', () => setTimeout(fit, 200));
 
 // ---------- 音 ----------
 // Keep the score in the standalone game. Render off the game loop on mobile.
@@ -3651,6 +3735,7 @@ function drawDesk() {
 
 // ---------- えんぴつの動き ----------
 function resetPencil(side) {
+  cancelFlick();
   pen = { side, body: null, th: G.th, y: START_Y, drag: 0, falling: 0, hop: 0, glow: 0, shown: 0, ticks: 0, ints: [], intsJ: 0 };
 }
 const ev = {
@@ -5030,7 +5115,7 @@ function onlineSides(m) {
 }
 function onlineReset(m) {
   net.nextStamp=0;
-  if (m.simul) m.clockOffset=m.now-Date.now();
+  if (m.simul) m.clockOffset=serverOffset(m.now);
   net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed);
   net.endMsg = null; net.paid = false; net.waitEquip = null; net.localEnd = false; net.again = false;
   mode = 'online'; net.onMsg = null; desk = E.deskOf(m.desk).stage;   // 対戦ごとにランダムな机
@@ -5223,12 +5308,12 @@ function recoveryEnd(note,replaced=false){
 function retryNow(){
   if(!net.retrying)return;
   const left=Math.ceil((net.retryUntil-Date.now())/1000);
-  if(left<=0)return recoveryEnd('通信を回復できませんでした。オンライン対戦を開くと、接続と対戦結果を確認できます。');
+  if(left<=0){fault('reconnect');return recoveryEnd('通信を回復できませんでした。オンライン対戦を開くと、接続と対戦結果を確認できます。');}
   if($('retryTime'))$('retryTime').textContent=(navigator.onLine?'つなぎ直しています':'通信がオフラインです')+'　あと '+left+' 秒';
   if(navigator.onLine===false||Date.now()<net.nextTry)return;
   if(net.ws&&Date.now()-net.attemptAt<5000)return;
   detachSocket();
-  net.attemptAt=Date.now();net.nextTry=Date.now()+Math.min(4000,500*2**net.attempts++);
+  net.attemptAt=Date.now();net.nextTry=Date.now()+Math.min(4000,500*2**net.attempts++)*(.85+Math.random()*.3);
   netConnect();
 }
 function onlineDropped(){
@@ -5251,10 +5336,32 @@ function reconnectActive(){
 }
 addEventListener('offline',reconnectActive);
 addEventListener('online',()=>{if(net.retrying){net.nextTry=0;retryNow()}});
+function serverOffset(serverTime){
+  return serverTime-Date.now()+Math.min(500,(net.rtt||0)/2);
+}
+function pong(m){
+  if(!net.pingAt||m.seq!==net.seq)return;
+  const sample=Math.max(0,performance.now()-net.pingAt);
+  net.pingAt=0;
+  if(document.hidden||sample>8500)return;
+  net.rtt=net.rtt?net.rtt*.75+sample*.25:sample;
+  if(sample>=450){
+    if(++net.slow===2){toast('通信が遅れています。少し早めにはじいてね');fault('latency')}
+  }else net.slow=0;
+  // Discard delayed clock corrections rather than jumping a moving pencil.
+  if(sample<800&&Number.isFinite(m.now)&&duelView&&net.match){
+    const drift=serverOffset(m.now)-duelView.offset;
+    duelView.offset+=Math.max(-80,Math.min(80,drift));
+    net.match.clockOffset=duelView.offset;
+  }
+}
 function pulse(){
   if(net.retrying||!(net.match||net.draft)||!net.open||net.endMsg)return;
-  if(net.pingAt&&Date.now()-net.pingAt>8500)return reconnectActive();
-  if(!net.pingAt){net.pingAt=Date.now();netSend({t:'ping'})}
+  if(net.pingAt&&performance.now()-net.pingAt>8500){
+    if(performance.now()-net.heard>8500)return reconnectActive();
+    net.pingAt=0;
+  }
+  if(!net.pingAt){net.pingAt=performance.now();net.seq=(net.seq||0)+1;netSend({t:'ping',seq:net.seq})}
 }
 setInterval(pulse,3500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulse()});
@@ -5373,7 +5480,7 @@ function whoMenu(p, back) {
   el.querySelector('#back').onclick = () => { net.onMsg = null; back(); };
 }
 // ---------- せってい ----------
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
 // Device linking is separate from the six-character private match code.
 function cloudDate(at){
@@ -5528,6 +5635,55 @@ function identityReturn(){
   if(!/^[\w-]{43}$/.test(receipt))return cancel(syncErrors.provider);
   identityPreview(info,receipt).catch(e=>cancel(syncErrors[e.message]||syncErrors.network));
 }
+async function designHistory(){
+  const cloud=save.cloud,back=cloud?cloudHome:settings;
+  const box=cloudPanel('えんぴつを復元','<p id="designWait">履歴を確認中…</p>',back);
+  let rows=save.localDesigns||[];
+  if(cloud){
+    try{
+      if(cloud.pendingDraw)throw Error('drawPending');
+      await pushCloud();
+      if(!box.isConnected)return;
+      const r=await cloudRequest('history');
+      if(staleTab||save.cloud?.dirty||save.cloud?.rev!==r.rev)throw Error('changed');
+      rows=r.history;
+    }catch(e){
+      if(!box.isConnected)return;
+      $('designWait').textContent=e.message==='drawPending'?'先にガチャの抽選結果を確認してね。':syncErrors[e.message]||syncErrors.network;
+      return;
+    }
+  }
+  if(!box.isConnected)return;
+  const rev=save.cloud?.rev;
+  $('designWait').textContent='自作えんぴつ・お気に入り・対戦セットを変更前の状態に戻せます。'+(cloud?'クラウド':'この端末')+'に最大5件保存します。';
+  if(!rows.length){$('cloudMsg').textContent='まだ変更履歴はありません。';return}
+  for(const [i,r] of rows.entries()){
+    const b=document.createElement('button');b.className='setrow';b.dataset.history=i;
+    b.innerHTML=`<span>${cloudDate(r.at)}　自作 ${r.custom.length}本<small>${esc(r.custom.map(p=>p.name).join('、')||'自作なし')}　★ ${r.favorites.length}　セット ${r.kits.filter(x=>x.length).length}</small></span><b>確認 ›</b>`;
+    b.onclick=()=>{
+      const desc=x=>esc(x.custom?.map(p=>p.name).join('、')||'自作なし');
+      const panel=cloudPanel('復元内容の確認',`<div class="cloud-state"><b>現在</b><small>${desc(save)}</small></div>
+        <div class="cloud-state"><b>${cloudDate(r.at)} に戻す</b><small>${desc(r)}　★ ${r.favorites.length}　セット ${r.kits.filter(x=>x.length).length}</small></div>
+        <p>自作えんぴつ・お気に入り・対戦セットを入れ替えます。メダル・獲得済みの持ち物・戦績・物語の進みはそのままです。</p>
+        <button class="btn" id="restoreDesigns">この内容で復元する</button>
+        <button class="btn sub" id="restoreCancel">やめる</button>`,designHistory);
+      $('restoreCancel').onclick=designHistory;
+      cloudAct('restoreDesigns',async()=>{
+        if(staleTab||save.cloud?.rev!==rev||save.cloud?.dirty)throw Error('changed');
+        if(cloud){
+          const result=await cloudRequest('restore',{source:r.rev,rev});
+          if(!panel.isConnected||staleTab||save.cloud?.rev!==rev||save.cloud?.dirty)throw Error('changed');
+          takeProgress(result);
+        }else{
+          const next={...save,...designState(r)};
+          localWrite(next);save=next;
+        }
+        back();toast('えんぴつを復元しました');
+      });
+    };
+    box.insertBefore(b,$('cloudMsg'));
+  }
+}
 function cloudHome(){
   if(staleTab){
     cloudPanel('共通アカウント','<p>'+syncErrors.tab+'</p><button class="btn" id="refreshTab">開き直す</button>');
@@ -5559,6 +5715,7 @@ function cloudHome(){
   cloudPanel('共通アカウント',localProfile('クラウド保存中のアカウント')+
     '<div class="cloud-state"><b id="syncLabel">'+syncMessage()+'</b><small>最終保存　'+cloudDate(save.cloud.at)+'</small></div>'+warn+
     '<button class="btn" id="cloudSync">'+(['inventory','changed'].includes(cloudError)?'記録を比べる':'今すぐ同期する')+'</button>'+
+    '<button class="btn sub" id="cloudHistory">えんぴつの変更履歴・復元</button>'+
     '<button class="btn sub" id="cloudIssue">引き継ぎコードを発行</button>'+
     '<p>ほかの端末では「引き継ぎコードを入力」を選んでね。遊ぶ端末を変える前に同期しよう。</p>'+
     '<button class="setrow" id="cloudLogout"><span>この端末からログアウト</span><b>›</b></button>');
@@ -5568,6 +5725,7 @@ function cloudHome(){
     if(r.rev!==save.cloud.rev||cloudError==='inventory')return compareCloud(r);
     cloudNotice('');await pushCloud();cloudHome();$('cloudMsg').textContent='最新の記録です';
   });
+  $('cloudHistory').onclick=designHistory;
   $('cloudIssue').onclick=()=>codeConfirm(false);
   $('cloudLogout').onclick=leaveCloud; identityOptions();
 }
@@ -5738,7 +5896,7 @@ function leaveCloud(){
     await pushCloud();
     await cloudRequest('logout',{rev:save.cloud.rev});
     clearTimeout(syncTimer);delete save.cloud;
-    localStorage.removeItem(saveKey);location.reload();
+    clearDevice();location.reload();
   });
 }
 function settings() {
@@ -5759,6 +5917,8 @@ function settings() {
       <dt>2人の先攻決め</dt><dd>右はスペース、左は↑キー。画面を同時にはじいてもOK</dd></dl>
     </details>
     <button class="setrow" id="sBlock"><span>ブロックした人</span><b>${(save.blocked || []).length}人 ›</b></button>
+    <button class="setrow" id="sRestore"><span>えんぴつの変更履歴・復元<small>自作・お気に入り・対戦セット</small></span><b>›</b></button>
+    <button class="setrow" id="sDiagnostics"><span>動作チェック<small>通信の遅れ・不具合の記録</small></span><b>›</b></button>
     <button class="setrow" id="sContact"><span>お問い合わせ</span><b>›</b></button>
     <a class="setrow" href="${SITE}terms.html" target="_blank" rel="noopener"><span>利用規約</span><b>›</b></a>
     <a class="setrow" href="${SITE}privacy.html" target="_blank" rel="noopener"><span>プライバシーポリシー</span><b>›</b></a>
@@ -5770,6 +5930,7 @@ function settings() {
   el.querySelector('#sAvatar').onclick=avatarEditor;
   $('sCloud').onclick=cloudHome;
   el.querySelector('#sBlock').onclick = blockList;
+  $('sRestore').onclick=designHistory;$('sDiagnostics').onclick=diagnosticPage;
   el.querySelector('#sContact').onclick = contactForm;
   el.querySelector('#sDelNet').onclick = () => confirmBox('オンラインの記録を消す？', 'クラウド保存・連携・レート・戦績を含むアカウントを削除します。引き継ぎコードも使えなくなります。この端末の進み具合は残ります', '消す', () => {
     deleteOnline((ok) => { if (ok) { settings(); toast('オンラインの記録を消しました'); } else failBox(); });
@@ -5777,7 +5938,7 @@ function settings() {
   el.querySelector('#sDelAll').onclick = () => confirmBox('すべてのデータを消す？', 'クラウド保存・連携・オンラインの記録と、この端末のメダル・えんぴつ・キャップ・ライバルの記録を ぜんぶ消します。もどせません', 'ぜんぶ消す', () => {
     deleteOnline((ok) => {
       if (!ok) return failBox();
-      try { localStorage.removeItem('enpitsu-battle-v2'); } catch (e) {}
+      try{clearDevice()}catch{toast('端末の記録が消せませんでした');return}
       location.reload();
     });
   });
@@ -6241,7 +6402,7 @@ function removeDuel() {
 }
 function receiveDuel(msg) {
   if (net.match?.match!==msg.match) return;
-  net.match.clockOffset = msg.now-Date.now();
+  net.match.clockOffset = serverOffset(msg.now);
   Object.assign(net.match,{duel:msg.round,now:msg.now,duelChips:msg.chips});
   if (msg.chips) { net.match.firstSeat=msg.first; net.match.first=msg.first===net.match.seat; }
   if (!duelView) return;
@@ -6288,7 +6449,8 @@ function beginDuel(match) {
     if (mode==='online') card.querySelector('small').insertAdjacentHTML('afterbegin',netIcon(isMe?null:match.opp));
     if (!isMe && mode!=='two') return;
     const lane=root.querySelectorAll('.duel-field>div')[col]; let drag;
-    lane.onpointerdown=e=>{if(drag || !v.round || v.round.lanes[seat].launch)return;
+    lane.cancelDrag=()=>{drag=null};
+    lane.onpointerdown=e=>{if(paused||e.button!==0||drag || !v.round || v.round.lanes[seat].launch)return;
       audio();lane.setPointerCapture(e.pointerId);drag={id:e.pointerId,y:e.clientY,time:performance.now(),points:[[e.clientY,performance.now()]]};};
     lane.onpointermove=e=>{if(drag?.id===e.pointerId){drag.points.push([e.clientY,performance.now()]);if(drag.points.length>14)drag.points.shift();}};
     lane.onpointercancel=lane.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
@@ -6299,7 +6461,7 @@ function beginDuel(match) {
       const travel=distance>=18 && elapsed<1100 ? distance/Math.max(32,elapsed) : 0;
       const speed=Math.max(recent,travel)/FLICK_REF;
       if (distance>=24 && elapsed<900 && speed<=.25) { sendDuel(seat,'throw',{w:3+Math.min(6,distance/24)}); return; }
-      const w = BattleInput.flick(speed);
+      const w = distance>=12?BattleInput.flick(speed):0;
       if(w)sendDuel(seat,'throw',{w});
     };
     const group=document.createElement('div'), caption=document.createElement('small');group.append(caption);
@@ -7351,7 +7513,21 @@ function controlsFrom(type) {
   if(changed)fit();
   document.body.classList.toggle('pad-nav',type==='pad');
 }
-function cancelControls() { holds.clear(); padStates.clear(); }
+let flickId=null;
+function cancelFlick(){
+  if(pen)pen.drag=0;
+  flickId=null;pts.length=0;
+}
+function cancelControls(){
+  holds.clear();padStates.clear();cancelFlick();
+  if(duelView)for(const lane of duelView.root.querySelectorAll('.duel-field>div'))lane.cancelDrag?.();
+}
+function viewportChanged(){
+  cancelControls();fit();
+}
+window.addEventListener('resize',viewportChanged);
+window.addEventListener('orientationchange',()=>{viewportChanged();setTimeout(fit,200)});
+window.addEventListener('pagehide',cancelControls);
 window.addEventListener('blur',cancelControls);
 document.addEventListener('visibilitychange',cancelControls);
 window.addEventListener('pointerdown',()=>{ controlsFrom('touch'); if(mode!=='two'||!duelView) holds.clear(); },true);
@@ -7448,29 +7624,30 @@ const pts = [];
 const FLICK_REF = 0.93;   // 指の速さを強さに直す割合（机の拡大の大きさによらない）
 const canFlick = () => state === 'aim' && sides[turn] && sides[turn].human;
 cv.addEventListener('pointerdown', (e) => {
-  if (!canFlick() || !boardVisible() || pen.drag) return;
-  audio(); cv.setPointerCapture(e.pointerId);
+  if (e.button!==0||!pen||flickId!==null||!canFlick() || !boardVisible() || pen.drag) return;
+  audio(); cv.setPointerCapture(e.pointerId); flickId=e.pointerId;
   pts.length = 0; pts.push({ y: e.clientY, t: performance.now() }); pen.drag = 0.001;
 });
 cv.addEventListener('pointermove', (e) => {
-  if (!pen || !pen.drag || state !== 'aim') return;
+  if (e.pointerId!==flickId||!pen || !pen.drag || state !== 'aim') return;
   pts.push({ y: e.clientY, t: performance.now() }); if (pts.length > 14) pts.shift();
   pen.drag = Math.max(-30, Math.min(12, (e.clientY - pts[0].y) / scale)) || 0.001;
 });
 const release = (e) => {
-  if (!pen || !pen.drag || state !== 'aim') return;
+  if(e.pointerId!==flickId)return;
+  if(!pen||!pen.drag||!canFlick()||!boardVisible()||pts[0].y-e.clientY<12)return cancelFlick();
   const now = performance.now(); pts.push({ y: e.clientY, t: now });
   let a = pts[pts.length - 1];
   for (let k = pts.length - 1; k >= 0; k--) { a = pts[k]; if (now - pts[k].t > 90) break; }
   // 上向きの速さ。指の速さ（画面のpx/ms）だけで決める。机を大きく描く画面でも弱くならないように、
   // はじめの版（机が枠の中にあったころ。ふつうのスマホで0.93倍）と同じ割合で直す
   const v = (a.y - e.clientY) / FLICK_REF / Math.max(16, now - a.t);
-  pen.drag = 0;
+  cancelFlick();
   const power = BattleInput.flick(v);
   if (power) launch(power);
 };
 cv.addEventListener('pointerup', release);
-cv.addEventListener('pointercancel', () => { if (pen) pen.drag = 0; });
+for(const event of ['pointercancel','lostpointercapture'])cv.addEventListener(event,e=>{if(e.pointerId===flickId)cancelFlick()});
 
 // ---------- ループ ----------
 let last = performance.now();
@@ -7508,6 +7685,8 @@ function frame(t) {
 }
 controlsFrom(inputType); fit(); menu(); requestAnimationFrame(frame); titleScreen();
 startCloud();
+if(recovered){store();toast('予備の記録から復旧しました')}
+else if(writeFailed)toast('端末の保存設定を確認してね');
 identityReturn();
 // オンライン対戦の途中で閉じた・開きなおした → つないで続きをもらう（サーバーに対戦が残っていれば resume が届く）
 if (save.net.live && Date.now() - save.net.live < 15 * 60 * 1000) {
