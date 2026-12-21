@@ -1320,6 +1320,28 @@ body.dueling #sheet.ov{z-index:6}
 .club-result.win{color:#176345;background:#d5f4dc}.club-result.loss{color:#8e3934;background:#ffe2dd}
 .sheet .club-box .club-active{color:#176345}
 @media(max-width:370px){.sheet .club-chip{padding:6px;font-size:13px}.sheet .club-code{font-size:17px}.sheet .club-box{padding:10px}.club-line{gap:5px}}
+.sheet.menu .how-open{width:max-content!important;position:absolute;top:calc(var(--st) + 11px);left:calc(var(--sl) + 66px);padding:0 11px;min-height:40px;border:2px solid #fff7cd;border-radius:12px;background:#fff5d8;color:#573519;box-shadow:0 3px #92652f55;cursor:pointer;font:inherit;font-size:14px;font-weight:900;z-index:3}
+.sheet.menu .how-open.fresh{background:#ffd54b;border-color:#fff1b4}
+@media(orientation:landscape){.sheet.menu .how-open{left:calc(max(4vw,var(--sl)) + 53px)}}
+@media(max-height:510px){.sheet.menu .how-open{min-height:32px;top:6px}}
+@media(max-width:345px){.sheet.menu .how-open{padding:0 6px;font-size:12px}}
+.sheet .pencil-record summary{font-weight:900;cursor:pointer;color:#225999;padding:4px}
+.pencil-record .club-line{padding:9px 0}
+.pencil-record i{height:32px;width:10px;border-radius:6px}
+.sheet .practice{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%;gap:12px}
+.practice .board{display:block;touch-action:none;width:100%;border:3px solid #83512b;border-radius:16px;box-shadow:0 4px #66421c42;max-height:38svh;cursor:pointer}
+.sheet .practice .lesson{display:grid;gap:12px;width:100%;color:#492d18;text-align:left}
+.practice h3{font-size:20px;margin:0}.practice .lesson-copy{font-size:15px;line-height:1.65;font-weight:800}
+.practice .lesson-tag{padding:5px 10px;border-radius:10px;background:#275caa;color:#fff;justify-self:start;font-size:13px}
+.practice .lesson-hp{height:11px;border-radius:9px;background:#e2d4b8;overflow:hidden}
+.practice .lesson-hp i{background:#289767;display:block;height:100%;transition:width .3s}
+.practice .lesson-result{background:#fff3c5;color:#683c10;padding:11px 12px;border-radius:10px;font-size:15px;line-height:1.5;font-weight:900}
+.practice .btn{width:100%;margin:0}
+@media(orientation:landscape) and (min-width:650px){
+.sheet.solid:has(.practice){--practiceWidth:min(850px,92vw)}
+.sheet.solid .practice{width:var(--practiceWidth)!important;max-width:var(--practiceWidth)!important;grid-template-columns:1fr 1.1fr;gap:18px}
+.practice .board{max-height:67svh}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1444,22 +1466,20 @@ body.dueling #sheet.ov{z-index:6}
   'use strict';
   // 面の種類: atk こうげき / crit かいしん / heal かいふく / guard まもり / miss ミス
   //           charge ためる(次の技2倍) / drain すいとり(与えた半分回復) / poison どく(3ターン6ずつ) / again もういっかい
-  // 大将以外は、えんぴつづくりと同じ決まり（rules.js）で作ってある。強さは balance.js で測った
-  // （物差しのえんぴつ7本との平均勝率: カメ吉48・ツバメ号51 → 1周目のライバル順に 47・48・52・54・57、大将80）
-  // 2周目のライバルは、同じえんぴつにキャップ（RIVALS の cap2）を付け、面を1つ起動の面にする → 54・54・59・58・64、大将79
+  // 対人用の標準7本は tools/check-balance.cjs で先後・机を揃えて比較。大将はライバル戦専用。
   const PENCILS = [
     { id: 'tsubame', name: 'ツバメ号', color: '#2f6fd0', hp: 100, note: 'バランス型。外れが少ない',
       faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] },
     { id: 'kame', name: 'カメ吉', color: '#2f9a58', hp: 100, note: '守り型。ミスがなく、回復とまもりでねばる',
-      faces: [['atk', 20], ['heal', 30], ['guard', 0], ['atk', 30], ['heal', 20], ['atk', 30]] },
+      faces: [['atk', 30], ['heal', 30], ['guard', 0], ['atk', 30], ['heal', 20], ['atk', 30]] },
     { id: 'kaminari', name: 'カミナリ丸', color: '#e3a000', hp: 100, note: 'いっぱつ型。ミス2面、当たれば大きい',
-      faces: [['atk', 50], ['miss', 0], ['atk', 10], ['miss', 0], ['crit', 45], ['atk', 10]] },
+      faces: [['atk', 50], ['miss', 0], ['atk', 20], ['miss', 0], ['crit', 45], ['atk', 10]] },
     { id: 'dokudami', name: 'ドクダミ', color: '#7b4bb3', hp: 100, note: 'どくでじわじわ削る',
-      faces: [['poison', 0], ['atk', 30], ['miss', 0], ['atk', 30], ['poison', 0], ['crit', 45]] },
+      faces: [['poison', 0], ['atk', 40], ['miss', 0], ['atk', 30], ['poison', 0], ['crit', 45]] },
     { id: 'himawari', name: 'ヒマワリ', color: '#e8762b', hp: 100, note: 'すいとりで削りながら回復',
       faces: [['drain', 20], ['heal', 20], ['atk', 20], ['drain', 20], ['miss', 0], ['crit', 45]] },
     { id: 'hayabusa', name: 'ハヤブサ', color: '#1aa3a3', hp: 100, note: 'もういっかいで連続攻撃',
-      faces: [['atk', 20], ['again', 0], ['atk', 30], ['miss', 0], ['atk', 20], ['crit', 45]] },
+      faces: [['atk', 20], ['again', 0], ['atk', 20], ['miss', 0], ['atk', 20], ['crit', 45]] },
     { id: 'oni', name: 'オニ丸', color: '#c8323a', hp: 100, note: 'ためてから大技',
       faces: [['charge', 0], ['atk', 40], ['miss', 0], ['miss', 0], ['crit', 60], ['atk', 30]] },
     { id: 'taisho', name: '大将', color: '#2b2b33', hp: 130, boss: true, note: 'ボス。HP130でミスがない（決まりの外）',
@@ -2485,7 +2505,12 @@ function progress(){
   return {version:1,name:save.net.name,...onlineIcon(),owned:save.owned,beaten:save.beaten,beaten2:save.beaten2,
     medals:save.medals,caps:save.caps,custom:save.custom||[]};
 }
-function logMove(...move){if(save.cloud)(save.cloud.moves??=[]).push(move)}
+function requestToken(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')}
+function logMove(...move){
+  if(!save.cloud)return;
+  if(move[0]==='r'||move[0]==='two')move[4]=requestToken();
+  (save.cloud.moves??=[]).push(move);
+}
 const store=()=>{
   if(save.cloud){
     const current=JSON.stringify(progress());
@@ -2504,6 +2529,7 @@ function syncMessage(){
   return save.cloud.dirty?'保存待ち':'自動保存オン';
 }
 const syncErrors={
+  funds:'メダルが足りません。共通アカウントから同期してね。',
   inventory:'メダルや持ち物を確認できません。同期からクラウドの記録を確認してね。',
   expired:'認証の期限が切れました。もう一度やり直してね。',
   duplicate:'すでに連携されています。別の記録に付け替えることはできません。',
@@ -2539,11 +2565,12 @@ async function cloudRequest(op,extra={}){
   }finally{clearTimeout(timeout)}
 }
 function persistCloud(next){
+  if(next.cloud&&!next.cloud.dirty)next.cloud.base=JSON.parse(JSON.stringify({version:1,name:next.net.name,avatar:next.avatar?.slice(0,8).join('')||onlineIcon().avatar,frame:next.avatar?.[8]??0,medals:next.medals,caps:next.caps,owned:next.owned,custom:next.custom||[],beaten:next.beaten,beaten2:next.beaten2}));
   try{localWrite(next)}catch{throw Error(staleTab?'tab':'storage')}
   save=next;cloudLast=JSON.stringify(progress());cloudNotice('');
 }
 async function pushCloud(revision){
-  if(pushing){await pushing;if(!save.cloud?.dirty)return}
+  while(pushing){await pushing;if(!save.cloud?.dirty)return}
   if(!save.cloud || !save.cloud.dirty)return;
   if(cloudError==='changed' && revision===undefined)throw Error('changed');
   const c=save.cloud,body=JSON.stringify(progress());
@@ -2553,7 +2580,7 @@ async function pushCloud(revision){
       const result=await cloudRequest('save',{moves,rev:revision??c.rev,data:JSON.parse(body)});
       if(save.cloud!==c)return;
       const dirty=JSON.stringify(progress())!==body;
-      persistCloud({...save,cloud:{rev:result.rev,at:result.at,dirty,moves:(c.moves||[]).slice(moves.length)}});
+      persistCloud({...save,cloud:{base:JSON.parse(body),rev:result.rev,at:result.at,dirty,moves:(c.moves||[]).slice(moves.length)}});
       if(dirty){clearTimeout(syncTimer);syncTimer=setTimeout(autoPush,100)}
     }catch(e){
       if(save.cloud===c)cloudNotice(syncErrors[e.message]?e.message:'network');
@@ -2584,7 +2611,7 @@ function takeProgress(result,login){
 }
 async function backgroundSync(){
   const c=save.cloud;
-  if(!c||staleTab||net.match||cloudError==='changed')return;
+  if(!c||c.pendingDraw||staleTab||net.match||cloudError==='changed')return;
   if(c.dirty)return autoPush();
   try{
     const remote=await cloudRequest('read');
@@ -2598,6 +2625,9 @@ async function backgroundSync(){
 }
 function startCloud(){
   cloudLast=JSON.stringify(progress());
+  if(save.cloud&&!save.cloud.dirty&&!save.cloud.base)save.cloud.base=JSON.parse(cloudLast);
+  // Tag any offline results still queued by the preceding release.
+  for(const move of save.cloud?.moves||[])if(['r','two'].includes(move[0])&&!move[4])move[4]=requestToken();
   if(!save.net.live || Date.now()-save.net.live>=15*60*1000)backgroundSync();
   addEventListener('online',backgroundSync);
   addEventListener('storage',event=>{
@@ -2632,18 +2662,31 @@ const canon = (d) => {
 function netConnect(cb) {
   if (net.ws && net.ws.readyState <= 1) { if (net.open) cb && cb(); else net.cb = cb; return; }
   let ws;
-  try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
-  net.ws = ws; net.open = false; net.cb = cb;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', blocks:blockKeys().slice(-300), simul:1, cloud:!!save.cloud, id: save.net.id, secret: save.net.secret, name: save.net.name, ...onlineIcon() }));
-  ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
+  try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { if(net.retrying)return; net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
+  net.ws = ws; net.open = false; net.cb = cb; net.pingAt=0;
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello',resume:save.net.liveId, blocks:blockKeys().slice(-300), simul:1, cloud:!!save.cloud, id: save.net.id, secret: save.net.secret, name: save.net.name, ...onlineIcon() }));
+  ws.onmessage = (e) => { if(net.ws!==ws)return; net.pingAt=0;let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
   ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
-  ws.onclose = () => {
-    if (net.ws === ws) { net.ws = null; net.open = false; }
-    if (mode === 'online' && net.match && state !== 'end' && state !== 'menu') onlineDropped();
-    else if (net.onMsg) net.onMsg({ t: 'closed' });
+  ws.onclose = event => {
+    if(net.ws!==ws)return;
+    net.ws=null;net.open=false;
+    if(event.code===4000&&(net.match||net.draft||net.retrying))return recoveryEnd('ほかの端末で接続しました。この画面では対戦を終了します。',true);
+    if(net.retrying||net.endMsg&&net.match)return;
+    if(mode==='online'&&(net.match||net.draft))onlineDropped();
+    else net.onMsg?.({t:'closed'});
   };
 }
 function netOn(m) {
+  if(m.t==='pong')return;
+  if(m.replaced&&(net.match||net.draft||net.retrying))return recoveryEnd(m.msg,true);
+  if(m.t==='resume_missing')return recoveryEnd('');
+  if(net.retrying&&m.t==='error')return recoveryEnd(m.msg,true);
+  if(['resume','draft','matched','end'].includes(m.t)){
+    if(net.retrying||m.recovered||m.t==='resume')$('title').classList.add('hidden');
+    clearRetry();
+  }
+  if(m.recovered){mode='online';net.paid=!!m.settled;net.localEnd=false;net.lastMatch=null}
+
   if(m.t==='social')return socialNotice(m);
   if(m.t==='me'||m.t==='end')rememberAwards(m);
   if(m.t==='opening')return receiveDuel(m);
@@ -2660,7 +2703,7 @@ function netOn(m) {
   if (m.t === 'end') {
     net.me = m;
     // ふつうの決着は、最後の一撃を画面で見せてから結果を出す（届いた手を当て終わるのを待つ）
-    if (m.reason === 'done' && !net.localEnd && net.match) {
+    if (!m.recovered && m.reason === 'done' && !net.localEnd && net.match) {
       net.endMsg = m; const my = bid;
       setTimeout(() => { if (my === bid && !net.localEnd) onlineEnd(m); }, 9000);
       return;
@@ -3925,6 +3968,109 @@ function boardArt(){
     </svg></div>`;
 }
 
+// A separate practice desk. It shares the fixed-step physics, damage and chip rules but pays no rewards.
+function practiceDesk(){
+  playScene('menu');
+  const el=sheet('<h2>はじめての練習</h2><div class="practice"><canvas class="board" width="720" height="600" aria-label="練習机。上にはじくか、下のボタンを使ってね"></canvas>'+
+    '<div class="club-box lesson"><b class="lesson-tag"></b><h3></h3><div class="lesson-copy"></div>'+
+    '<div id="targetHP"><b></b><div class="lesson-hp"><i></i></div></div><div class="lesson-result" aria-live="polite"></div>'+
+    '<button class="btn" id="practiceAction"></button><button class="club-chip" id="practiceExit">練習をやめる</button></div></div><button class="btn sub" id="back">もどる</button>');
+  const board=el.querySelector('.board'),g=board.getContext('2d'),act=$('practiceAction'),msg=el.querySelector('.lesson-result');
+  const pencil={...D.PENCILS[0],faces:[20,30,20,40,20,30].map(n=>['atk',n])};
+  const game=E.createMatch([pencil,pencil],123,0,-1),player=game.sides[0],target=game.sides[1];
+  target.hp=target.max=50;
+  let step=0,busy=false,drag=null;
+  $('back').onclick=$('practiceExit').onclick=menu;
+  function draw(body){
+    g.setTransform(2,0,0,2,0,0);
+    const y=v=>28+(v-P.EDGE_Y)*.5;
+    g.fillStyle='#d89e60';g.fillRect(0,0,360,300);
+    for(let i=0;i<360;i+=60){
+      g.fillStyle=i%120?'#efbd7b':'#f6c987';g.fillRect(i+1,0,59,300);
+      g.fillStyle='#b2702726';g.fillRect(i+10,0,2,300);g.fillRect(i+49,0,1,300);
+    }
+    g.fillStyle='#895733';g.fillRect(0,0,360,24);
+    g.textAlign='center';g.font='bold 14px sans-serif';
+    g.fillStyle='#fff9de';g.fillText(step?'机のはし':'先攻決めのさく',180,17);
+    if(step){
+      g.fillStyle='#ffdf5b';g.fillRect(0,25,360,y(P.BONUS_Y)-25);
+      g.fillStyle='#754515';g.fillText('ギリギリ　×2',180,48);
+      g.fillStyle='#fffef0';g.fillRect(0,y(P.PASS_Y),360,4);
+      g.fillStyle='#774516';g.fillText('この白い線をこえよう',180,y(P.PASS_Y)+22);
+    }
+    if(!body&&step<3){
+      g.fillStyle='#ffffffbb';g.beginPath();g.moveTo(180,step?188:99);g.lineTo(155,step?212:123);g.lineTo(172,step?212:123);g.lineTo(172,231);g.lineTo(188,231);g.lineTo(188,step?212:123);g.lineTo(205,step?212:123);g.closePath();g.fill();
+    }
+    drawPencil(pencil,y(body?.y??P.START_Y),body?.th||0,1,1,0,0,g,180);
+  }
+  function health(){
+    $('targetHP').hidden=step===0;
+    $('targetHP').querySelector('b').textContent='練習相手の HP　'+target.hp+' / '+target.max;
+    $('targetHP').querySelector('i').style.width=100*target.hp/target.max+'%';
+  }
+  function show(){
+    el.querySelector('.lesson-tag').textContent=step===3?'練習クリア！':'練習　'+(step+1)+' / 3';
+    el.querySelector('h3').textContent=['先攻を決めよう','白い線をこえよう','けずりカスで強くしよう','いよいよ本番！'][step];
+    el.querySelector('.lesson-copy').textContent=[
+      'えんぴつを上にはじこう。相手は10。大きい数字が先攻！ 同じなら振り直しだよ。',
+      '止まった面でこうげき！ 金色なら2倍。強すぎて机から落ちるとミスだよ。',
+      '自分の番にたまるけずりカス。2こ使って「とがらす」と、こうげきが15増えるよ。',
+      '相手のHPを先に0にしたら勝ち！ 本番は相手の番にも「ふーっ」「ドン」でじゃまできるよ。'
+    ][step];
+    msg.textContent=['指で上にシュッ！ ボタンでも練習できます。','少し勢いをつけて、もう一度！','けずりカス　2こ → 0こ','練習完了！'][step];
+    act.textContent=['はじいてみる','お手本の強さではじく','とがらす ＋15','ライバルと勝負'][step];
+    $('practiceExit').textContent=step===3?'メニューへ':'練習をやめる';
+    health();draw();act.disabled=false;act.onclick=action;
+    if(inputType==='pad')act.focus();
+  }
+  function next(){
+    step++;show();
+  }
+  function action(){
+    if(step===3){mode='rival';rivals();return}
+    if(step===2&&!player.sharpen){
+      E.skill(game,0,'sharpen');msg.textContent='こうげき ＋15！ あと一度はじいてみよう。';
+      act.textContent='とがらせた鉛筆をはじく';knock(.4);return;
+    }
+    flick(P.aim(E.STAGE,'ok',6));
+  }
+  function flick(w){
+    if(busy||step>=3||!board.isConnected||act.onclick!==action)return;
+    if(step===2&&!player.sharpen){msg.textContent='先に「とがらす」を押してみよう！';return}
+    if(!w){msg.textContent='もう少し速く、上にはじいてね。';return}
+    const body=P.body(w,1,0,6);body.fence=step===0;
+    busy=true;act.disabled=true;knock(.4);
+    let ticks=0;const start=performance.now();
+    function animate(now){
+      if(!board.isConnected)return;
+      let result;
+      while(ticks<Math.min(28800,(now-start)*.62)&&!result){result=P.tick(body,E.STAGE);ticks++}
+      draw(body);
+      if(!result&&ticks<28800)return requestAnimationFrame(animate);
+      busy=false;act.disabled=false;
+      if(step&&result!=='ok'&&result!=='bonus'){
+        msg.textContent=result==='fall'?'机から落ちたよ。少し弱くしよう。':'とどかず！ もう少し強くはじこう。';draw();return;
+      }
+      if(!step){
+        const face=pencil.faces[(Math.round(body.th/P.sOf(6))%6+6)%6];
+        msg.textContent='あなた '+E.orderDamage(face)+'  対  相手 10　あなたが先攻！';
+      }else{
+        const hp=target.hp;
+        E.resolve(game,result,body.th,body.y);health();
+        msg.textContent=(result==='bonus'?'金色で2倍！ ':'')+(hp-target.hp)+'ダメージ！ 残りHP '+target.hp;
+      }
+      if(step===1&&target.hp===0){target.hp=target.max=30;msg.textContent+='　次は別の練習相手だよ。'}
+      act.onclick=next;act.textContent=step===2?'練習を終える':'次へ';
+      if(step===2){save.learned=true;store();fanfare()}else tone(760,.18,'triangle',.1);
+      if(inputType==='pad')act.focus();
+    }
+    requestAnimationFrame(animate);
+  }
+  board.onpointerdown=e=>{if(!busy){board.setPointerCapture(e.pointerId);drag={y:e.clientY,at:performance.now()}}};
+  board.onpointercancel=()=>{drag=null};
+  board.onpointerup=e=>{if(!drag)return;const speed=(drag.y-e.clientY)/Math.max(20,performance.now()-drag.at)/FLICK_REF;drag=null;flick(BattleInput.flick(speed))};
+  show();
+}
 function menu() {
   playScene('menu');
   removeDuel();
@@ -3933,7 +4079,7 @@ function menu() {
   state = 'menu'; sides = []; $('hud0').innerHTML = ''; $('hud1').innerHTML = ''; say('');
   paused = false; bid++; $('quit').classList.add('hidden'); renderSkills(); fit();
   desk = { zones: [], rulers: [] }; pen = null;
-  const el = sheet(`<button class="msettings" id="mSet" aria-label="せってい">${ART.menu('settings')}</button><div class="mtop"><span class="tmedal"><i class="coin"></i> ${save.medals} メダル</span></div>
+  const el = sheet(`<button class="msettings" id="mSet" aria-label="せってい">${ART.menu('settings')}</button><button class="how-open ${save.learned?'':'fresh'}" id="mHow">あそび方</button><div class="mtop"><span class="tmedal"><i class="coin"></i> ${save.medals} メダル</span></div>
     ${boardArt()}<div class="mlogo"><small>えんぴつ</small><b>バトル</b></div>
     <div class="tpen mini"><span class="er"></span><span class="fe"></span><span class="bd"><span class="rl"><span>こうげき 30</span><span>かいしん 45</span><span>かいふく 20</span><span>ミス</span><span>こうげき 20</span><span>もういっかい</span></span></span><span class="tp"></span></div>
     <button class="btn big" id="mRival"><span class="mi" style="background:#d9412f">${ART.menu('rival')}</span><span>ライバルと勝負<small>6人のライバルにちょうせん！</small></span></button>
@@ -3946,6 +4092,7 @@ function menu() {
     <div class="mbooks"><button class="btn book" id="mBook"><i class="bk" style="background:#7b4bb3">${ART.menu('book')}</i>えんぴつずかん <b>${save.owned.length}/${D.PENCILS.length}</b></button><button class="btn book" id="mCaps"><i class="bk" style="background:#1aa3a3">${ART.menu('capbook')}</i>キャップずかん<b>${RULES.CAPS.filter((c) => c.id !== 'none' && hasCap(c.id)).length}/${RULES.CAPS.length - 1}</b></button></div>`);
   el.querySelector('#mCaps').onclick = () => { capBook(); const bk = $('sheet').querySelector('#back'); if (bk) bk.onclick = menu; };
   el.classList.add('menu');
+  $('mHow').onclick=practiceDesk;
   el.querySelector('#mRival').onclick = () => { audio(); rivals(); };
   el.querySelector('#mTwo').onclick = () => { audio(); mode = 'two'; pick(0, []); };
   el.querySelector('#mBook').onclick = book;
@@ -4050,6 +4197,19 @@ async function statsPage(){
       '<div class="club-box" id="awardList"><b>実績・称号</b><small>達成すると称号と限定フレームを獲得！ フレームは「せってい」の「自分のアイコン」で選べるよ。</small></div>'+
       '<div class="club-box" id="gameLog"><b>オンライン対戦履歴</b><small>直近30戦 ・ 数字は通算レートの変化</small></div>';
     const badges=$('awardList'),log=$('gameLog');
+    const rows=r.pencils||[];
+    const rate=(w,n)=>n?Math.round(w*100/n)+'%':'―';
+    const detail=document.createElement('details');detail.className='club-box pencil-record';
+    detail.innerHTML='<summary>鉛筆ごとの勝率</summary><small>集計開始後のレート戦 ・ 自作はまとめて表示</small>';
+    for(const p of rows){
+      const item=D.PENCILS.find(x=>x.id===p.pencil),row=document.createElement('div');
+      row.className='club-line';
+      row.innerHTML='<i style="background:'+(item?.color||'#8863b0')+'"></i><span>'+esc(item?.name||'自作の鉛筆')+
+        '<small>'+p.games+'戦 '+p.wins+'勝　先攻時 '+rate(p.first_wins,p.first_games)+'</small></span><b>'+rate(p.wins,p.games)+'</b>';
+      detail.append(row);
+    }
+    if(!rows.length)detail.insertAdjacentHTML('beforeend','<small>次のレート戦から集計します。</small>');
+    badges.before(detail);
     for(let i=0;i<3;i++){
       const item=document.createElement('div');item.className='club-line';
       item.innerHTML='<span class="net-icon"><img alt="" class="fimg" src="'+portrait(myIcon().slice(0,8).concat(i+8))+'"></span><span>'+awards[i+1]+(r.badge===i+1?' ✓':'')+'<small>'+goals[i]+'</small></span>'+chip('badge','');
@@ -4076,7 +4236,7 @@ async function statsPage(){
 }
 function online() {
   playScene('menu');
-  mode = 'online'; net.match = null;
+  mode = 'online'; net.match = null; net.endMsg=null;
   const el = sheet(`<h2>オンライン対戦</h2><div class="mecard" id="onMe">${meText()}</div>
     <label class="nm">✎ なまえ <input id="onName" maxlength="8" placeholder="入れなくてもOK"></label>
     <div class="list"><button class="btn big" id="onQ" disabled><span class="mi" style="background:#d9412f">${ART.menu('rival')}</span><span>だれかと対戦<small>勝つとレートが上がる</small></span></button>
@@ -4187,12 +4347,12 @@ function onlineReset(m) {
   net.match = m; net.bot = !!m.bot; net.q = []; net.rng = E.mulberry32(m.seed);
   net.endMsg = null; net.paid = false; net.waitEquip = null; net.localEnd = false; net.again = false;
   mode = 'online'; net.onMsg = null; desk = E.deskOf(m.desk).stage;   // 対戦ごとにランダムな机
-  save.net.live = Date.now(); store();   // 開きなおしたときに続きを探す印
+  save.net.live = Date.now(); save.net.liveId=m.match;store();   // 開きなおしたときに続きを探す印
 }
 // マッチした: お互いの2本を見せ合って、使う1本を決める
 function onlineDraft(m) {
   playScene('opening');
-  mode = 'online'; net.draft = m;
+  mode = 'online'; net.draft = m; net.endMsg=null;save.net.live=Date.now();save.net.liveId='draft';store();
   const oppName = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
   const el = sheet(`<h2>相手が見つかった！</h2>
     <div class="dropp"><p class="dlab">${netIcon(m.opp)}<b></b><small>レート ${m.opp.rating}</small></p><p class="dsub">相手が持ってきた ${m.opp.pencils.length}本</p><div class="list" id="dOpp"></div></div>
@@ -4219,7 +4379,7 @@ function onlineDraft(m) {
   const tm = setInterval(() => { if (net.draft !== m) return clearInterval(tm); paint(); }, 500);
   net.onMsg = (x) => {
     if (x.t === 'opp_picked') { oppPicked = true; paint(); }
-    if (x.t === 'draft_cancel' || x.t === 'closed') { net.draft = null; clearInterval(tm); const t = x.msg || 'つながりが切れました'; online(); banner(t); }
+    if (x.t === 'draft_cancel' || x.t === 'closed') { net.draft = null;save.net.live=0;delete save.net.liveId;store(); clearInterval(tm); const t = x.msg || 'つながりが切れました'; online(); banner(t); }
   };
 }
 // 始まる前に、使うえんぴつをお互いに見せる
@@ -4306,7 +4466,7 @@ function onlineSheet(win) {
     : (mt.rated ? `${onlineReason(m) || 'この対戦は数えない'}ので、レートは動かない` : mt.bot ? 'レート1750からはれんしゅう相手でレートは動かない' : '友だち対戦なので、レートは動かない');
   const why = m && m.reason && m.reason !== 'done' ? `<p>${onlineReason(m)}</p>` : '';
   const title = win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…';
-  const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p class="res-opponent">${mt.opp ? netIcon(mt.opp) + 'vs ' + esc(mt.opp.name) + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> メダル +${win ? 40 : 10}（いま ${save.medals}）</p>
+  const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p class="res-opponent">${mt.opp ? netIcon(mt.opp) + 'vs ' + esc(mt.opp.name) + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> ${m?.settled?'受け取り済み':m?'メダル +'+(win?40:10):'報酬を確認中'}（いま ${save.medals}）</p>
     <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="rk">ランキング</button><button class="btn sub" id="back">メニュー</button></div>
     ${mt.opp && mt.opp.key ? '<button class="linkbtn" id="who">この相手を 通報・ブロック</button>' : ''}`);
   if (win) confetti(el);
@@ -4316,7 +4476,7 @@ function onlineSheet(win) {
   el.querySelector('#back').onclick = menu;
 }
 function payOnline(win) {
-  save.net.live=0;
+  if(net.endMsg){save.net.live=0;delete save.net.liveId}
   if(net.paid||!net.endMsg){store();return}
   net.paid=true;logMove('m',net.endMsg.match);save.medals+=net.endMsg.winner?40:10;store();
 }
@@ -4349,32 +4509,67 @@ function onlineEnd(m) {
   if (win) fanfare(); else tone(300, 0.5, 'triangle', 0.12, 120);
   setTimeout(() => { if (mode === 'online' && state === 'end') onlineSheet(win); }, 900);
 }
-// 通信が切れた: 30秒のあいだ、つなぎ直す
-function onlineDropped() {
-  if (net.retrying) return;
-  net.retrying = true; net.retryAt = performance.now();
-  say('通信が切れた… つなぎ直しています'); banner('つなぎ直しています');
-  const tryOnce = () => {
-    if (!net.match || state === 'end' || mode !== 'online') { net.retrying = false; return; }
-    if (performance.now() - net.retryAt > 32000) {
-      playScene('lose');
-      net.retrying = false; net.lastMatch = net.match; net.match = null; bid++; state = 'end'; $('quit').classList.add('hidden');
-      save.net.live = 0; store();
-      const el = overlay(`<h2>つながりが切れた</h2><p>30秒のあいだに戻れなかったので、対戦は負けになった</p><div class="list"><button class="btn" id="back">オンライン対戦へ</button></div>`);
-      el.querySelector('#back').onclick = online;
-      return;
-    }
-    netConnect(() => { net.retrying = false; });
-    setTimeout(() => { if (net.retrying) tryOnce(); }, 2500);
-  };
-  tryOnce();
+// Only an authoritative draft, replay or end message completes a reconnect.
+function clearRetry(){
+  clearInterval(net.retryTimer);net.retryTimer=null;net.retrying=false;
 }
+function detachSocket(){
+  const ws=net.ws;net.ws=null;net.open=false;net.cb=null;
+  if(ws){ws.onmessage=ws.onopen=ws.onclose=ws.onerror=null;try{ws.close()}catch{}}
+}
+function recoveryEnd(note,replaced=false){
+  clearRetry();detachSocket();removeDuel();bid++;paused=false;$('title').classList.add('hidden');
+  state='end';net.match=net.draft=net.onMsg=null;net.q=[];pen=null;
+  if(replaced||!note){save.net.live=0;delete save.net.liveId;store()}
+  $('quit').classList.add('hidden');
+  const el=sheet('<h2>対戦への接続</h2><div class="club-box" id="retryNote"></div><button class="btn" id="retryDone">メニューへ</button><button class="btn sub" id="back">もどる</button>');
+  $('retryNote').textContent=note||'対戦は終了しています。戦績・実績から結果を確認してね。';
+  $('retryDone').onclick=$('back').onclick=menu;
+}
+function retryNow(){
+  if(!net.retrying)return;
+  const left=Math.ceil((net.retryUntil-Date.now())/1000);
+  if(left<=0)return recoveryEnd('通信を回復できませんでした。オンライン対戦を開くと、接続と対戦結果を確認できます。');
+  if($('retryTime'))$('retryTime').textContent=(navigator.onLine?'つなぎ直しています':'通信がオフラインです')+'　あと '+left+' 秒';
+  if(navigator.onLine===false||Date.now()<net.nextTry)return;
+  if(net.ws&&Date.now()-net.attemptAt<5000)return;
+  detachSocket();
+  net.attemptAt=Date.now();net.nextTry=Date.now()+Math.min(4000,500*2**net.attempts++);
+  netConnect();
+}
+function onlineDropped(){
+  $('title').classList.add('hidden');
+  if(net.retrying||(!net.match&&!net.draft&&!save.net.liveId))return;
+  const choosing=!!net.draft||save.net.liveId==='draft';
+  net.retrying=true;net.retryUntil=Date.now()+(choosing?15000:30000);
+  net.nextTry=0;net.attempts=0;net.onMsg=null;net.draft=null;
+  mode='online';bid++;state='reconnect';pen=null;paused=false;cancelControls();removeDuel();
+  $('quit').classList.add('hidden');
+  sheet('<h2>対戦にもどります</h2><div class="club-box"><b id="retryTime" aria-live="polite"></b><small>通信を確認して、この画面で待ってね。対戦の制限時間は進みます。</small></div><button id="retryNow" class="btn">今すぐ再接続</button>');
+  $('retryNow').onclick=()=>{net.nextTry=0;net.attemptAt=0;retryNow()};
+  net.retryTimer=setInterval(retryNow,300);retryNow();
+}
+function reconnectActive(){
+  if(!net.retrying&&mode==='online'&&(net.match||net.draft)&&!net.endMsg){
+    detachSocket();onlineDropped();
+  }
+}
+addEventListener('offline',reconnectActive);
+addEventListener('online',()=>{if(net.retrying){net.nextTry=0;retryNow()}});
+function pulse(){
+  if(net.retrying||!(net.match||net.draft)||!net.open||net.endMsg)return;
+  if(net.pingAt&&Date.now()-net.pingAt>8500)return reconnectActive();
+  if(!net.pingAt){net.pingAt=Date.now();netSend({t:'ping'})}
+}
+setInterval(pulse,3500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulse()});
 // つなぎ直した（または開きなおした）: 手の記録から、今の対戦を組み立てなおす
 function onlineResume(m) {
   removeDuel();
   net.retrying = false;
   onlineReset(m);
   if ((m.simul && !m.duelChips) || (!m.simul && (m.physicalOrder || m.order) && !m.log.length)) return start([m.me.pencil, m.opp.pencil]);
+  $('title').classList.add('hidden');
   const seat = m.seat, M = BattleInput.restore(E, m);
   const mine = M.sides[seat], his = M.sides[1 - seat], fresh = onlineSides(m);
   for (const k of ['name', 'human', 'ai', 'remote']) { mine[k] = fresh[0][k]; his[k] = fresh[1][k]; }
@@ -4383,8 +4578,8 @@ function onlineResume(m) {
   opening = M.opening ? { ...M.opening, scores: [M.opening.scores[seat], M.opening.scores[1-seat]] } : null;
   playScene(opening ? 'opening' : 'online');
   resetPencil(sides[turn].pencil);
-  hud(); renderSkills(); banner('つなぎ直した');
-  net.turnAt = performance.now();
+  state=M.phase;hud(); renderSkills(); banner('つなぎ直した');
+  net.turnAt = performance.now()-(turn===0&&!m.bot?Math.max(0,60000-(m.remaining??60000)):0);
   if (M.phase === 'rolling') {
     // 転がっている途中だった: 同じ計算で最後まで進める
     const L = M.launch;
@@ -4393,12 +4588,20 @@ function onlineResume(m) {
     const b0 = P.body(L.weak ? L.w0 * 0.75 : L.w0, L.dk, L.th, L.n || E.nOf(sides[turn])); b0.fence = L.fence;
     const r = E.rollOut(b0, desk, pen.ints, intOn);
     pen.body = b0; pen.th = b0.th; pen.y = b0.y; pen.ticks = r.ticks; pen.intsJ = pen.ints.length;
-    if (turn === 0) { canon({ k: 'land', kind: r.r, th: r.th }); setTimeout(() => finish(r.r), 300); }
-    else pen.waitLand = r.r;
+    // Freeze the simulated end position. The render loop must not send a second landing.
+    pen.waitLand=r.r;
+    if(turn===0||net.bot){
+      canon({k:'land',kind:r.r,th:r.th});
+      const token=bid;
+      setTimeout(()=>{if(token===bid)finish(r.r)},300);
+    }
   } else if (M.phase === 'choose') {
     state = 'choose';
     const my = bid, next = () => { if (my !== bid) return; if (sides.some((s) => s.hp <= 0)) return end(); if (!M.again) turn = 1 - turn; beginTurn(); };
     if (turn === 0) chooseEquip(0, (id) => { canon({ k: 'equip', id }); state = 'result'; activate(0, id); hud(); setTimeout(next, 1500); });
+    else if(net.bot){
+      const id=cpuEquip(turn);canon({k:'equip',id});activate(turn,id);state='result';hud();setTimeout(next,1500);
+    }
     else net.waitEquip = (id) => { if (my !== bid) return; state = 'result'; activate(1, id); hud(); setTimeout(next, 1500); };
   } else {
     state = 'aim';
@@ -4475,7 +4678,7 @@ function whoMenu(p, back) {
   el.querySelector('#back').onclick = () => { net.onMsg = null; back(); };
 }
 // ---------- せってい ----------
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
 // Device linking is separate from the six-character private match code.
 function cloudDate(at){
@@ -4666,7 +4869,7 @@ function cloudHome(){
     '<button class="setrow" id="cloudLogout"><span>この端末からログアウト</span><b>›</b></button>');
   cloudAct('cloudSync',async()=>{
     if(pushing)await pushing.catch(()=>{});
-    const r=await cloudRequest('read');
+    const r=await cloudRequest('read',{pending:save.cloud.moves||[]});
     if(r.rev!==save.cloud.rev||cloudError==='inventory')return compareCloud(r);
     cloudNotice('');await pushCloud();cloudHome();$('cloudMsg').textContent='最新の記録です';
   });
@@ -4687,22 +4890,78 @@ function cloudCreate(){
     codeConfirm(true);
   });
 }
+// Reconcile from the last acknowledged version, one pencil at a time. Server verifies all assets.
+function mergePlan(remote,rebase){
+  const base=save.cloud.base,local=progress();
+  if(!base||!save.cloud.dirty)return null;
+  const canonical=x=>x&&typeof x==='object'?(Array.isArray(x)?x.map(canonical):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])]))):x;
+  const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  const inventory=x=>[x.medals,x.caps,x.owned,x.beaten,x.beaten2];
+  const assetsLocal=!same(inventory(local),inventory(base));
+  const assetsRemote=!same(inventory(remote),inventory(base));
+  const conflicts=[];
+  const choose=(b,l,r,label)=>{
+    if(same(l,b))return r;
+    if(same(r,b)||same(l,r))return l;
+    conflicts.push(label);return l;
+  };
+  const merged={...remote};
+  for(const [k,label] of [['name','名前'],['avatar','アイコン'],['frame','フレーム']])
+    merged[k]=choose(base[k],local[k],remote[k],label);
+  const maps=[base,local,remote].map(d=>new Map(d.custom.map(x=>[x.id,x])));
+  const ids=new Set([...maps[2].keys(),...maps[1].keys()]);
+  merged.custom=[];
+  for(const id of ids){
+    const [b,l,r]=maps.map(m=>m.get(id));
+    const p=choose(b,l,r,'鉛筆「'+(l||r).name+'」');
+    if(p)merged.custom.push(p);
+  }
+  const tooMany=merged.custom.length>6;
+  const rebased=assetsLocal&&assetsRemote&&rebase;
+  const mixed=assetsLocal&&assetsRemote&&!rebased;
+  if(assetsLocal&&!mixed){
+    for(const k of ['medals','caps','beaten','beaten2','owned'])merged[k]=(rebased||local)[k];
+  }
+  return {merged,conflicts,mixed,tooMany,assetsRemote,assetsLocal,rebased};
+}
+function planDetail(plan){
+  if(!plan)return '';
+  if(plan.tooMany)return '<p>まとめると自作の鉛筆が6本を超えます。必要な鉛筆を確認してね。</p>';
+  const parts=[];
+  if(plan.mixed)parts.push('両方でメダル・持ち物が変わりました。二重に加算しないよう、合算はできません。');
+  if(plan.conflicts.length)parts.push('両方で変更された項目　'+esc(plan.conflicts.join('、')));
+  if(plan.rebased)parts.push('サーバーで確認した未受け取り分だけを、最新の持ち物に反映します。');
+  if(!parts.length)parts.push('変更したところが別々なので、両方の変更を残せます。');
+  if(!plan.mixed)parts.push('まとめた後　'+plan.merged.medals+'メダル・自作の鉛筆'+plan.merged.custom.length+'本');
+  return '<p>'+parts.join('<br>')+'</p>';
+}
 function compareCloud(r){
   const d=r.data,locked=cloudError==='inventory',dirty=save.cloud.dirty&&!locked;
   cloudNotice(locked?'inventory':'changed');
+  const plan=locked?null:mergePlan(d,r.rebase);
+  const combine=plan&&!plan.tooMany&&!plan.mixed;
+  const localOK=dirty&&(!plan||!plan.assetsRemote||combine);
+  const label=combine?(plan.conflicts.length?'重なった項目はこの端末を優先':'両方の変更をまとめて保存'):'この端末の記録を使う';
   cloudPanel('どの記録を使う？',localProfile('この端末'+(dirty?'・未送信の変更あり':''))+
     cloudProfile(d.name,d.medals,d.owned.length+d.custom.length,d.caps.length,'クラウド　'+cloudDate(r.at),faceOf('あなた',d))+
-    (locked?'<p>持ち物を照合できませんでした。クラウドの記録に戻すと、この端末の未送信の変更は消えます。</p>':'<p>記録は合算できません。選んだ記録で、もう一方を置き換えます。</p>')+
-    '<button id="useCloud" class="btn">クラウドの記録を使う</button>'+
-    (dirty?'<button id="useHere" class="btn sub">この端末の記録を使う</button>':''),cloudHome);
+    planDetail(plan)+
+    (combine?'':locked?'<p>持ち物を照合できませんでした。クラウドの記録に戻すと、この端末の未送信の変更は消えます。</p>':'<p>記録は合算できません。選んだ記録で、もう一方を置き換えます。</p>')+
+    (combine?'<button id="useHere" class="btn">'+label+'</button>':'')+
+    '<button id="useCloud" class="btn '+(combine?'sub':'')+'">クラウドの記録を使う</button>'+
+    (localOK&&!combine?'<button id="useHere" class="btn sub">'+label+'</button>':''),cloudHome);
   function confirm(local){
-    cloudPanel('記録を置き換える？','<p>'+(local?'クラウドの記録をこの端末の内容で上書きします。':'この端末の進み具合をクラウドの内容に置き換えます。')+'もとには戻せません。</p>'+
-      '<button id="cloudYes" class="btn danger">置き換える</button><button class="btn sub" id="cloudCancel">やめる</button>',()=>compareCloud(r));
+    cloudPanel(local&&combine?'変更をまとめる？':'記録を置き換える？','<p>'+(local&&combine?'両方の変更をまとめます。'+(plan.conflicts.length?'重なった項目はこの端末を優先します。':''):local?'クラウドの記録をこの端末の内容で上書きします。':'この端末の進み具合をクラウドの内容に置き換えます。')+'もとには戻せません。</p>'+
+      '<button id="cloudYes" class="btn '+(local&&combine?'':'danger')+'">'+(local&&combine?'まとめて保存':'置き換える')+'</button><button class="btn sub" id="cloudCancel">やめる</button>',()=>compareCloud(r));
     $('cloudCancel').onclick=()=>compareCloud(r);
     cloudAct('cloudYes',async()=>{
-      if(local)await pushCloud(r.rev);
+      if(local&&combine){
+        const c=save.cloud;
+        const ack=await cloudRequest('save',{rev:r.rev,data:plan.merged,moves:plan.rebased?.moves||c.moves||[]});
+        if(save.cloud!==c||staleTab)throw Error('tab');
+        takeProgress({...ack,data:plan.merged});
+      }else if(local)await pushCloud(r.rev);
       else{
-        const fresh=await cloudRequest('read');
+        const fresh=await cloudRequest('read',{pending:save.cloud.moves||[]});
         if(fresh.rev!==r.rev)return compareCloud(fresh);
         takeProgress(fresh);
       }
@@ -4710,7 +4969,7 @@ function compareCloud(r){
     });
   }
   $('useCloud').onclick=()=>confirm(false);
-  if(dirty)$('useHere').onclick=()=>confirm(true);
+  if(localOK)$('useHere').onclick=()=>confirm(true);
 }
 function codeConfirm(first=false){
   cloudPanel(first?'アカウントを作りました':'引き継ぎコード',
@@ -4784,6 +5043,7 @@ function settings() {
   const el = sheet(`<h2>せってい</h2><div class="setlist">
     <button class="setrow profile-link" id="sAvatar"><span>自分のアイコンをつくる</span><b>${faceOf("あなた")} ›</b></button>
     <button class="setrow" id="sCloud"><span>共通アカウント<small id="cloudSubtitle">${syncMessage()}</small></span><b>クラウド保存 ›</b></button>
+    <button class="setrow" id="sHow"><span>あそび方</span><b>練習する ›</b></button>
     ${soundControls()}
     <details class="control-help"><summary>コントローラー・キーボードの操作</summary>
       <dl><dt>はじく</dt><dd>左スティックを上に倒して戻す。深く倒すほど強くなるよ。</dd>
@@ -4804,6 +5064,7 @@ function settings() {
     <button class="setrow danger" id="sDelAll"><span>すべてのデータを消す<small>メダル・えんぴつ・キャップも消えます</small></span><b>›</b></button>
     </div><p class="gnote">えんぴつバトル　版 ${APP_VERSION}</p><button class="btn sub" id="back">もどる</button>`);
   bindSoundControls(el);
+  $('sHow').onclick=practiceDesk;
   el.querySelector('#sAvatar').onclick=avatarEditor;
   $('sCloud').onclick=cloudHome;
   el.querySelector('#sBlock').onclick = blockList;
@@ -4987,11 +5248,29 @@ function drawMachine(disabled) {
       <g class="prize-cup"><path fill="#fff1d9" d="M4 32h56a28 28 0 0 1-56 0z"/><path fill="#f3c56c" d="m32 26 6 3v7l-6 3-6-3v-7z"/></g>
     </svg></div></div>`;
 }
+// A timeout can follow a successful debit. Retry only with the same request and revision.
+async function drawCloud(){
+  if(navigator.onLine===false)throw Error('network');
+  await pushCloud();
+  const c=save.cloud;
+  if(!c||c.dirty||cloudError==='changed')throw Error('changed');
+  if(!c.pendingDraw){
+    c.pendingDraw=requestToken();
+    try{localWrite(save)}catch{throw Error(staleTab?'tab':'storage')}
+  }
+  const receipt=await cloudRequest('draw',{request:c.pendingDraw,rev:c.rev});
+  if(save.cloud!==c||c.dirty||receipt.rev!==c.rev+1)throw Error('changed');
+  const cap=RULES.CAPS.find(x=>x.id===receipt.cap);
+  if(!cap)throw Error('format');
+  const {medals,caps}=receipt.data;
+  persistCloud({...save,medals,caps,cloud:{rev:receipt.rev,at:receipt.at,dirty:false}});
+  return {c:cap,dup:receipt.dup};
+}
 function gacha(result) {
   playScene('gacha');
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
   const el = sheet(`<h2>キャップガチャ</h2>
-    <div class="gtop"><small>1回 ${GACHA_COST}メダル　かぶったら ${DUP_BACK}メダル もどる</small></div>
+    <div class="gtop"><small>1回 ${GACHA_COST}メダル　かぶったら ${DUP_BACK}メダル もどる${save.cloud?'　通信が必要です':''}</small></div>
     ${drawMachine(save.medals < GACHA_COST)}
     <button class="gpeekw" id="gpeekw"><span>キャップずかん <b>${all.filter((c) => hasCap(c.id)).length} / ${all.length}</b> ▶</span><div class="gpeek" id="gpeek"></div></button>
     <div id="gres"></div>
@@ -5007,6 +5286,7 @@ function gacha(result) {
   if (result) el.querySelector('#gpeekw').style.display = 'none';
   gachaTail(el, result);
   if (save.medals < GACHA_COST) el.querySelector('#spin').textContent = `メダルが足りない（あと ${GACHA_COST - save.medals}）`;
+  if(save.cloud?.pendingDraw)$('spin').textContent='前の抽選結果を確認する';
 }
 function capBook() {
   const all = RULES.CAPS.filter((c) => c.id !== 'none');
@@ -5034,23 +5314,41 @@ function gachaTail(el, result) {
     put.onclick = () => (save.custom && save.custom.length ? makerList() : editPencil(null));
     el.querySelector('#spin').before(put); el.querySelector('#spin').classList.add('sub'); el.querySelector('#spin').textContent = `もう1回（${GACHA_COST}メダル）`; }
   el.querySelector('#back').onclick = menu;
-  el.querySelector('#spin').onclick = () => {
+  el.querySelector('#spin').onclick = async () => {
     const btn = el.querySelector('#spin');
     if (btn.disabled || save.medals < GACHA_COST) return;
     btn.disabled = true;
-    save.medals -= GACHA_COST;
-    const c = rollCap(), dup = hasCap(c.id);
-    if (dup) save.medals += DUP_BACK; else save.caps.push(c.id);
-    logMove('g',c.id);
-    store();
     btn.textContent = '抽選中…';
-    btn.classList.remove('sub');
     el.querySelector('#put')?.remove();
     el.querySelector('#gres').replaceChildren();
     el.querySelector('.gflash')?.remove();
-    el.classList.remove('gwin1', 'gwin2', 'gwin3');
-    el.querySelector('#gpeekw').style.display = 'none';
+    el.classList.remove('gwin1','gwin2','gwin3');
     el.querySelector('#gm').style.removeProperty('display');
+    let c,dup;
+    if(save.cloud){
+      const disabled=[...el.querySelectorAll('button:enabled')];
+      disabled.forEach(b=>b.disabled=true);
+      try{({c,dup}=await drawCloud())}
+      catch(e){
+        if(!btn.isConnected)return;
+        const reason=syncErrors[e.message]?e.message:'network';
+        if(reason==='changed'||reason==='funds'){
+          delete save.cloud.pendingDraw;cloudNotice('changed');store();
+          btn.textContent='共通アカウントで同期する';btn.onclick=cloudHome;
+        }else btn.textContent=save.cloud.pendingDraw?'抽選結果をもう一度確認':'もう一度試す';
+        btn.disabled=false;toast(syncErrors[reason]);return;
+      }finally{disabled.forEach(b=>b.disabled=false)}
+      if(!btn.isConnected)return;
+    }else{
+      save.medals-=GACHA_COST;
+      c=rollCap();dup=hasCap(c.id);
+      if(dup)save.medals+=DUP_BACK;else save.caps.push(c.id);
+      store();
+    }
+    const balance=el.querySelector('.tmedal');
+    if(balance)balance.innerHTML='<i class="coin"></i> '+save.medals;
+    btn.classList.remove('sub');
+    el.querySelector('#gpeekw').style.display = 'none';
     (el.querySelector('.sheet-scroll') || el).scrollTop = 0;
     const cap = el.querySelector('#gcap');
     cap.style.setProperty('--gc', ['#7ab8e8', '#7ab8e8', '#c48af0', '#ffcf3a'][c.rarity]);
@@ -6122,7 +6420,7 @@ function nameFirst() {
   ok.onclick = () => {
     const v = inp.value.trim().slice(0, 8); if (!v || WORDS.bad(v)) return;
     audio(); save.net.name = v; save.named = true; store(); netSend({ t: 'name', name: v });
-    menu(); banner(`よろしくね、${v}！`);
+    menu(); banner(`${v}さん、まずは「あそび方」で練習しよう！`);
   };
   setTimeout(() => {if(inputType!=='pad'&&inp.isConnected)inp.focus();},500);
 }
@@ -6469,7 +6767,7 @@ let last = performance.now();
 function frame(t) {
   pollPads(); syncHints();
   const dt = Math.min(0.033, (t - last) / 1000); last = t;
-  if (mode === 'online' && net.match) netPump();
+  if (mode === 'online' && !net.retrying && net.match) netPump();
   if (pen && !paused) step(dt);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY);
@@ -6503,7 +6801,7 @@ startCloud();
 identityReturn();
 // オンライン対戦の途中で閉じた・開きなおした → つないで続きをもらう（サーバーに対戦が残っていれば resume が届く）
 if (save.net.live && Date.now() - save.net.live < 15 * 60 * 1000) {
-  netConnect(() => setTimeout(() => { if (!net.match) { save.net.live = 0; store(); } }, 3000));
+  if(save.net.liveId)onlineDropped();else netConnect(()=>setTimeout(()=>{if(!net.match){save.net.live=0;store()}},3000));
 }
 // 画面の撮影用（?shot=1 のときだけ）
 if (/[?&]shot=1/.test(location.search)) window.__dev = { get sides() { return sides; }, get state() { return state; }, get turn() { return turn; }, get mode() { return mode; }, launch: (w) => launch(w), aimFor, get save() { return save; }, end, hud, renderSkills, say, floatNum, popup, shakeIt, topLabel: () => { const n = pen.side.faces.length; return label(pen.side.faces[((Math.round(pen.th / P.sOf(n)) % n) + n) % n]); }, atkTop: () => { const j = pen.side.faces.findIndex((f) => f[0] === 'atk'); if (j >= 0) pen.th = j * P.sOf(pen.side.faces.length); } };
