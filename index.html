@@ -1554,6 +1554,44 @@ body.dueling #sheet.ov{z-index:6}
 .prize-info{font-weight:900;text-align:left}
 .sheet .multi-prizes{margin:8px 0;text-align:center}
 .sheet #practiceAction[data-free]{margin:0}
+.activities,.shop-grid,.studio-tabs,.schools section>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.activities button,.shop-grid article,.schools section,.schools button,.studio-tabs button{border:1.5px solid #cfac7f;background:#fffcf2;color:#48301c;box-shadow:0 3px #c5a078;font:inherit;padding:9px;border-radius:14px}
+.activities button{display:flex;align-items:center;gap:7px;text-align:left;font-size:clamp(13px,3.7vw,17px);line-height:1.35}
+.activities button:disabled{opacity:.68;box-shadow:none}
+.activities button:last-child{grid-column:1/-1;justify-content:center;background:#fff1bc}
+.activities button>b{display:grid;place-items:center;background:#345d83;border-radius:50%;color:white;width:30px;height:30px;font-size:20px;flex:none}
+.activities button:nth-child(2)>b{background:#b84231;color:#ffdb68}
+.activities button:nth-child(3)>b{background:#2b7058}
+.activities button:nth-child(4)>b{background:#8059a5}
+#campus .activities small{font-size:11px;font-weight:700}
+#campus .raid .fimg,.shop-grid img{width:clamp(82px,23vw,116px);height:auto;display:block}
+.shop-grid article,.schools section{display:grid;gap:6px;text-align:center;justify-items:center}
+.shop-grid button{width:100%;font-size:14px;padding:9px 1px}
+.shop-grid button:disabled{opacity:.63}
+.schools{display:grid;gap:10px}
+.schools section{border-left:7px solid #3980cb}
+.schools [data-school="1"]{border-color:#288362}
+.schools [data-school="2"]{border-color:#ec9641}
+.schools section>div,.studio-tabs{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.schools button{padding:6px 1px;font-size:14px;box-shadow:none}
+#campus :is(.schools,.studio-tabs) [aria-pressed=true]{background:#ffdc64;color:#4c300e;border:2px solid #b4691f}
+#campus progress{display:block;width:100%;height:21px;accent-color:#19825d}
+.workbench{background:repeating-linear-gradient(90deg,#ac683b 0 2px,#c5814d 2px 32px);border:4px solid #884824;border-radius:14px;padding:4px 10px;text-align:center;color:white}
+#tiles{display:grid;gap:4px}
+#campus #tiles button{padding:9px;border:1px solid #74371166;font:inherit;font-size:14px;border-radius:6px;color:#422918;background:#f2c394;box-shadow:0 2px #78482b}
+#campus #tiles [data-tile="1"]{background:repeating-linear-gradient(#fffdf2 0 9px,#d4e0ec 9px 10px)}
+#campus #tiles [data-tile="2"]{background:linear-gradient(125deg,#86d4ed 33%,#cdf5ff 33% 40%,#a2dfee 40%)}
+#campus #tiles [data-tile="3"]{background:repeating-linear-gradient(90deg,#88561e 0 1px,transparent 1px 9px) top /100% 6px no-repeat,#ffdc74}
+#teamCode{width:100%;box-sizing:border-box;font:bold 22px monospace;text-align:center;padding:10px;letter-spacing:.3em;color:#452b1d;border-radius:12px;border:2px solid #aa8057;margin-bottom:12px}
+#redTeam{background:#ca4034;color:white;box-shadow:0 4px #8c2721}
+#blueTeam{background:#306dd2;color:white;box-shadow:0 4px #23488f}
+#teamTotal{line-height:1.55;border-radius:12px;background:#fff4c7;color:#482c13;font-weight:900;padding:12px;margin:8px auto}
+:lang(en) .sheet.menu .tile{font-size:clamp(13px,4vw,18px)}
+:lang(en) .sheet.menu .first-games :is(#mRival,#mCampus){font-size:clamp(12px,3.5vw,17px)}
+@media(orientation:landscape) and (max-height:460px){#campus #tiles button{padding:5px}}
+@media(orientation:landscape) and (min-width:740px){
+ #campus :is(.workbench,.shop-grid,.schools){grid-column:2;grid-row:1/6}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1572,7 +1610,7 @@ body.dueling #sheet.ov{z-index:6}
   <div class="tpen"><span class="er"></span><span class="fe"></span><span class="bd"><span class="rl"><span>こうげき 30</span><span>かいしん 45</span><span>かいふく 20</span><span>ミス</span><span>こうげき 20</span><span>もういっかい</span></span></span><span class="tp"></span></div>
   <p class="tag">はじいて、転がして、出た面で戦う！</p>
   <div class="go">タップしてスタート</div>
-  <div class="ver">ver 1.0</div></div>
+  <div class="ver">ver 1.6</div></div>
 
 
 <script>
@@ -1725,7 +1763,30 @@ body.dueling #sheet.ov{z-index:6}
     return {chapter:Number.isInteger(chapter)&&chapter>=0&&chapter<=RIVALS.length?chapter:0,
       cup:valid?{seed:cup.seed,round:cup.round,out:cup.out}:null};
   }
-  const api = { PENCILS, START, RIVALS, schoolProgress };
+  const outfitPrices=[0,0,0,0,80,100,120,150];
+  // The six tiles are ordered from the far edge towards the player.
+  function extras(d={}){
+    const pick=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max?x:0;
+    const desks=[0,1,2].map(i=>/^[0123]{6}$/.test(String(d.desks?.[i]))?String(d.desks[i]):'000000');
+    return {desks,chapter2:d.chapter===6?pick(d.chapter2,6):0,
+      closet:[4,5,6,7].filter(i=>Array.isArray(d.closet)&&d.closet.includes(i)),
+      bossStars:pick(d.bossStars,7),bossClear:pick(d.bossClear,99991231)};
+  }
+  function tileDesk(code){
+    const zones=[],rulers=[];
+    for(const [i,t] of [...code].entries()){
+      const y=224+61*i;
+      if(t==='3')rulers.push(y);
+      if(t==='1'||t==='2')zones.push({type:t==='1'?'note':'ice',y0:y+30,y1:y-30});
+    }
+    return {zones,rulers:rulers.reverse()};
+  }
+  function bossWeek(now=Date.now()){
+    const span=604800000,anchor=Date.parse('2026-12-21T00:00:00+09:00');
+    const week=Math.floor((now-anchor)/span);
+    return {id:week+10000,which:((week%3)+3)%3,end:new Date(anchor+(week+1)*span-1+32400000).toISOString().slice(0,10)};
+  }
+  const api = { PENCILS, START, RIVALS, schoolProgress,extras,tileDesk,bossWeek,outfitPrices };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DATA = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -2719,7 +2780,7 @@ const P = window.PHYS, D = window.DATA;
 const { S, R, START_Y, PASS_Y, EDGE_Y, BONUS_Y, H } = P;
 const W = 360, HH = 640, LEN = 250, TS = 2.6;
 const byId = (id) => D.PENCILS.find((p) => p.id === id) || ((typeof save !== 'undefined' && save.custom) || []).find((p) => p.id === id);
-const label = ([k, v]) => ({ atk: 'こうげき ' + v, crit: 'かいしん ' + v, heal: 'かいふく ' + v, guard: 'まもり', miss: 'ミス',
+const label = ([k, v]) => en ? englishFace(k,v) : ({ atk: 'こうげき ' + v, crit: 'かいしん ' + v, heal: 'かいふく ' + v, guard: 'まもり', miss: 'ミス',
   charge: 'ためる', drain: 'すいとり ' + v, poison: 'どく', again: 'もういっかい',
   equip: 'そうび', evo: 'しんか', growf: 'せいちょう', geart: 'わざ', evot: 'しんか ' + v, growt: 'せいちょう',
   sprout:'めぶき',sproutt:'若葉の守り',storm:'らいめい',stormt:'いなずま',
@@ -2760,6 +2821,9 @@ const twoName = (k) => ((save.twoNames || [])[k] || '').trim() || (k ? 'プレ�
 for (const c of save.custom || []) c.cap = RULES.fixCap(c.cap);   // 前の「つるぎ/たてキャップ」→ 装備キャップ
 save.beaten2 = save.beaten2 || [];
 Object.assign(save,D.schoolProgress(save));
+Object.assign(save,D.extras(save));
+const en=save.lang==='en',tr=(ja,eng)=>en?eng:ja;
+document.documentElement.lang=en?'en':'ja';
 // キャップはガチャで手に入る。メダルで回す
 if (typeof save.medals !== 'number') save.medals = 150;
 if (!save.caps) save.caps = [...new Set((save.custom || []).map((c) => c.cap).filter((c) => c && c !== 'none'))];
@@ -2771,6 +2835,7 @@ const lapDone = () => (lap === 2 ? save.beaten2 : save.beaten);
 const lap2Open = () => save.beaten.includes(D.RIVALS[D.RIVALS.length - 1].id);
 // ライバルが使うえんぴつ（2周目はキャップ付き）
 const rivalPencil = (rv) => {
+  if(rv.special)return rv.special;
   const p = byId(rv.pencil);
   if (lap !== 2) return p;
   const faces = p.faces.map((f) => f.slice());
@@ -2811,7 +2876,7 @@ function pencilPrefs(s){
   });
   const mastery=Object.fromEntries([...allowed].filter(id=>Number.isSafeInteger(s.mastery?.[id])&&s.mastery[id]>0).map(id=>[id,Math.min(999999,s.mastery[id])]));
   const pity=Number.isInteger(s.pity)&&s.pity>=0&&s.pity<20?s.pity:0;
-  return {favorites,kits,mastery,pity,...D.schoolProgress(s)};
+  return {favorites,kits,mastery,pity,...D.schoolProgress(s),...D.extras(s)};
 }
 function pencilChoice(p,row){
   const pair=document.createElement('div'),b=document.createElement('button');
@@ -3052,6 +3117,12 @@ function netConnect(cb) {
   };
 }
 function netOn(m) {
+  if(m.t==='teamResult'){
+    if(net.endMsg?.match===m.match&&net.endMsg.team?.event===m.team.event){
+      net.endMsg.team=m.team;if($('teamTotal'))$('teamTotal').textContent=teamTotal(m.team);
+    }
+    return;
+  }
   if(m.t==='cupStatus'){
     net.cup=m.cup;
     if(m.cup.done&&!$('finalReady')&&$('again')&&net.endMsg?.cup&&net.endMsg.round!==2&&net.endMsg.winner){
@@ -3826,7 +3897,7 @@ function drawDesk() {
   ctx.fillStyle = 'rgba(120,210,120,.13)'; ctx.fillRect(vx, BONUS_Y, vw, PASS_Y - BONUS_Y);
   if (!(popAt > performance.now())) { ctx.save(); ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,60,20,.6)'; ctx.strokeText((opening || duelView) ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.fillStyle = '#eaffdf'; ctx.fillText((opening || duelView) ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.restore(); }
   ctx.fillStyle = 'rgba(242,182,50,.45)'; ctx.fillRect(vx, EDGE_Y, vw, BONUS_Y - EDGE_Y);
-  deskTag((opening || duelView) ? '先攻決め・柵付き' : '★ ギリギリ ×2', 8, BONUS_Y - 10, '#f2b632', '#3b2410');
+  deskTag((opening || duelView) ? tr('先攻決め・柵付き','Roll-off · Fence') : tr('★ ギリギリ ×2','★ Edge ×2'), 8, BONUS_Y - 10, '#f2b632', '#3b2410');
   ctx.fillStyle = '#e1b27f'; ctx.fillRect(vx, EDGE_Y - 4, vw, 5);
   ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(vx, EDGE_Y - 22, vw, 18);
   ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
@@ -4085,7 +4156,7 @@ const portraitParts=[
   ['肌の色',['#ffe2c4','#ffce9e','#edaa76','#c78250','#965537','#673d31']],
   ['表情',['にっこり','わくわく','真剣','ウインク','にこにこ','強気']],
   ['小物',['なし','丸めがね','サングラス','星ピン','ヘッドホン','ばんそうこう']],
-  ['服',['パーカー','えりシャツ','ジャージ','学ラン']],
+  ['服',['パーカー','えりシャツ','ジャージ','学ラン','セーラー','スカジャン','探偵コート','星のマント']],
   ['服の色',['#4b89cf','#e26659','#449979','#946ab6','#f2a442','#445375','#dc7999','#45a5ac']],
   ['背景',['#ffda88','#9bdaf2','#aee0bc','#d2bafa','#ffb7a4','#fbe4b3','#97ded8','#ffbed5']],
   ['フレーム',['なし','ほしぞら','さくら','クローバー','ラムネ','にじ','おつきさま','おうかん','新芽','金メダル','いなずま','流れ星']]
@@ -4129,7 +4200,11 @@ function portrait(recipe,mood){
     [mirror(path('M80 143C70 132 48 136 32 134C20 124 37 108 51 113Q72 119 80 143Z',cloth,seam)+path('M39 126Q52 124 67 133','none','#fff4d366',3)+path('M63 141V155','none','#fff7dc',3)),
      path('M47 124L64 114 80 133 96 114 113 124 103 165H57Z','#fff9eb',seam)+mirror(path('M63 115L80 132Q64 149 59 141L51 123Z','#fffdf4',seam,1.8))+path('M80 132L88 137 84 143 88 165H72L76 143 72 137Z',shirt,seam,2),
      mirror(path('M52 117Q68 125 80 136V163M24 150Q32 139 45 134','none','#fff7e4',5)+path('M49 115L49 126 80 143V135Z',shirt,seam,2)),
-     path('M51 115L80 128 109 115V132L80 144 51 132Z',shirt,seam)+path('M53 128L80 140 107 128','none','#ffe1a5',2)+oval(80,149,4.3,4.3,'#ffc65c')][outfit];
+     path('M51 115L80 128 109 115V132L80 144 51 132Z',shirt,seam)+path('M53 128L80 140 107 128','none','#ffe1a5',2)+oval(80,149,4.3,4.3,'#ffc65c'),
+     mirror(path('M46 122L61 115 80 141V150L36 126Z','#2c5476',seam)+path('M46 124L78 144','none','#ffedcd',2.5)+path('M80 141Q48 115 58 149L80 144 72 160H80Z','#dd5047',seam,1.5)),
+     mirror(path('M18 163Q15 134 48 124L40 163Z','#fff5d7',seam)+path('M54 117L80 139V165','none','#ffcd61',6)+path('M51 119L78 140','none',seam,2))+path('M105 134L107 140 114 140 109 144 111 151 105 147 99 151 101 144 96 140 103 140Z','#ffda67',seam,1.6),
+     mirror(path('M41 126L59 113 80 155 49 143 56 134Z','#e8b679',seam)+oval(66,154,3,3,seam))+path('M59 115L80 128 101 115 80 150Z','#b33d40',seam)+path('M65 126L91 131','none','#ffda7e',3),
+     mirror(path('M80 145Q53 144 33 110L64 117 80 129Z','#583778',seam)+path('M80 144L25 163','none','#ffdf89',4))+path('M80 126L85 136 97 137 88 145 91 157 80 151 69 157 72 145 63 137 75 136Z','#ffd55f',seam,2)][outfit];
   const fringe=[
     'M32 82Q24 74 25 55Q13 55 23 42Q27 36 33 33C24 20 35 21 46 23Q54 8 74 13C81 2 94 10 94 14Q122 8 117 27Q139 32 132 51Q143 62 127 82Q122 90 119 75Q117 59 107 49Q105 63 88 61Q83 60 88 49Q82 60 64 61Q56 61 62 50Q48 61 42 60Q40 88 32 82Z',
     'M31 83C14 52 30 21 57 16Q76 9 91 16C130 12 143 55 127 83Q119 89 117 69L111 47Q93 64 77 59Q73 57 80 48Q55 66 43 58Q43 87 31 83Z',
@@ -4248,6 +4323,7 @@ function avatarEditor(){
       }else{
         const img=document.createElement('img');img.src=portrait(option);img.alt='';b.append(img,part);
       }
+      if(group===5&&j>=4&&!save.closet.includes(j)){b.disabled=true;b.append(tr('・ショップ',' · Shop'))}
       if(group===8&&j>=8&&!(save.awardId===save.net.id&&save.earned?.[j-8])){b.disabled=true;b.title=j===11?'シーズンでレート戦を3回':goals[j-8];b.append('・未達成')}
       b.onclick=()=>{draft[group]=j;refresh();};
       opts.append(b);
@@ -4260,7 +4336,7 @@ function avatarEditor(){
     tabs.append(b);
   });
   loadParts();
-  $('shuffleAvatar').onclick=()=>{draft=portraitParts.map(([,parts])=>Math.floor(Math.random()*Math.min(8,parts.length)));loadParts();};
+  $('shuffleAvatar').onclick=()=>{draft=portraitParts.map(([,parts],i)=>Math.floor(Math.random()*Math.min(i===5?4:8,parts.length)));loadParts();};
   $('avatarCancel').onclick=$('back').onclick=settings;
   $('avatarSave').onclick=()=>{
     save.avatar=draft.slice(); store();
@@ -4522,6 +4598,66 @@ const stories=[
   ['体育館','ふたつのハードル','体育館に、ゴウが運んできた机がぽつん。ものさしが二本並んでいる。','一本目でジャンプ！ 二本目でもう一回！ 最後まで走りきれ！','トン、トン、ソ！ 二階の音楽室で、だれかが同じ音を弾き返した。'],
   ['音楽室','六人目の奏者','ピアノの前にはばんちょう。机の上には、これまでの仕掛けが全部のっている。','最後のラは、ふたりで鳴らそう。おまえのえんぴつで合図をくれ！','ラ！ 六つの音がそろうと、校内放送からみんなの演奏が流れた。鳴らなかったチャイムの代わりに、今日はぼくらの音で「また明日！」']
 ];
+function switchLanguage(){
+  save.lang=en?'ja':'en';
+  try{localWrite(save);location.reload()}catch{toast(tr('設定を保存できませんでした','Could not save settings'))}
+}
+const moveNames={atk:'Hit',crit:'Crit',heal:'Heal',guard:'Block',miss:'Miss',charge:'Charge',drain:'Drain',poison:'Poison',again:'Again',
+ equip:'Equip',evo:'Evolve',growf:'Grow',geart:'Skill',evot:'Evolve',growt:'Grow',sprout:'Sprout',sproutt:'Leaf shield',storm:'Storm',stormt:'Bolt',
+ shave:'Shave',shavet:'+3 chips',twin:'Twin',twint:'Twin',lot:'Draw',lott:'Draw',jet:'Rocket',jett:'Rocket',mag:'Magnet',magt:'Magnet',curse:'Curse',curset:'Curse',erase:'Erase',eraset:'Erase',mirror:'Mirror',mirrort:'Mirror'};
+function englishFace(k,v){return (moveNames[k]||k)+(v?' '+v:'')}
+// Only translate known UI copy, never HTML, input values or messages from other players.
+if(en){
+  const copy=new Map([
+    ['えんぴつ','Pencil'],['バトル','Battle'],['タップしてスタート','Tap to start'],['はじいて、転がして、出た面で戦う！','Flick. Roll. Battle!'],
+    ['なまえを つけよう','Choose a name'],['対戦で あいてに 見える なまえだよ','Your opponent sees this name.'],['あとで オンライン対戦の画面から かえられる','You can change it in Online.'],['✎ なまえ','✎ Name'],['おまかせで つける','Random name'],['これで はじめる','Start'],['1文字いじょう 入れてね','Enter a name'],['その なまえは 使えないよ','Choose a different name'],
+    ['ライバルと勝負','Rivals'],['えんぴつを集める','Win pencils'],['放課後の学校','School'],['物語・大会・イベント','Story & events'],['オンライン対戦','Online'],['ランキングもある','Ranked matches'],['ふたりで勝負','Two players'],['1台でこうたい','Pass & play'],['えんぴつをつくる','Workshop'],['じぶんだけのえんぴつ','Build a pencil'],['キャップガチャ','Cap draws'],['えんぴつずかん','Pencils'],['キャップずかん','Caps'],['もどる','Back'],['やめる','Cancel'],['メニュー','Menu'],['メニューへ','Menu'],['もういちど','Play again'],['はじめる','Start'],['あなた','You'],['かち！','Victory!'],['まけ…','Defeat'],['ひきわけ','Draw'],
+    ['せってい','Settings'],['あそび方','Help'],['お知らせ','News'],['自分のアイコンをつくる','Edit avatar'],['共通アカウント','Account'],['クラウド保存 ›','Cloud save ›'],['練習する ›','Practice ›'],['更新・イベント ›','Updates ›'],['すべての音','Audio'],['BGM（音楽）','Music'],['SE（効果音）','Effects'],['コントローラー・キーボードの操作','Gamepad and keyboard'],['お問い合わせ','Contact'],['ブロックした人','Blocked players'],['えんぴつの変更履歴・復元','Pencil history'],['自作・お気に入り・対戦セット','Pencils, favorites and kits'],['動作チェック','Diagnostics'],['通信の遅れ・不具合の記録','Connection & error log'],['利用規約','Terms'],['プライバシーポリシー','Privacy'],['オンラインの記録を消す','Delete online data'],['すべてのデータを消す','Delete all data'],
+    ['だれかと対戦','Find a match'],['勝つとレートが上がる','Win to raise your rating'],['放課後カップ','School Cup'],['ランク表','Tiers'],['あいことばで友だちと対戦','Play with room code'],['フレンド','Friends'],['戦績・実績','Stats & awards'],['ランキング','Rankings'],['ミッション・報酬','Missions'],['週替わりイベント・着せかえ','Weekly event & skins'],['とちゅうでやめると 負けになるよ','Quitting counts as a loss.'],['勝つとメダル +40・負けても +10','Win +40 medals · Lose +10'],['相手がいないときは CPU と対戦','A CPU fills empty matches.'],['相手をさがしています','Finding a match'],['つかうえんぴつをえらぶ','Choose a pencil'],['このえんぴつで 勝負！','Ready to play!'],['オンラインに 持ちこむえんぴつを えらんでね','Choose pencils for your match'],['この2本で 相手をさがす','Find a match'],['えらぶ','Pick'],['えらぶ ▶','Pick ▶'],['あいては','Opponent'],['つかうえんぴつをタップしてね','Tap a pencil to start'],['？ 面のいみ','Face guide'],
+    ['先攻・後攻を決めよう！','Who goes first?'],['30秒以内に、ふたり同時に鉛筆をはじこう。','Both players flick within 30 seconds.'],['出たダメージが大きい方が先攻！','Higher damage goes first!'],['同点なら、もう一度。','Roll again on ties.'],['時間切れの鉛筆は自動ではじきます。','Auto-flick when time runs out.'],['あと','In'],['秒でスタート','seconds'],['先攻決め','Roll-off'],['秒','s'],['右の鉛筆を上にはじこう','Flick the right pencil up'],['左が2P、右が1P。いっしょに上にはじこう','P2 left · P1 right. Flick up together!'],['スペースを押してはなそう','Hold and release Space'],['同点！ もう一度はじこう','Tie! Flick again'],['まわす','Turn'],['ふーっ','Blow'],['ドン','Bump'],['とがらす','Sharpen'],['さく','Fence'],
+    ['放課後のチャイム','After the bell'],['進む ›','Play ›'],['未開放','Locked'],['✓ 読み返す','✓ Replay'],['8人トーナメント','8 players'],['校内えんぴつ大会','School cup'],['大会表','Bracket'],['週替わりイベント','Weekly event'],['オンライン限定','Online'],['スキン ›','Skins ›'],['えんぴつを選んで勝負！','Choose a pencil'],['次の話へ','Next episode'],['学校にもどる','School'],['えんぴつを選び直す','Try again'],
+    ['はじめての練習','Practice'],['自由練習・出目の分析','Free practice & stats'],['練習をやめる','Exit practice'],['先攻を決めよう','Roll for first turn'],['白い線をこえよう','Cross the white line'],['けずりカスで強くしよう','Use your shavings'],['いよいよ本番！','Ready!'],['はじいてみる','Flick'],['お手本の強さではじく','Demo flick'],['とがらす ＋15','Sharpen +15'],['指で上にシュッ！ ボタンでも練習できます。','Swipe up or press the button.'],['練習完了！','Practice complete!'],
+    ['えんぴつを上にはじこう。相手は10。大きい数字が先攻！ 同じなら振り直しだよ。','Flick up. Beat 10 to go first. Roll again on ties.'],['止まった面でこうげき！ 金色なら2倍。強すぎて机から落ちるとミスだよ。','The top face acts. Gold doubles it. Fall off and miss.'],['自分の番にたまるけずりカス。2こ使って「とがらす」と、こうげきが15増えるよ。','Earn shavings each turn. Spend two to sharpen for +15 attack.'],['相手のHPを先に0にしたら勝ち！ 本番は相手の番にも「ふーっ」「ドン」でじゃまできるよ。','Reduce their HP to zero. Blow or bump during their turn!'],
+    ['メダル','Medals'],['相手がやめた','Opponent resigned'],['この相手を 通報・ブロック','Report or block'],['まだ対戦していない。勝つと上がる！','Win to start climbing the ladder!'],['ミッション・報酬 ●','Missions ●'],['両方が観戦を許可すると、お互いのフレンドが対戦を見られるよ。スタンプは対戦中の ☺ から。','Friends can watch if both players agree. Tap ☺ for stamps.'],
+    ['形と面を選んで、じぶんだけのえんぴつを作ろう！','Choose your shape and faces.'],['くわしい決まり','Rules'],['コスト つかえる','points left'],['コスト つかいすぎ','over budget'],['保存できる','Ready'],['面の回る順','Roll order'],['強い面ほど ●（ポイント）を使う。ミスの面を入れると ● がふえる','Strong faces cost points. Misses add points.'],['ふつう','Normal'],['ふつうのえんぴつ','Standard pencil'],
+    ['別の端末でも遊べるよ','Play on other devices'],['オン','On'],['オフ','Off'],['なまえ・レート・クラウド保存','Name, rating and cloud save'],['メダル・えんぴつ・キャップも消えます','Includes medals, pencils and caps'],['勝つと相手のえんぴつが手に入る','Beat rivals to win pencils'],['えんぴつ：？？？','Pencil · ???'],['机：何もない机','Desk · Plain'],['ちょうせん ▶','Play ▶'],['前の相手に勝つと出てくる','Beat the previous rival'],['守り型。ミスがなく、回復とまもりでねばる','Defense, healing and no misses'],['バランス型。外れが少ない','Balanced, few misses'],['ライバルに勝つと手に入る','Win from rivals'],['まだ持っていない えんぴつを見る ▼','View locked pencils ▼'],['がえらぶ','chooses'],['こうたい！','Switch!'],['1台を2人でこうたいして使うよ。自分の番がきたら スマホをわたしてね','Pass the device after each turn.'],
+    ['回す（50メダル）','Draw · 50 medals'],['10連で回す（500メダル）','Draw 10 · 500 medals'],['もう1回（50メダル）','Again · 50 medals'],['えんぴつにつける','Equip'],['キャップごとの 出る確率','Drop rates'],['メダルは対戦でもらえる（勝つと +40・負けても +10）','Medals per battle · Win +40, loss +10'],['出やすさ ★ 50%・★★ 35%・★★★ 15%','Odds ★ 50% · ★★ 35% · ★★★ 15%'],['＋ あたらしく作る','+ New pencil'],['あたらしいえんぴつ','New pencil'],['えんぴつをへんしゅう','Edit pencil'],['① 面','① Faces'],['② キャップ','② Cap'],['③ 名前と色','③ Style'],['変えたい面を選ぶ','Pick a face to edit'],['おまかせで 面をきめる','Randomize faces'],['えんぴつの形','Shape'],['基礎HP','Base HP'],['HP・面・キャップは同じコスト枠を使います。','HP, faces and cap share one budget.'],['えんぴつの名前を入力','Pencil name'],['えんぴつの色を選ぶ','Color'],['保存する','Save'],['このえんぴつを消す','Delete pencil'],['ミス','Miss'],['こうげき','Hit'],['かいしん','Crit'],['かいふく','Heal'],['もういっかい','Again'],['まもり','Guard'],['どく','Poison'],['すいとり','Drain'],['ためる','Charge']
+  ]);
+  const pages=[
+    ['Classroom','A missing bell','The bell is silent. A note says to collect six sounds.','This desk plays Do when a pencil stops. Try it!','Do! An arrow points to the art room.'],
+    ['Art room','A bridge of rulers','Yui has built a bridge across a desk.','Listen when you cross. What do you hear?','Re! Under the bridge is a library card and some sheet music.'],
+    ['Library','A secret score','Card number six. Kenji opens a notebook.','Quiet! The paper will soften the sound.','Mi! A blue fish swims on the page.'],
+    ['Science lab','The blue slide','Mio places a blue mat on the fish.','Stop at the edge or go for a swim!','Fa! The scales turn into the roof of the gym.'],
+    ['Gym','Two hurdles','Go has lined up two rulers.','Jump twice! Keep going to the finish.','Sol! The music room echoes the note.'],
+    ['Music room','The sixth player','The captain waits by the piano. All the obstacles are here.','Play La with me. Give me a signal!','La! Six notes play over the speakers. Today our music is the school bell.']
+  ];
+  pages.forEach((p,i)=>stories[i]=p);
+  function translate(n){
+    if(n.nodeType===1){
+      if(n.matches('script,style,svg,textarea,input,[translate=no],.pnm,.pn,.dsub,.speaker b'))return;
+      for(const child of n.childNodes)translate(child);
+    }else if(n.nodeType===3){
+      const s=n.data.trim();
+      if(s==='あと'&&n.parentElement?.id==='mkPts'){n.data='';return}
+      if(!/[ぁ-龯]/.test(s)||s===myName())return;
+      const t=copy.get(s)??s.replace(/^(こうげき|かいふく|かいしん) (\d+)$/,(_,a,b)=>copy.get(a)+' '+b)
+        .replace(/^(.+)が先攻！$/,'$1 goes first!').replace(/^(.+)と勝負！$/,'vs $1')
+        .replace(/^第(\d+)話/,'Ep. $1 ').replace(/^あと (\d+)本 つくれる$/,'$1 slots left')
+        .replace(/^1回 (\d+)$/,'$1 each').replace(/^あと (\d+)回 回せる$/,'$1 draws left')
+        .replace(/^★★★ 確定まで あと (\d+)回$/,'★★★ within $1 draws')
+        .replace(/^(\d+) メダル$/,'$1 medals').replace(/^メダル \+(\d+)（いま (\d+)）$/,'+$1 medals ($2 total)')
+        .replace(/^(観戦を許可|スタンプ非表示) /,(_,k)=>k==='観戦を許可'?'Spectating ':'Hide stamps ')
+        .replace(/^(\d+)面目$/,'Face $1').replace(/^(\d+)角$/,'$1 sides').replace(/^(\d+) コスト$/,'$1 pts')
+        .replace(/^(\d+)人 ›$/,'$1 ›').replace(/^えんぴつバトル　版 /,'Pencil Battle v')
+        .replace(/^おすすめの「(.+)」ですぐ勝負 ▶$/,'Quick play · $1 ▶')
+        .replace(/^2 vs 2　赤 (\d)\/2　青 (\d)\/2（最大3分）$/,'Red $1/2 · Blue $2/2 (3 min)')
+        .replace(/^1回 50メダル.+$/,'50 medals · Duplicates refund 20');
+      if(t!==s)n.data=n.data.replace(s,()=>t);
+    }
+  }
+  translate(document.body);
+  new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)translate(n)}).observe(document.body,{subtree:true,childList:true});
+}
 const campusIcon=`<svg viewBox="0 0 64 56" width="54" aria-hidden="true"><g stroke="#774628" stroke-width="2.5" stroke-linejoin="round"><path fill="#ffc66a" d="M5 22h54v28H5z"/><path fill="#dc6147" d="M2 24l7-10h46l7 10z"/><path fill="#fff1c5" d="M21 50V16L32 6l11 10v34z"/><path fill="#e35341" d="M16 16L32 2l16 14-3 3L32 8 19 19z"/><circle cx="32" cy="22" r="7" fill="white"/><path d="M32 17v5l4 2" fill="none"/><path fill="#438eac" d="M26 50V35h12v15M9 30h8v7H9zm38 0h8v7h-8z"/><path d="M1 51h62" stroke-width="4"/></g></svg>`;
 const cupIcon=`<svg viewBox="0 0 64 62" width="54" aria-hidden="true"><g stroke="#82441c" stroke-width="3" stroke-linejoin="round"><path d="M14 12H4q0 22 20 22m26-22h10q0 22-20 22" fill="none" stroke="#ffb430" stroke-width="6"/><path fill="#ffce42" d="M13 6h38q-1 30-15 33v8h8v6H20v-6h8v-8Q14 36 13 6Z"/><path d="M11 6h42" stroke="#fff3a7" stroke-width="5"/><path d="M17 52h30v7H17z" fill="#986043"/><path stroke="none" fill="#fff9d2" d="M32 12l3 7 8 1-6 5 2 7-7-4-7 4 2-7-6-5 8-1z"/></g></svg>`;
 function campusPage(title,back=campusHome,music='menu'){
@@ -4531,10 +4667,217 @@ function campusPage(title,back=campusHome,music='menu'){
   $('back').onclick=back;
   return $('campus');
 }
+
+// Club activities use the same pencil, physics and turn order as a rival match.
+const chapterTitle=tr('星をつなぐ黒板','The star chart');
+const echoStories=en?[
+ ['The extra note','A seventh note falls from the clock. Sota finds a chalk star on his desk.','Stop on the page. Can you see the tail?','The tail points to a tin of blue paint.'],
+ ['An upside-down sky','Yui paints the night sky. A shooting star travels up the paper.','Try jumping the horizon!','A paper boat floats out of the painting, carrying a library card.'],
+ ['The boat log','Kenji opens a logbook. Its last page has a hole shaped like a star.','Keep the lead steady on the waves.','Through the hole you spot a tiny light in the science lab.'],
+ ['A bottle of light','Mio holds a jar to the window. A little light is tapping on the glass.','It wants to go home. Roll a path for it!','The light draws two lines all the way to the gym.'],
+ ['A ladder to the roof','Go has made a ladder of rulers. The top rung is missing.','Our two pencils can bridge the gap!','At the top, the captain stands by a blank board.'],
+ ['The first constellation','There are six dots on the board. The light in the jar is growing dim.','Join the dots. Our last move will light the sky.','The jar opens. A pencil of stars streaks over the school. Every year, our class will add a new star.']
+]:[
+ ['七つ目の音','次の日の放課後。時計が「シ」と鳴ると、ソウタの机に白い星が落ちてきた。','ノートの上で止めてみて。星にしっぽが生えるよ！','しっぽの先は、図工室の青い絵の具を指していた。'],
+ ['さかさまの夜空','ユイが描いた夜空の中で、流れ星が下から上へと走っている。','水平線をぴょんって飛びこえてみよう！','絵の中から紙の船がすべり出た。乗っていたのは、一枚の図書カード。'],
+ ['船長の日記','ケンジが古い航海日誌を開いた。最後のページには星形の穴があいている。','波でゆれても、えんぴつの先をよく見てね。','穴をのぞくと、理科室の窓に小さな光が見えた。'],
+ ['びんの中の光','ミオが窓辺に置いたびんを、小さな光が内側からこつこつとたたいている。','おうちに帰りたいんだね。帰り道をひいてあげよう！','光は机に二本の線を引いた。線は体育館まで続いている。'],
+ ['空へのはしご','ゴウがものさしで作ったはしごは、屋上まであと一段だけ足りない。','ふたりのえんぴつを渡せば、きっと届く！','最後の一段を登ると、真っ黒な黒板の前にばんちょうがいた。'],
+ ['ぼくらの星座','黒板には六つの白い点。びんの光がだんだん小さくなっていく。','点と点をつなぐぞ。最後の一線はおまえに任せた！','びんのふたが開いた。夜空に浮かんだのは大きなえんぴつ座！ 来年もここに、みんなで星を一つ足そう。']
+];
+const echoDesks=['100010','020310','102120','220013','033010','231032'];
+function echoPage(i){
+  if(save.chapter<6||i>save.chapter2)return campusHome();
+  const box=campusPage(chapterTitle,chapterTwo),[title,scene,line,after]=echoStories[i];
+  const rv=D.RIVALS[i],stage=D.tileDesk(echoDesks[i]);
+  box.innerHTML=`<div class="chalk">${campusIcon}<div><small>${tr('第2章','Chapter 2')} · ${i+1}/6</small><strong>${title}</strong></div></div>
+    <article class="chapter-paper"><p>${scene}</p><div class="speaker">${faceOf(rv.name)}<div><b>${rv.name}</b>${line}</div></div>
+    ${i<save.chapter2?'<p>'+after+'</p>':''}</article><button class="btn" id="storyPlay">${tr('えんぴつを選んで勝負！','Choose your pencil')}</button>`;
+  $('storyPlay').onclick=()=>campusPick('echo',i,{...rv,stage,skill:rv.skill*.85,special:{...byId(rv.pencil),hp:105+i*5}});
+}
+function chapterTwo(){
+  if(save.chapter<6)return;
+  const box=campusPage(chapterTitle);
+  box.innerHTML=`<div class="chalk">${campusIcon}<strong>${tr('第2章','Chapter 2')} · ${save.chapter2}/6</strong></div>
+    <div class="chapter-list">${echoStories.map(([t],i)=>`<button data-echo="${i}" ${i>save.chapter2?'disabled':''}><span class="kid">${faceOf(D.RIVALS[i].name)}</span>
+      <span><small>${i+1} / 6</small>${t}</span><b>${i<save.chapter2?'✓':i===save.chapter2?'›':'…'}</b></button>`).join('')}</div>`;
+  for(const b of box.querySelectorAll('[data-echo]'))b.onclick=()=>echoPage(+b.dataset.echo);
+}
+const bossNames=en?['The Paper Knight','Ice Wizard','Ruler King']:['ノートの騎士','氷の魔法使い','ものさし大王'];
+bossNames.forEach((name,i)=>rivalPortraits.set(name,[[5,1,1,1,1,6,4,1,6],[7,3,0,2,4,7,0,4,5],[2,0,3,5,5,5,2,6,3]][i]));
+function loadActivity(box,action,args,show,retry){
+  let settled=false;
+  const fail=()=>{
+    if(!box.isConnected||settled)return;
+    settled=true;
+    box.innerHTML='<p>'+tr('通信を確認してね。','Check your connection.')+'</p><button class="btn">'+tr('もう一度','Retry')+'</button>';
+    box.querySelector('button').onclick=retry;
+  };
+  box.textContent=tr('読みこみ中…','Loading…');
+  setTimeout(fail,12000);
+  net.onMsg=m=>{if(m.t==='error'||m.t==='closed')fail()};
+  netConnect(async()=>{
+    if(!box.isConnected||settled)return;
+    try{const data=await clubCall(action,args);if(box.isConnected&&!settled){show(data);settled=true}}
+    catch{fail()}
+  });
+}
+function raidPage(){
+  const box=campusPage(tr('今週の協力ボス','Weekly raid'));
+  loadActivity(box,'raid',{clear:save.bossClear},w=>{
+    const i=w.which,name=bossNames[i],rv=D.RIVALS[[2,3,5][i]],hp=140+10*i;
+    box.innerHTML=`<div class="chalk raid">${faceOf(name)}<div><small>${w.end} · 23:59 JST</small><strong>${name}</strong>HP ${hp}</div></div>
+      <article class="chapter-paper"><b>${tr('みんなの討伐ゲージ','Community wins')}　${w.hits} / ${w.goal}</b>
+      <progress max="${w.goal}" value="${Math.min(w.hits,w.goal)}"></progress><small>${w.hits>=w.goal?tr('★ みんなで討伐成功！','★ Goal reached!'):w.members+tr('人が参加中',' contributors')}</small>
+      <p>${tr('それぞれの机でボスに挑戦！ 勝つと1日1回、全員のゲージが1つ進むよ。月曜に交代。','Battle solo. One win per player per day fills the shared meter. New boss on Monday.')}</p>
+      ${w.today?tr('✓ 今日の1勝を記録したよ','✓ Your win counted today'):''}
+      <small>${bossNames.map((n,k)=>(save.bossStars&(1<<k)?'★ ':'☆ ')+n).join('　')}</small></article>
+      <button class="btn" id="raidPlay">${tr('ボスに挑戦','Fight boss')}</button>`;
+    $('raidPlay').onclick=()=>{
+      campusPick('boss',i,{...rv,name,skill:.055,greed:.55,stage:D.tileDesk(['011010','220022','030030'][i]),special:{...byId(rv.pencil),hp}});
+      campusRun.day=w.day;
+    };
+  },raidPage);
+}
+function afterSchoolResult(kind,index,win){
+  const gain=win?40:10,match=bid,story=kind==='echo',boss=kind==='boss';
+  logMove('campus',kind,index,win);save.medals+=gain;
+  if(win){
+    if(story)save.chapter2=Math.max(save.chapter2,index+1);
+    if(boss){save.bossStars|=1<<index;save.bossClear=campusRun.day;clubCall('raid',{clear:save.bossClear}).catch(()=>{})}
+    fanfare();
+  }
+  store();
+  setTimeout(()=>{
+    if(match!==bid)return;
+    const back=story?chapterTwo:boss?raidPage:()=>studio(index);
+    const box=campusPage(story?chapterTitle:boss?bossNames[index]:tr('自分の机','My desk'),back,win?'win':'lose');
+    const next=story&&win&&index<5;
+    box.innerHTML=`<div class="chalk">${win?cupIcon:campusIcon}<div><strong>${win?tr('かち！','Victory!'):tr('まけ…','Defeat')}</strong><i class="coin"></i> +${gain}</div></div>
+      ${win&&story?'<article class="chapter-paper">'+echoStories[index][4]+'</article>':''}
+      <button class="btn" id="again">${next?tr('次の話へ','Next episode'):boss?tr('討伐ゲージを見る','View raid progress'):tr('もどる','Back')}</button>`;
+    $('again').onclick=next?()=>echoPage(index+1):back;
+  },1100);
+}
+
+function studio(slot=0){
+  const box=campusPage(tr('机をつくる','Desk editor'));
+  const names=en?['Wood','Notebook','Slick mat','Ruler']:['机','ノート','下じき','ものさし'];
+  box.innerHTML=`<div class="studio-tabs">${save.desks.map((_,i)=>`<button class="club-chip" aria-pressed="${i===slot}" data-slot="${i}">${tr('机 ','Desk ')}${i+1}</button>`).join('')}</div>
+    <section class="workbench"><small>▲ ${tr('奥','Far')}</small><div id="tiles"></div><small>${tr('手前','Near')} ▼</small></section>
+    <div><b>${tr('区画を押すと地面が変わるよ','Tap a lane to cycle surfaces')}</b>
+    <small>${tr('机 → ノート（減速）→ 下じき（すべる）→ ものさし（段差）・自動保存','Wood → Notebook (slow) → Mat (fast) → Ruler (bump). Autosaves.')}</small></div>
+    <button class="btn" id="testDesk">${tr('ひとりで試す','Play vs CPU')}</button>
+    <button class="btn sub" id="twoDesk">${tr('ふたりで対戦','Pass & play')}</button>`;
+  for(const b of box.querySelectorAll('[data-slot]'))b.onclick=()=>studio(+b.dataset.slot);
+  [...save.desks[slot]].forEach((v,i)=>{
+    const b=document.createElement('button');
+    const draw=t=>{b.dataset.tile=t;b.textContent=(i+1)+'　'+names[t]};
+    draw(v);$('tiles').append(b);
+    b.onclick=()=>{
+      const cells=[...save.desks[slot]];cells[i]=String((+cells[i]+1)%4);
+      save.desks[slot]=cells.join('');draw(cells[i]);store();
+    };
+  });
+  $('testDesk').onclick=()=>campusPick('studio',slot,{...D.RIVALS[slot],stage:D.tileDesk(save.desks[slot])});
+  $('twoDesk').onclick=()=>{mode='two';campusRun={kind:'studio',index:slot};pick(0,[])};
+}
+function shopPage(back=campusHome){
+  const box=campusPage(tr('着せ替えショップ','Outfit shop'),back);
+  box.innerHTML=`<div class="chalk"><div><small>${tr('自分のアイコンで試着中','Your fitting room')}</small><strong><i class="coin"></i> ${save.medals}</strong></div></div><div class="shop-grid"></div>
+    <small>${tr('購入後は「せってい」のアイコン編集でも着替えられるよ。','Purchased outfits also appear in your avatar editor.')}</small>`;
+  for(let i=4;i<8;i++){
+    const draft=myIcon(),active=draft[5]===i,owned=save.closet.includes(i),price=D.outfitPrices[i];
+    draft[5]=i;
+    const tile=document.createElement('article');
+    tile.innerHTML=`<img alt="" src="${portrait(draft)}"><b>${en?['Sailor','Varsity','Detective','Starlight'][i-4]:portraitParts[5][1][i]}</b><button class="club-chip main" data-buy="${i}">${active?tr('着用中','Wearing'):owned?tr('着る','Wear'):'<i class="coin"></i> '+price+' '+tr('で買う','Buy')}</button>`;
+    box.querySelector('.shop-grid').append(tile);
+    const buy=tile.querySelector('button');
+    buy.disabled=active||(!owned&&save.medals<price);
+    buy.onclick=async()=>{
+      if(owned){
+        save.avatar=draft;store();
+        if(save.cloud)autoPush();else if(net.open)netSend({t:'avatar',...onlineIcon()});else if(net.ws)net.avatarPending=true;else if(net.me)netConnect();
+        shopPage(back);return;
+      }
+      if(!buy.dataset.confirm){buy.dataset.confirm='yes';buy.textContent=price+tr('枚で購入？',' · Confirm?');return}
+      const returnBtn=$('back');
+      for(const b of box.querySelectorAll('button'))b.disabled=true;
+      returnBtn.disabled=true;
+      try{
+        await pushCloud();
+        const c=save.cloud;
+        if(c?.dirty||c?.pendingDraw||save.pendingGift||save.medals<price||staleTab)throw Error('busy');
+        if(c){
+          const r=await cloudRequest('outfit',{item:i,rev:c.rev});
+          if(save.cloud!==c||c.dirty||r.rev!==c.rev+1)throw Error('changed');
+          persistCloud({...save,closet:r.data.closet,medals:r.data.medals,cloud:{rev:r.rev,at:r.at,dirty:false}});
+        }else{
+          const next={...save,closet:[...save.closet,i].sort(),medals:save.medals-price};
+          localWrite(next);save=next;
+        }
+        toast(tr('服を手に入れたよ！','Outfit unlocked!'));
+      }catch(e){if(e.message==='changed')cloudNotice('changed');toast(syncErrors[e.message]||tr('保存状態を確認してね','Check your save status'))}
+      finally{if(box.isConnected)shopPage(back)}
+    };
+  }
+}
+function schoolPage(back=campusHome,room){
+  const box=campusPage(tr('学校・クラス対抗戦','School league'),back);
+  const schools=en?['Sky','Forest','Sun']:['青空小','若葉小','ひなた小'];
+  loadActivity(box,'school',{room},s=>{
+    const rows=schools.map((name,k)=>{
+      const group=[0,1,2].map(i=>s.board.find(r=>r.room===3*k+i)||{room:3*k+i,points:0,members:0});
+      return {name,k,group,total:group.reduce((sum,r)=>sum+r.points,0)};
+    }).sort((a,b)=>b.total-a.total);
+    const joining=s.room===null;
+    box.innerHTML=`<div class="chalk">${cupIcon}<div><small>${s.start} 〜 ${s.end} JST</small>
+      <strong>${joining?tr('今週のクラスを選ぼう','Pick a class'):schools[Math.floor(s.room/3)]+' '+('ABC'[s.room%3])+' · '+s.points+' pt'}</strong></div></div>
+      <small>${tr('架空の学校で競うよ。対人レート戦で1勝すると学校とクラスに1点。1日5点まで、月曜に選び直せるよ。','Fictional schools. Each ranked win vs a human earns 1 point for both school and class. Up to 5 daily. Choose again on Monday.')}</small>
+      <div class="schools">${rows.map(({name,k,group,total})=>`<section data-school="${k}"><strong>${name}　${total} pt</strong><div>${group.map(r=>`<button data-room="${r.room}" ${joining?'':'disabled'} aria-pressed="${r.room===s.room}">${r.room===s.room?'✓ ':''}${'ABC'[r.room%3]} · ${r.points} pt<small>${r.members}${tr('人',' members')}</small></button>`).join('')}</div></section>`).join('')}</div>
+      <button class="btn" id="joinClass" ${joining?'disabled':''}>${joining?tr('クラスを選んでね','Pick a class'):tr('オンライン対戦へ　今日 ','Go online · Today ')+s.today+'/5'}</button>`;
+    const btn=$('joinClass');
+    if(!joining)btn.onclick=online;
+    for(const b of box.querySelectorAll('[data-room]'))b.onclick=()=>{
+      const i=+b.dataset.room;
+      for(const r of box.querySelectorAll('[data-room]'))r.setAttribute('aria-pressed',r===b);
+      btn.disabled=false;btn.textContent=schools[Math.floor(i/3)]+' '+('ABC'[i%3])+tr(' に決定',' · Join');
+      btn.onclick=()=>schoolPage(back,i);
+    };
+  },()=>schoolPage(back));
+}
+const teamName=slot=>slot%2?tr('青組','Blue'):tr('赤組','Red');
+function teamTotal(t){
+  const red=t.score.filter(v=>v===0).length,blue=t.score.filter(v=>v===1).length;
+  return teamName(0)+' '+red+' – '+blue+' '+teamName(1)+' · '+(t.score.includes(null)?tr('もう一方は対戦中','Other game in progress'):red===blue?tr('引き分け','Tie'):teamName(red>blue?0:1)+tr('の勝ち！',' wins!'));
+}
+function teamPage(){
+  mode='online';
+  const box=clubPage(tr('2対2 チーム戦','Team battle'));
+  box.innerHTML=`<article class="club-box"><b>${tr('赤組 vs 青組','Red vs Blue')}</b><p>${tr('4人そろうと2つの机で同時に勝負！ 勝ち数の多い組が勝利。1勝ずつなら引き分け。レートは変わりません。','Four players, two simultaneous games. Most wins takes the match. Equal wins tie. Unranked.')}</p>
+    <button class="btn" id="randomTeam">${tr('おまかせで4人集める','Find 4 players')}</button></article>
+    <article class="club-box"><b>${tr('友だち4人で遊ぶ','Private match')}</b><p>${tr('同じ6けたの番号を入れて各組2人ずつ参加してね。','Share a six-digit code. Two players per side.')}</p>
+    <input id="teamCode" inputmode="numeric" aria-label="Room code" maxlength="6" placeholder="000000" autocomplete="off">
+    <div class="club-split"><button class="btn" id="redTeam">${teamName(0)}</button><button class="btn" id="blueTeam">${teamName(1)}</button></div></article>`;
+  function join(side){
+    const code=side===undefined?'':$('teamCode').value;
+    if(side!==undefined&&!/^[0-9]{6}$/.test(code))return toast(tr('6けたの数字を入れてね','Enter six digits'));
+    net.seek={t:'team',code,side};pick(0,[]);
+  }
+  $('randomTeam').onclick=()=>join();$('redTeam').onclick=()=>join(0);$('blueTeam').onclick=()=>join(1);
+}
+
 function campusHome(){
   const box=campusPage('放課後の学校',menu);
   const {chapter,cup}=D.schoolProgress(save);
-  box.innerHTML=`<div class="chalk">${campusIcon}<div><small>ストーリーモード　全6話</small><strong>放課後のチャイム</strong></div></div>
+  box.innerHTML=`<div class="chalk">${campusIcon}<div><small>${tr('第1章','Chapter 1')} · ${chapter}/6</small><strong>放課後のチャイム</strong></div></div>
+    <div class="activities">
+      <button id="echoHome" ${chapter<6?'disabled':''}><b>Ⅱ</b><span>${tr('第2章','Chapter 2')}<small>${chapter<6?tr('第1章クリアで開放','Finish Ch. 1'):chapterTitle}</small></span></button>
+      <button id="raidHome"><b>★</b><span>${tr('協力ボス','Raid boss')}<small>${tr('今週の挑戦','Weekly goal')}</small></span></button>
+      <button id="schoolHome"><b>A</b><span>${tr('学校対抗戦','League')}<small>${tr('クラスで参加','Join a class')}</small></span></button>
+      <button id="deskHome"><b>✎</b><span>${tr('机をつくる','Edit desks')}<small>${tr('ステージ作成','3 save slots')}</small></span></button>
+      <button id="shopHome"><span class="net-icon">${faceOf('あなた')}</span><span>${tr('着せ替えショップ','Outfit shop')}<small>${tr('メダルで服を買う','Try on outfits')}</small></span></button>
+    </div>
     <div class="chapter-list">${stories.map(([place,title],i)=>`<button data-chapter="${i}" ${i>chapter?'disabled':''}>
     <span class="kid">${i>chapter?'？':faceOf(D.RIVALS[i].name)}</span>
     <span><small>第${i+1}話　${place}</small>${title}</span>
@@ -4543,6 +4886,8 @@ function campusHome(){
     <button class="campus-link festival-link" id="festivalHome"><span class="chalk-star">✦</span><span><small>オンライン限定</small>週替わりイベント</span><b>スキン ›</b></button>`;
   for(const b of box.querySelectorAll('[data-chapter]'))b.onclick=()=>storyPage(Number(b.dataset.chapter));
   $('cupHome').onclick=cupPage;
+  $('echoHome').onclick=chapterTwo;$('deskHome').onclick=()=>studio();
+  $('shopHome').onclick=()=>shopPage();$('raidHome').onclick=raidPage;$('schoolHome').onclick=()=>schoolPage();
   $('festivalHome').onclick=()=>festivalPage(campusHome);
 }
 function storyPage(i){
@@ -4561,6 +4906,9 @@ function campusPick(kind,index,rv){
 }
 function campusBack(){
   const r=campusRun;
+  if(r.kind==='studio')return studio(r.index);
+  if(r.kind==='boss')return raidPage();
+  if(r.kind==='echo')return echoPage(r.index);
   if(r.kind==='story')storyPage(r.index);else cupPage();
 }
 const cupRounds=['1回戦','準決勝','決勝'];
@@ -4624,6 +4972,7 @@ function cupPage(){
 }
 function campusResult(win){
   const {kind,index}=campusRun,story=kind==='story',last=story?index===stories.length-1:index===2;
+  if(!story&&kind!=='cup')return afterSchoolResult(kind,index,win);
   const gain=win?40:10;
   logMove('campus',kind,index,win);
   save.medals+=gain;
@@ -4782,8 +5131,8 @@ function xpSpark(id){
 function newsPage(back=menu){
   const box=clubPage('お知らせ');$('back').onclick=back;
   save.newsRead=APP_VERSION;store();
-  box.innerHTML=`<article class="chalk">${campusIcon}<div><small>アップデート　v${APP_VERSION}</small><strong>放課後カップ開幕！</strong></div></article>
-    <article class="club-box"><b>4人で優勝をめざそう</b><p>オンライン対戦に新しい大会と6段階のランクが登場。戦績で相性も確認できるよ。</p><button id="newsOnline" class="club-chip main">オンライン対戦へ</button></article>
+  box.innerHTML=`<article class="chalk">${campusIcon}<div><small>アップデート　v${APP_VERSION}</small><strong>${tr('放課後の学校に集合！','New after-school activities!')}</strong></div></article>
+    <article class="club-box"><b>${tr('2対2・学校対抗戦がスタート','Team battles & school league')}</b><p>${tr('放課後の学校に第2章、協力ボス、机づくりと着せ替えが登場！ せっていで英語に切り替えられるよ。','Explore Chapter 2, weekly raids, a desk editor and the outfit shop. Change language in Settings.')}</p><button id="newsOnline" class="club-chip main">オンライン対戦へ</button></article>
     <article class="club-box"><b>毎週月曜にお題が変わるよ</b><p>レート戦で1勝、または3戦完走で限定スキン！</p><button id="newsEvent" class="club-chip main">今週のイベントを見る</button></article>
     <article class="club-box"><b>えんぴつを育てよう</b><p>3・10・30・60戦で星の演出が変わるよ。「あそび方」には出目を記録できる自由練習を追加。</p><button id="newsPractice" class="club-chip main">自由練習へ</button></article>
     <article class="club-box"><b>新キャップと10連ガチャ</b><p>「ふたば」「いなずま」が仲間入り。20回以内に★3が必ず1個出るよ。</p><button id="newsGacha" class="club-chip main">キャップガチャへ</button></article>
@@ -5269,7 +5618,7 @@ async function statsPage(){
       const row=document.createElement('div');row.className='club-line';
       const date=new Date(g.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
       const name=isBlocked(g.opp.key)?'ブロックした人':g.opp.name;
-      row.innerHTML=netIcon(g.opp)+'<span>'+esc(name)+'<small>'+date+' ・ '+({cup:'放課後カップ',rated:'レート戦',friendly:'友だち',cpu:'CPU'})[g.kind]+'</small></span>'+
+      row.innerHTML=netIcon(g.opp)+'<span>'+esc(name)+'<small>'+date+' ・ '+({team:'2 vs 2',cup:'放課後カップ',rated:'レート戦',friendly:'友だち',cpu:'CPU'})[g.kind]+(g.team?' · '+teamTotal(g.team):'')+'</small></span>'+
         '<strong>'+(g.delta===null?'':(g.delta>0?'+':'')+g.delta)+'</strong><b class="club-result '+(g.result>0?'win':g.result<0?'loss':'')+'">'+['負け','引分','勝ち'][g.result+1]+'</b>';
       if(g.replay){
         const play=document.createElement('button');play.className='club-chip';play.textContent='▶';play.setAttribute('aria-label','リプレイを再生');
@@ -5286,6 +5635,7 @@ function online() {
     <label class="nm">✎ なまえ <input id="onName" maxlength="8" placeholder="入れなくてもOK"></label>
     <div class="list"><button class="btn big" id="onQ" disabled><span class="mi" style="background:#d9412f">${ART.menu('rival')}</span><span>だれかと対戦<small>勝つとレートが上がる</small></span></button>
     <div class="club-split"><button class="btn" id="onCup" disabled>放課後カップ</button><button class="btn sub" id="onTier" disabled>ランク表</button></div>
+    <div class="club-split"><button class="btn" id="onTeam" disabled>${tr('2対2 チーム戦','Team 2v2')}</button><button class="btn sub" id="onSchool" disabled>${tr('学校対抗戦','School league')}</button></div>
     <button class="btn sub" id="onR" disabled><i class="bk" style="background:#5a6270">${ART.menu('key')}</i>あいことばで友だちと対戦</button>
     <div class="club-split"><button class="btn sub" id="onFriends" disabled>フレンド</button><button class="btn sub" id="onStats" disabled>戦績・実績</button></div>
     <div class="club-split"><button class="btn sub" id="onRank">ランキング</button><button class="btn" id="onGifts" disabled>ミッション・報酬</button></div>
@@ -5302,6 +5652,7 @@ function online() {
   };
   $('onTier').onclick=rankGuide;
   $('onCup').onclick=()=>net.cup?.done?nextCup():cupPageOnline();
+  $('onTeam').onclick=teamPage;$('onSchool').onclick=()=>schoolPage(online);
   if(net.cup)$('onCup').textContent=net.cup.done?'大会の結果':'決勝に進む';
   $('onGifts').onclick=rewardsPage;
   $('onFestival').onclick=()=>festivalPage();
@@ -5314,6 +5665,7 @@ function online() {
     el.querySelector('#onQ').disabled = el.querySelector('#onR').disabled = false;
     $('onFestival').disabled=$('onFriends').disabled=$('onStats').disabled=$('onGifts').disabled=false;
     $('onCup').disabled=$('onTier').disabled=false;
+    $('onTeam').disabled=$('onSchool').disabled=false;
     clubCall('rewards').then(r=>{if(card.isConnected&&r.gifts.some(g=>g.done>=g.goal&&!g.claimed))$('onGifts').textContent='ミッション・報酬 ●'}).catch(()=>{});
     clubCall('friends').then(r=>{if(card.isConnected&&r.people.some(p=>p.invite||p.status==='received'))$('onFriends').textContent='フレンド ●'}).catch(()=>{});
     if(inputType==='pad')el.querySelector('#onQ').focus();
@@ -5371,6 +5723,7 @@ function onlineSeek(ps) {
   el.classList.add('match-wait');
   const friend=net.seek?.t==='friend';
   if(net.seek?.t==='cup'){el.querySelector('h2').textContent='放課後カップ';$('wmsg').textContent='大会にエントリー中…'}
+  if(net.seek?.t==='team'){el.querySelector('h2').textContent='2 vs 2　'+net.seek.code;$('wmsg').textContent=tr('参加中…','Joining…')}
   if(friend){el.querySelector('h2').textContent=net.seek.invite?'招待に参加中':'フレンドを招待中';$('wmsg').textContent='接続しています…'}
   net.onMsg = (m) => {
     if (m.t === 'waiting' && m.note) el.querySelector('#wmsg').textContent = m.note.replace(/\s*（(?=見つからなければ)/, '\n（');
@@ -5455,6 +5808,7 @@ function onlineStart(m) {
   el.querySelector('.dsub > span:last-child').textContent = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
   el.querySelector('.vdesk').textContent = '机：' + E.deskOf(m.desk).name;
   if(m.cup)el.querySelector('h2').textContent=m.round===2?'放課後カップ・決勝':'放課後カップ・準決勝';
+  if(m.team)el.querySelector('h2').textContent=teamName(m.team.slot)+' · '+tr('仲間 ','Ally ')+m.team.mate;
   const ro = pencilRow(m.opp.pencil, true, ''); ro.classList.add('dview'); el.querySelector('#vOpp').appendChild(ro);
   const rm = pencilRow(m.me.pencil, true, ''); rm.classList.add('dview'); el.querySelector('#vMe').appendChild(rm);
   let gone = false, n = 6;
@@ -5527,6 +5881,7 @@ function onlineSheet(win) {
   if (m) rate = m.rated ? `レート ${m.rating}（${m.delta >= 0 ? '+' : ''}${m.delta}）${m.bonus ? '・連勝 +' + m.bonus : ''}${m.rank ? '・' + m.rank + '位' : ''}`
     : (mt.rated ? `${onlineReason(m) || 'この対戦は数えない'}ので、レートは動かない` : mt.bot ? 'レート1750からはれんしゅう相手でレートは動かない' : '友だち対戦なので、レートは動かない');
   if(m?.cup)rate='大会戦 ・ レート変動なし'+(m.tieBreak?'（引き分けは後攻の勝ち）':'');
+  else if(m?.team)rate=teamName(m.team.slot)+tr(' ・ 個人戦の結果',' · Your result');
   else if(m?.rated)rate=rankSeal(m.rating,m.delta)+' '+rate;
   const why = m && m.reason && m.reason !== 'done' ? `<p>${onlineReason(m)}</p>` : '';
   const title = win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…';
@@ -5545,6 +5900,7 @@ function onlineSheet(win) {
   el.querySelector('#back').onclick = menu;
   if(m?.reason==='done'&&m.used)el.querySelector('#again').parentElement.insertAdjacentHTML('beforebegin',xpTag(m.used,true));
   if(m?.cup){if(!net.cup)net.cup=m.cup;cupResult(el,m)}
+  if(m?.team){const total=document.createElement('div');total.id='teamTotal';total.textContent=teamTotal(m.team);el.querySelector('#again').parentElement.before(total)}
 }
 function payOnline(win) {
   if(net.endMsg){save.net.live=0;delete save.net.liveId}
@@ -5774,7 +6130,7 @@ function whoMenu(p, back) {
   el.querySelector('#back').onclick = () => { net.onMsg = null; back(); };
 }
 // ---------- せってい ----------
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
 // Device linking is separate from the six-character private match code.
 function cloudDate(at){
@@ -6054,6 +6410,11 @@ function mergePlan(remote,rebase){
   };
   const merged={...remote};
   merged.chapter=Math.max(local.chapter||0,remote.chapter||0);
+  const home=D.extras(base),here=D.extras(local),there=D.extras(remote);
+  merged.chapter2=Math.max(here.chapter2,there.chapter2);
+  merged.bossStars=here.bossStars|there.bossStars;
+  merged.bossClear=Math.max(here.bossClear,there.bossClear);
+  merged.desks=here.desks.map((code,i)=>choose(home.desks[i],code,there.desks[i],'机 '+(i+1)));
   merged.cup=choose(base.cup||null,local.cup||null,remote.cup||null,'校内大会');
   for(const [k,label] of [['name','名前'],['avatar','アイコン'],['frame','フレーム']])
     merged[k]=choose(base[k],local[k],remote[k],label);
@@ -6196,6 +6557,8 @@ function leaveCloud(){
 function settings() {
   const el = sheet(`<h2>せってい</h2><div class="setlist">
     <button class="setrow profile-link" id="sAvatar"><span>自分のアイコンをつくる</span><b>${faceOf("あなた")} ›</b></button>
+    <button class="setrow" id="sShop"><span>${tr('着せ替えショップ','Outfit shop')}</span><b>›</b></button>
+    <button class="setrow" id="sLang"><span>Language ・ 言語</span><b>${en?'日本語':'English'} ›</b></button>
     <button class="setrow" id="sCloud"><span>共通アカウント<small id="cloudSubtitle">${syncMessage()}</small></span><b>クラウド保存 ›</b></button>
     <button class="setrow" id="sHow"><span>あそび方</span><b>練習する ›</b></button>
     <button class="setrow" id="sNews"><span>お知らせ</span><b>更新・イベント ›</b></button>
@@ -6223,6 +6586,7 @@ function settings() {
   bindSoundControls(el);
   $('sHow').onclick=practiceDesk;
   $('sNews').onclick=()=>newsPage(settings);
+  $('sShop').onclick=()=>shopPage(settings);$('sLang').onclick=switchLanguage;
   el.querySelector('#sAvatar').onclick=avatarEditor;
   $('sCloud').onclick=cloudHome;
   el.querySelector('#sBlock').onclick = blockList;
@@ -6621,7 +6985,7 @@ function pick(who, chosen) {
   const lead = mode === 'two' ? ((who === 0 ? '<p class="pbadge p1">' + PDOT(0) + ' <span class="pnm"></span> がえらぶ</p>' : '<p class="pbadge p2">' + PDOT(1) + ' こうたい！ <span class="pnm"></span> がえらぶ</p>') +
       `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
       (who === 0 ? '<p class="lead">1台を2人でこうたいして使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">${PDOT(0)} ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
-    : mode === 'online' ? net.seek?.t==='cup'?'<p class="lead">放課後カップで使う1本を選んでね</p>':'<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
+    : mode === 'online' ? net.seek?.t==='team'?'<p class="lead">'+tr('チーム戦で使う1本を選んでね','Pick one pencil for your team')+'</p>':net.seek?.t==='cup'?'<p class="lead">放課後カップで使う1本を選んでね</p>':'<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
     : !rival ? '<p class="lead">オンラインで つかうえんぴつをタップしてね</p>'
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかうえんぴつをタップしてね</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか など', 'キャップの面。出るとキャップが強くなる']];
@@ -6652,7 +7016,7 @@ function pick(who, chosen) {
     if (false) { const t = document.createElement('span'); t.className = 'rec'; t.innerHTML = AI('star', '#3a2716') + 'おすすめ'; r.prepend(t); r.classList.add('recd'); }
     if (mode === 'online' && owned) { r.dataset.pid = p.id; r.querySelector('.tag').textContent = 'えらぶ'; }
     r.onclick = () => {
-      if(mode==='online'&&net.seek?.t==='cup')return onlineSeek([p]);
+      if(mode==='online'&&['cup','team'].includes(net.seek?.t))return onlineSeek([p]);
       if (mode === 'online') return toggleTwo(p, r);
       const c = chosen.concat([p]);
       if (mode === 'two' && who === 0) return pick(1, c);
@@ -6671,6 +7035,7 @@ function pick(who, chosen) {
   }
   el.querySelector('#back').onclick = campusRun ? campusBack : mode === 'online' ? (net.seek?.t==='friend'?friendsPage:online) : mode === 'two' ? menu : rivals;
   if(mode==='online'&&net.seek?.t==='cup'){$('back').onclick=cupPageOnline;return}
+  if(mode==='online'&&net.seek?.t==='team'){$('back').onclick=teamPage;return}
   if (mode === 'online') {
     // オンライン: 2本えらんで持ちこむ（相手の2本を見てから、使う1本を決める）
     const bar = document.createElement('div'); bar.className = 'twobar';
@@ -6716,7 +7081,7 @@ function start(chosen) {
     desk = E.deskOf(net.match.desk).stage;   // サーバーが決めたランダムな机
     sides = onlineSides(net.match);
   } else if (mode === 'two') {
-    desk = { zones: [], rulers: [] };
+    desk = campusRun?.kind==='studio'?D.tileDesk(save.desks[campusRun.index]):{ zones: [], rulers: [] };
     sides = [mkSide(dressed(chosen[0]), twoName(0), true), mkSide(chosen[1], twoName(1), true)];
   } else {
     desk = rival.stage;
@@ -7614,8 +7979,9 @@ function nameFirst() {
     <label class="nm">✎ なまえ <input id="fnName" maxlength="8" autocomplete="off" placeholder="8文字まで"></label>
     <div class="list"><button class="btn sub" id="fnRand"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで つける</button>
     <button class="btn big" id="fnOk" disabled><span>これで はじめる</span></button></div>
-    <p class="gnote" id="fnHint">1文字いじょう 入れてね</p>`);
+    <p class="gnote" id="fnHint">1文字いじょう 入れてね</p><button class="linkbtn" id="fnLang">${en?"日本語":"English"}</button>`);
   el.classList.add('fname');
+  $('fnLang').onclick=switchLanguage;
   const inp = el.querySelector('#fnName'), ok = el.querySelector('#fnOk');
   inp.value = myName();
   const upd = () => {
@@ -8015,7 +8381,7 @@ function frame(t) {
     ctx.globalAlpha = 1;
     ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 6;
     ctx.shadowBlur = 0; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(40,20,6,.9)'; ctx.font = '900 21px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center';
-    const hint = inputType==='touch'?'↑ 上にはじく':inputType==='pad'?'↑ に倒して はなす':'スペースを押してはなす';
+    const hint = en?(inputType==='touch'?'↑ Flick up':inputType==='pad'?'↑ Tilt & release':'Hold & release Space'):inputType==='touch'?'↑ 上にはじく':inputType==='pad'?'↑ に倒して はなす':'スペースを押してはなす';
     ctx.lineWidth = 7; ctx.strokeText(hint, W / 2, y); ctx.fillStyle = '#ffe066'; ctx.fillText(hint, W / 2, y);
     ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   }
