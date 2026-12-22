@@ -1592,6 +1592,40 @@ body.dueling #sheet.ov{z-index:6}
 @media(orientation:landscape) and (min-width:740px){
  #campus :is(.workbench,.shop-grid,.schools){grid-column:2;grid-row:1/6}
 }
+.sheet.fname #fnPractice small{display:block;font-size:12px;line-height:1.6;margin-top:2px}
+.sheet.fname #fnPractice,.sheet.fname #fnOk{white-space:normal;line-height:1.25;padding:11px 6px}
+.sheet.fname #fnLang{min-height:38px;align-self:center}
+.sheet.fname #fnHint{margin:6px auto 0}
+.sheet .club-split>*{min-width:0;overflow-wrap:anywhere}
+.sheet .club-split .btn{white-space:normal;line-height:1.3;padding-inline:5px}
+#teamTotal{overflow-wrap:anywhere}
+.sheet .topbar h2{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){
+ .sheet .club-split .btn{font-size:14px}
+ .sheet .topbar h2{font-size:clamp(14px,4.45vw,16px)}
+ .sheet .topbar .tmedal{font-size:12px;padding-inline:7px}
+ #campus .activities button{padding-inline:5px;gap:5px}
+ .sheet .practice .lesson{gap:6px;padding:10px}
+ .practice .lesson-copy,.practice .lesson-result{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .sheet.fname .list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .sheet.fname #fnRand{grid-column:1/-1}
+ .sheet.fname .btn{margin:0}
+ .sheet.fname .lead{margin:4px auto;font-size:13px}
+ .sheet .practice .lesson{gap:6px;padding:10px}
+ .practice .lesson-copy,.practice .lesson-result{font-size:13px;line-height:1.45}
+}
+#onGifts.has-reward{position:relative}
+#onGifts.has-reward:after{content:"";position:absolute;right:3px;top:2px;width:9px;height:9px;border:2px solid white;background:#df483e;border-radius:50%}
+@media(orientation:landscape) and (min-width:720px){
+ .sheet.solid:has(#onMe){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);grid-template-rows:auto auto auto 1fr;gap:14px 3vw;align-items:start;justify-items:center;align-content:start}
+ .sheet.solid:has(#onMe)>.topbar{grid-column:1/-1;grid-row:1;justify-self:stretch}
+ .sheet.solid:has(#onMe)>:is(#onMe,.nm,.onote){grid-column:1;max-width:420px;justify-self:end}
+ .sheet.solid:has(#onMe)>.list{grid-column:2;grid-row:2/6;max-width:580px;justify-self:start;gap:12px}
+ .sheet.solid:has(#onMe) .club-split .btn{min-height:44px;font-size:clamp(14px,1.6vw,19px)}
+ .sheet.solid:has(#onMe) .onote span,.sheet.solid:has(#onMe) .onote b{display:block}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1610,7 +1644,7 @@ body.dueling #sheet.ov{z-index:6}
   <div class="tpen"><span class="er"></span><span class="fe"></span><span class="bd"><span class="rl"><span>こうげき 30</span><span>かいしん 45</span><span>かいふく 20</span><span>ミス</span><span>こうげき 20</span><span>もういっかい</span></span></span><span class="tp"></span></div>
   <p class="tag">はじいて、転がして、出た面で戦う！</p>
   <div class="go">タップしてスタート</div>
-  <div class="ver">ver 1.6</div></div>
+  <div class="ver">ver 1.7</div></div>
 
 
 <script>
@@ -1732,7 +1766,7 @@ body.dueling #sheet.ov{z-index:6}
     { id: 'hayabusa', name: 'ハヤブサ', color: '#1aa3a3', hp: 100, note: 'もういっかいで連続攻撃',
       faces: [['atk', 20], ['again', 0], ['atk', 20], ['miss', 0], ['atk', 20], ['crit', 45]] },
     { id: 'oni', name: 'オニ丸', color: '#c8323a', hp: 100, note: 'ためてから大技',
-      faces: [['charge', 0], ['atk', 40], ['miss', 0], ['miss', 0], ['crit', 60], ['atk', 30]] },
+      faces: [['charge', 0], ['atk', 40], ['miss', 0], ['miss', 0], ['crit', 60], ['atk', 20]] },
     { id: 'taisho', name: '大将', color: '#2b2b33', hp: 130, boss: true, note: 'ボス。HP130でミスがない（決まりの外）',
       faces: [['atk', 30], ['guard', 0], ['crit', 50], ['heal', 25], ['atk', 40], ['charge', 0]] },
   ];
@@ -2792,16 +2826,20 @@ const $ = (id) => document.getElementById(id);
 let save = { owned: D.START.slice(), beaten: [] };
 const saveKey='enpitsu-battle-v2', mirrorKey=saveKey+'-recovery';
 let recovered=false,writeFailed=false;
+let lastStored=null;
 function validSave(s){
-  return s&&Array.isArray(s.owned)&&Array.isArray(s.beaten)&&
-    (!s.custom||Array.isArray(s.custom)&&s.custom.every(p=>p&&Array.isArray(p.faces)))&&
-    (!s.cloud||s.net?.id&&s.net?.secret&&Number.isSafeInteger(s.cloud.rev));
+  return s&&Array.isArray(s.owned)&&s.owned.every(id=>typeof id==='string')&&Array.isArray(s.beaten)&&
+    (s.medals===undefined||Number.isSafeInteger(s.medals)&&s.medals>=0)&&
+    ['caps','beaten2','favorites','kits','closet','desks','avatar','blocked'].every(k=>s[k]==null||Array.isArray(s[k]))&&
+    (!s.custom||Array.isArray(s.custom)&&s.custom.every(p=>p&&typeof p.name==='string'&&Array.isArray(p.faces)&&p.faces.length>=5&&p.faces.length<=7&&p.faces.every(f=>Array.isArray(f)&&typeof f[0]==='string'&&Number.isFinite(f[1]))))&&
+    (!s.cloud||s.net?.id&&s.net?.secret&&Number.isSafeInteger(s.cloud.rev)&&(!s.cloud.moves||Array.isArray(s.cloud.moves)&&s.cloud.moves.every(Array.isArray)));
 }
 function readSave(raw){
   try{const s=JSON.parse(raw);return validSave(s)?s:null}catch{return null}
 }
 try{
   const raw=localStorage.getItem(saveKey),primary=readSave(raw);
+  lastStored=raw;
   if(primary)save=primary;
   else if(raw!==null){
     const backup=readSave(localStorage.getItem(mirrorKey));
@@ -2811,6 +2849,7 @@ try{
 function clearDevice(){
   localStorage.removeItem(mirrorKey);
   localStorage.removeItem(saveKey);
+  lastStored=null;
 }
 (save.custom || []).forEach((x) => { if (x.name === 'じぶんのえんぴつ') x.name = 'つくったえんぴつ'; });
 const AI = (id, color) => `<i class="ai">${ART.mark(id, color)}</i>`;
@@ -2850,19 +2889,33 @@ function designState(s){
 function localWrite(next){
   if(staleTab)throw Error('tab');
   try{
-    const prior=readSave(localStorage.getItem(saveKey));
-    if(prior&&prior.net?.id!==next.net?.id)localStorage.removeItem(mirrorKey);
+    const current=localStorage.getItem(saveKey);
+    if(current!==lastStored){
+      staleTab=true;clearTimeout(syncTimer);queueMicrotask(()=>toast(syncErrors.tab));throw Error('tab');
+    }
+    if(!validSave(next))throw Error('storage');
+    const prior=readSave(current);
     if(next.cloud||(prior&&prior.net?.id!==next.net?.id))delete next.localDesigns;
     else if(prior&&JSON.stringify(designState(prior))!==JSON.stringify(designState(next))){
       next.localDesigns=[{at:Date.now(),...designState(prior)},...(prior.localDesigns||[])].slice(0,5);
     }
     const raw=JSON.stringify(next);
+    // Keep at least one complete record even if the quota is exhausted during a repair.
     try{localStorage.setItem(saveKey,raw)}
-    catch{localStorage.removeItem(mirrorKey);localStorage.setItem(saveKey,raw)}
-    // A duplicate only repairs a damaged primary record. Never reinstate a missing or signed-out account.
-    try{localStorage.setItem(mirrorKey,raw)}catch{localStorage.removeItem(mirrorKey)}
+    catch(e){
+      if(!prior)throw e;
+      localStorage.removeItem(mirrorKey);
+      try{localStorage.setItem(saveKey,raw)}catch(failed){
+        try{localStorage.setItem(mirrorKey,current)}catch{}
+        throw failed;
+      }
+    }
+    lastStored=raw;
+    try{localStorage.setItem(mirrorKey,raw)}
+    catch{if(prior?.net?.id!==next.net?.id||prior?.pendingLink&&!next.pendingLink)localStorage.removeItem(mirrorKey)}
     writeFailed=false;
   }catch(e){
+    if(staleTab)throw e;
     if(!writeFailed){writeFailed=true;queueMicrotask(()=>{fault('storage');toast('保存できません。端末の空き容量を確認してね')})}
     throw e;
   }
@@ -3019,6 +3072,7 @@ function takeProgress(result,login){
   const next={...save,...pencilPrefs(d),owned,beaten,beaten2,medals,caps,custom,named:true,
     avatar:[...d.avatar].map(Number).concat(d.frame),cloud:{rev,at,dirty:false},
     net:{...(login||save.net),name:d.name}};
+  delete next.pendingLink;
   if(login&&login.id!==save.net.id){next.allowWatch=false;next.pendingGift=null;delete next.festival}
   persistCloud(next);
   if(net.ws){net.ws.onclose=net.ws.onmessage=null;net.ws.close()}
@@ -3048,9 +3102,10 @@ function startCloud(){
   addEventListener('online',backgroundSync);
   addEventListener('storage',event=>{
     if(event.key!==saveKey)return;
-    if(event.newValue!==null){if(!save.cloud){try{if(!JSON.parse(event.newValue||'null')?.cloud)return}catch{return}}}
+    if(event.newValue===lastStored)return;
     staleTab=true;clearTimeout(syncTimer);cloudNotice('tab');toast(syncErrors.tab);
   });
+  addEventListener('pagehide',()=>{if(save.cloud?.dirty&&!staleTab)autoPush()});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)autoPush();else if($('mSet'))backgroundSync();
   });
@@ -4454,6 +4509,10 @@ function practiceDesk(free=false,pid){
   const game=E.createMatch([pencil,pencil],123,0,-1),player=game.sides[0],target=game.sides[1];
   target.hp=target.max=50;
   let step=free?1:0,busy=false,drag=null;
+  if(!free&&save.firstLesson&&[1,2].includes(save.lessonStep)){
+    step=save.lessonStep;
+    if(step===2){player.chips=2;target.hp=target.max=30}
+  }
   $('back').onclick=$('practiceExit').onclick=menu;
   $('practiceFree').onclick=()=>practiceDesk(true);
   const panel=el.querySelector('.lesson'),info=el.querySelector('.lesson-copy');
@@ -4525,6 +4584,8 @@ function practiceDesk(free=false,pid){
     ][step];
     msg.textContent=['指で上にシュッ！ ボタンでも練習できます。','少し勢いをつけて、もう一度！','けずりカス　2こ → 0こ','練習完了！'][step];
     act.textContent=['はじいてみる','お手本の強さではじく','とがらす ＋15','ライバルと勝負'][step];
+    if(save.firstLesson&&step===3)act.textContent=tr('ソウタと初勝負！','Play Sota!');
+    if(save.firstLesson&&step<3){save.lessonStep=step;store()}
     $('practiceExit').textContent=step===3?'メニューへ':'練習をやめる';
     health();draw();act.disabled=false;act.onclick=action;
     if(inputType==='pad')act.focus();
@@ -4534,7 +4595,12 @@ function practiceDesk(free=false,pid){
   }
   function action(){
     if(free)return flick(act.getPower());
-    if(step===3){mode='rival';rivals();return}
+    if(step===3){
+      mode='rival';
+      if(save.firstLesson){delete save.firstLesson;delete save.lessonStep;store();rival=D.RIVALS[0];lap=1;campusRun=null;start([dressed(D.PENCILS[0])])}
+      else rivals();
+      return;
+    }
     if(step===2&&!player.sharpen){
       E.skill(game,0,'sharpen');msg.textContent='こうげき ＋15！ あと一度はじいてみよう。';
       act.textContent='とがらせた鉛筆をはじく';knock(.4);return;
@@ -4724,8 +4790,8 @@ function loadActivity(box,action,args,show,retry){
 }
 function raidPage(){
   const box=campusPage(tr('今週の協力ボス','Weekly raid'));
-  loadActivity(box,'raid',{clear:save.bossClear},w=>{
-    const i=w.which,name=bossNames[i],rv=D.RIVALS[[2,3,5][i]],hp=140+10*i;
+  loadActivity(box,'raid',{},w=>{
+    const i=w.which,name=bossNames[i],hp=140+10*i;
     box.innerHTML=`<div class="chalk raid">${faceOf(name)}<div><small>${w.end} · 23:59 JST</small><strong>${name}</strong>HP ${hp}</div></div>
       <article class="chapter-paper"><b>${tr('みんなの討伐ゲージ','Community wins')}　${w.hits} / ${w.goal}</b>
       <progress max="${w.goal}" value="${Math.min(w.hits,w.goal)}"></progress><small>${w.hits>=w.goal?tr('★ みんなで討伐成功！','★ Goal reached!'):w.members+tr('人が参加中',' contributors')}</small>
@@ -4734,28 +4800,26 @@ function raidPage(){
       <small>${bossNames.map((n,k)=>(save.bossStars&(1<<k)?'★ ':'☆ ')+n).join('　')}</small></article>
       <button class="btn" id="raidPlay">${tr('ボスに挑戦','Fight boss')}</button>`;
     $('raidPlay').onclick=()=>{
-      campusPick('boss',i,{...rv,name,skill:.055,greed:.55,stage:D.tileDesk(['011010','220022','030030'][i]),special:{...byId(rv.pencil),hp}});
-      campusRun.day=w.day;
+      mode='online';net.seek={t:'raid',week:w.id,which:i};pick(0,[]);
     };
   },raidPage);
 }
 function afterSchoolResult(kind,index,win){
-  const gain=win?40:10,match=bid,story=kind==='echo',boss=kind==='boss';
+  const gain=win?40:10,match=bid,story=kind==='echo';
   logMove('campus',kind,index,win);save.medals+=gain;
   if(win){
     if(story)save.chapter2=Math.max(save.chapter2,index+1);
-    if(boss){save.bossStars|=1<<index;save.bossClear=campusRun.day;clubCall('raid',{clear:save.bossClear}).catch(()=>{})}
     fanfare();
   }
   store();
   setTimeout(()=>{
     if(match!==bid)return;
-    const back=story?chapterTwo:boss?raidPage:()=>studio(index);
-    const box=campusPage(story?chapterTitle:boss?bossNames[index]:tr('自分の机','My desk'),back,win?'win':'lose');
+    const back=story?chapterTwo:()=>studio(index);
+    const box=campusPage(story?chapterTitle:tr('自分の机','My desk'),back,win?'win':'lose');
     const next=story&&win&&index<5;
     box.innerHTML=`<div class="chalk">${win?cupIcon:campusIcon}<div><strong>${win?tr('かち！','Victory!'):tr('まけ…','Defeat')}</strong><i class="coin"></i> +${gain}</div></div>
       ${win&&story?'<article class="chapter-paper">'+echoStories[index][4]+'</article>':''}
-      <button class="btn" id="again">${next?tr('次の話へ','Next episode'):boss?tr('討伐ゲージを見る','View raid progress'):tr('もどる','Back')}</button>`;
+      <button class="btn" id="again">${next?tr('次の話へ','Next episode'):tr('もどる','Back')}</button>`;
     $('again').onclick=next?()=>echoPage(index+1):back;
   },1100);
 }
@@ -5131,8 +5195,8 @@ function xpSpark(id){
 function newsPage(back=menu){
   const box=clubPage('お知らせ');$('back').onclick=back;
   save.newsRead=APP_VERSION;store();
-  box.innerHTML=`<article class="chalk">${campusIcon}<div><small>アップデート　v${APP_VERSION}</small><strong>${tr('放課後の学校に集合！','New after-school activities!')}</strong></div></article>
-    <article class="club-box"><b>${tr('2対2・学校対抗戦がスタート','Team battles & school league')}</b><p>${tr('放課後の学校に第2章、協力ボス、机づくりと着せ替えが登場！ せっていで英語に切り替えられるよ。','Explore Chapter 2, weekly raids, a desk editor and the outfit shop. Change language in Settings.')}</p><button id="newsOnline" class="club-chip main">オンライン対戦へ</button></article>
+  box.innerHTML=`<article class="chalk">${campusIcon}<div><small>アップデート　v${APP_VERSION}</small><strong>${tr('最初の勝負を体験しよう！','Play your first match!')}</strong></div></article>
+    <article class="club-box"><b>${tr('通信と保存の改善','Better recovery')}</b><p>${tr('チーム戦の結果を再取得できるよ。今週のボスはオンラインで勝負！','Team results reconnect automatically. Weekly boss battles now run online.')}</p><button id="newsOnline" class="club-chip main">オンライン対戦へ</button></article>
     <article class="club-box"><b>毎週月曜にお題が変わるよ</b><p>レート戦で1勝、または3戦完走で限定スキン！</p><button id="newsEvent" class="club-chip main">今週のイベントを見る</button></article>
     <article class="club-box"><b>えんぴつを育てよう</b><p>3・10・30・60戦で星の演出が変わるよ。「あそび方」には出目を記録できる自由練習を追加。</p><button id="newsPractice" class="club-chip main">自由練習へ</button></article>
     <article class="club-box"><b>新キャップと10連ガチャ</b><p>「ふたば」「いなずま」が仲間入り。20回以内に★3が必ず1個出るよ。</p><button id="newsGacha" class="club-chip main">キャップガチャへ</button></article>
@@ -5253,6 +5317,7 @@ function menu() {
   el.querySelector('#mCaps').onclick = () => { capBook(); const bk = $('sheet').querySelector('#back'); if (bk) bk.onclick = menu; };
   el.classList.add('menu');
   $('mHow').onclick=practiceDesk;
+  if(save.firstLesson&&!save.learned)$('mHow').textContent=tr('練習再開','Resume');
   $('mNews').onclick=()=>newsPage();
   el.querySelector('#mRival').onclick = () => { audio(); rivals(); };
   $('mCampus').onclick=()=>{audio();campusHome()};
@@ -5332,7 +5397,7 @@ function setSocialButton(b,key,label){
 }
 const stampList=[['✋','よろしく！'],['🌟','ナイス！'],['😲','すごい！'],['💪','がんばろう！'],['👏','おみごと！'],['😊','ありがとう！']];
 function canStamp(){
-  return mode==='online'&&net.match&&!net.bot&&!net.retrying&&!net.endMsg&&!isBlocked(net.match.opp?.key)&&['aim','rolling','result','choose'].includes(state);
+  return mode==='online'&&net.match&&!net.match.raid&&!net.bot&&!net.retrying&&!net.endMsg&&!isBlocked(net.match.opp?.key)&&['aim','rolling','result','choose'].includes(state);
 }
 function showStamp(m){
   if(!canStamp()||m.match!==net.match.match||!stampList[m.index]||(!m.own&&save.muteStamps))return;
@@ -5618,7 +5683,7 @@ async function statsPage(){
       const row=document.createElement('div');row.className='club-line';
       const date=new Date(g.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
       const name=isBlocked(g.opp.key)?'ブロックした人':g.opp.name;
-      row.innerHTML=netIcon(g.opp)+'<span>'+esc(name)+'<small>'+date+' ・ '+({team:'2 vs 2',cup:'放課後カップ',rated:'レート戦',friendly:'友だち',cpu:'CPU'})[g.kind]+(g.team?' · '+teamTotal(g.team):'')+'</small></span>'+
+      row.innerHTML=netIcon(g.opp)+'<span>'+esc(name)+'<small>'+date+' ・ '+({raid:tr('協力ボス','Raid'),team:'2 vs 2',cup:'放課後カップ',rated:'レート戦',friendly:'友だち',cpu:'CPU'})[g.kind]+(g.team?' · '+teamTotal(g.team):'')+'</small></span>'+
         '<strong>'+(g.delta===null?'':(g.delta>0?'+':'')+g.delta)+'</strong><b class="club-result '+(g.result>0?'win':g.result<0?'loss':'')+'">'+['負け','引分','勝ち'][g.result+1]+'</b>';
       if(g.replay){
         const play=document.createElement('button');play.className='club-chip';play.textContent='▶';play.setAttribute('aria-label','リプレイを再生');
@@ -5666,7 +5731,7 @@ function online() {
     $('onFestival').disabled=$('onFriends').disabled=$('onStats').disabled=$('onGifts').disabled=false;
     $('onCup').disabled=$('onTier').disabled=false;
     $('onTeam').disabled=$('onSchool').disabled=false;
-    clubCall('rewards').then(r=>{if(card.isConnected&&r.gifts.some(g=>g.done>=g.goal&&!g.claimed))$('onGifts').textContent='ミッション・報酬 ●'}).catch(()=>{});
+    clubCall('rewards').then(r=>{if(card.isConnected&&r.gifts.some(g=>g.done>=g.goal&&!g.claimed))$('onGifts').classList.add('has-reward')}).catch(()=>{});
     clubCall('friends').then(r=>{if(card.isConnected&&r.people.some(p=>p.invite||p.status==='received'))$('onFriends').textContent='フレンド ●'}).catch(()=>{});
     if(inputType==='pad')el.querySelector('#onQ').focus();
   };
@@ -5724,12 +5789,13 @@ function onlineSeek(ps) {
   const friend=net.seek?.t==='friend';
   if(net.seek?.t==='cup'){el.querySelector('h2').textContent='放課後カップ';$('wmsg').textContent='大会にエントリー中…'}
   if(net.seek?.t==='team'){el.querySelector('h2').textContent='2 vs 2　'+net.seek.code;$('wmsg').textContent=tr('参加中…','Joining…')}
+  if(net.seek?.t==='raid'){el.querySelector('h2').textContent=bossNames[net.seek.which];$('wmsg').textContent=tr('ボスの机を準備中…','Preparing raid…')}
   if(friend){el.querySelector('h2').textContent=net.seek.invite?'招待に参加中':'フレンドを招待中';$('wmsg').textContent='接続しています…'}
   net.onMsg = (m) => {
     if (m.t === 'waiting' && m.note) el.querySelector('#wmsg').textContent = m.note.replace(/\s*（(?=見つからなければ)/, '\n（');
     if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
   };
-  el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); friend?friendsPage():online(); };
+  el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); net.seek?.t==='raid'?raidPage():friend?friendsPage():online(); };
   const request={...net.seek,allowWatch:!!save.allowWatch,pencils,simul:1,physicalOrder:1,pencil:pencils[0],desk:1};
   const waiting=$('wmsg');
   netConnect(async()=>{
@@ -5809,6 +5875,7 @@ function onlineStart(m) {
   el.querySelector('.vdesk').textContent = '机：' + E.deskOf(m.desk).name;
   if(m.cup)el.querySelector('h2').textContent=m.round===2?'放課後カップ・決勝':'放課後カップ・準決勝';
   if(m.team)el.querySelector('h2').textContent=teamName(m.team.slot)+' · '+tr('仲間 ','Ally ')+m.team.mate;
+  if(m.raid)el.querySelector('h2').textContent=tr('今週の協力ボス','Weekly raid');
   const ro = pencilRow(m.opp.pencil, true, ''); ro.classList.add('dview'); el.querySelector('#vOpp').appendChild(ro);
   const rm = pencilRow(m.me.pencil, true, ''); rm.classList.add('dview'); el.querySelector('#vMe').appendChild(rm);
   let gone = false, n = 6;
@@ -5881,11 +5948,12 @@ function onlineSheet(win) {
   if (m) rate = m.rated ? `レート ${m.rating}（${m.delta >= 0 ? '+' : ''}${m.delta}）${m.bonus ? '・連勝 +' + m.bonus : ''}${m.rank ? '・' + m.rank + '位' : ''}`
     : (mt.rated ? `${onlineReason(m) || 'この対戦は数えない'}ので、レートは動かない` : mt.bot ? 'レート1750からはれんしゅう相手でレートは動かない' : '友だち対戦なので、レートは動かない');
   if(m?.cup)rate='大会戦 ・ レート変動なし'+(m.tieBreak?'（引き分けは後攻の勝ち）':'');
+  else if(m?.raid)rate=tr('今週の協力ボス','Weekly raid')+' · '+bossNames[m.raid.which];
   else if(m?.team)rate=teamName(m.team.slot)+tr(' ・ 個人戦の結果',' · Your result');
   else if(m?.rated)rate=rankSeal(m.rating,m.delta)+' '+rate;
   const why = m && m.reason && m.reason !== 'done' ? `<p>${onlineReason(m)}</p>` : '';
   const title = win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…';
-  const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p class="res-opponent">${mt.opp ? netIcon(mt.opp) + 'vs ' + esc(mt.opp.name) + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> ${m?.settled?'受け取り済み':m?'メダル +'+(win?40:10):'報酬を確認中'}（いま ${save.medals}）</p>
+  const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${title}</h1><p class="res-opponent">${mt.opp ? netIcon(mt.opp) + 'vs ' + esc(mt.opp.name) + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> ${m?.raid&&m.reason!=='done'?tr('未完了・報酬なし','No reward'):m?.settled?'受け取り済み':m?'メダル +'+(win?40:10):'報酬を確認中'}（いま ${save.medals}）</p>
     <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="rk">ランキング</button><button class="btn sub" id="back">メニュー</button></div>
     ${mt.opp && mt.opp.key ? '<button class="linkbtn" id="who">この相手を 通報・ブロック</button>' : ''}`);
   if(m?.newSkin){
@@ -5900,11 +5968,31 @@ function onlineSheet(win) {
   el.querySelector('#back').onclick = menu;
   if(m?.reason==='done'&&m.used)el.querySelector('#again').parentElement.insertAdjacentHTML('beforebegin',xpTag(m.used,true));
   if(m?.cup){if(!net.cup)net.cup=m.cup;cupResult(el,m)}
-  if(m?.team){const total=document.createElement('div');total.id='teamTotal';total.textContent=teamTotal(m.team);el.querySelector('#again').parentElement.before(total)}
+  if(m?.raid){
+    $('again').textContent=tr('討伐ゲージを見る','View raid progress');$('again').onclick=raidPage;
+  }
+  if(m?.team){
+    const total=document.createElement('div');total.id='teamTotal';total.setAttribute('aria-live','polite');
+    total.textContent=teamTotal(m.team);el.querySelector('#again').parentElement.before(total);
+    const pending=()=>total.isConnected&&net.endMsg===m&&m.team.score.includes(null);
+    async function refresh(){
+      if(!pending())return;
+      try{
+        const r=await clubCall('teamScore',{match:m.match});
+        if(pending()&&r.team?.event===m.team.event){m.team=r.team;total.textContent=teamTotal(m.team)}
+      }catch{if(pending())total.textContent=tr('チームの結果を再確認中…','Checking team score…')}
+      if(pending())setTimeout(refresh,4500);
+    }
+    if(pending())setTimeout(refresh,3500);
+  }
 }
 function payOnline(win) {
   if(net.endMsg){save.net.live=0;delete save.net.liveId}
   if(net.paid||!net.endMsg){store();return}
+  if(net.endMsg.raid){
+    if(net.endMsg.reason!=='done'){net.paid=true;store();return}
+    if(net.endMsg.winner)save.bossStars|=1<<net.endMsg.raid.which;
+  }
   net.paid=true;if(net.endMsg.reason==='done')usePencil(net.endMsg.used||net.lastMatch?.me?.pencil?.id);logMove('m',net.endMsg.match);save.medals+=net.endMsg.winner?40:10;store();
 }
 // こちらの画面で決着した（勝敗とレートはサーバーが同じ計算で決めて知らせてくる）
@@ -6130,7 +6218,7 @@ function whoMenu(p, back) {
   el.querySelector('#back').onclick = () => { net.onMsg = null; back(); };
 }
 // ---------- せってい ----------
-const APP_VERSION = '1.6';
+const APP_VERSION = '1.7';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
 // Device linking is separate from the six-character private match code.
 function cloudDate(at){
@@ -6346,6 +6434,18 @@ function cloudHome(){
       '<div class="cloud-or">すでにアカウントがある人</div>'+
       '<button class="btn sub" id="cloudJoin">引き継ぎコードを入力</button>');
     $('cloudCreate').onclick=cloudCreate;
+    if(save.pendingLink){
+      const b=document.createElement('button');b.className='btn';b.id='resumeLink';
+      b.textContent=tr('中断した引き継ぎを確認','Check interrupted transfer');$('cloudJoin').after(b);
+      cloudAct('resumeLink',async()=>{
+        const login=save.pendingLink;
+        const result=await cloudRequest('read',login);
+        cloudPanel(tr('引き継ぎを再開','Resume transfer'),localProfile('今の端末')+
+          '<p>「'+esc(result.data.name)+'」の記録（'+result.data.medals+'メダル）でこの端末の記録を置き換えます。</p>'+
+          '<button class="btn" id="restoreLink">この記録に切り替える</button>',cloudHome);
+        cloudAct('restoreLink',async()=>{takeProgress(await cloudRequest('read',login),login);codeConfirm(false)});
+      });
+    }
     $('cloudJoin').onclick=cloudJoin; identityOptions();
     return;
   }
@@ -6528,10 +6628,13 @@ function cloudJoin(){
       '<button class="btn" id="confirmLink">この記録に切り替える</button><button class="btn sub" id="cloudCancel">やめる</button>',cloudJoin);
     $('cloudCancel').onclick=cloudHome;
     cloudAct('confirmLink',async()=>{
-      try{localWrite(save)}catch{throw Error('storage')}
+      // Save the new device credential before the one-use transfer is committed. Never retain the code.
+      const staged={...save,pendingLink:login};
+      try{localWrite(staged);save=staged}catch{throw Error('storage')}
       let result;
       try{result=await cloudRequest('link',{code,...login,rev:r.rev})}
       catch(e){
+        if(['code','changed','expired'].includes(e.message)){delete save.pendingLink;store()}
         if(syncErrors[e.message] && e.message!=='code')throw e;
         // A response can be lost after the one-time code has already been consumed.
         try{result=await cloudRequest('read',login)}catch{throw e}
@@ -6985,7 +7088,7 @@ function pick(who, chosen) {
   const lead = mode === 'two' ? ((who === 0 ? '<p class="pbadge p1">' + PDOT(0) + ' <span class="pnm"></span> がえらぶ</p>' : '<p class="pbadge p2">' + PDOT(1) + ' こうたい！ <span class="pnm"></span> がえらぶ</p>') +
       `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
       (who === 0 ? '<p class="lead">1台を2人でこうたいして使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">${PDOT(0)} ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
-    : mode === 'online' ? net.seek?.t==='team'?'<p class="lead">'+tr('チーム戦で使う1本を選んでね','Pick one pencil for your team')+'</p>':net.seek?.t==='cup'?'<p class="lead">放課後カップで使う1本を選んでね</p>':'<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
+    : mode === 'online' ? net.seek?.t==='raid'?'<p class="lead">'+bossNames[net.seek.which]+tr('に挑む1本を選んでね',' · Pick a pencil')+'</p>':net.seek?.t==='team'?'<p class="lead">'+tr('チーム戦で使う1本を選んでね','Pick one pencil for your team')+'</p>':net.seek?.t==='cup'?'<p class="lead">放課後カップで使う1本を選んでね</p>':'<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
     : !rival ? '<p class="lead">オンラインで つかうえんぴつをタップしてね</p>'
     : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかうえんぴつをタップしてね</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか など', 'キャップの面。出るとキャップが強くなる']];
@@ -7016,7 +7119,7 @@ function pick(who, chosen) {
     if (false) { const t = document.createElement('span'); t.className = 'rec'; t.innerHTML = AI('star', '#3a2716') + 'おすすめ'; r.prepend(t); r.classList.add('recd'); }
     if (mode === 'online' && owned) { r.dataset.pid = p.id; r.querySelector('.tag').textContent = 'えらぶ'; }
     r.onclick = () => {
-      if(mode==='online'&&['cup','team'].includes(net.seek?.t))return onlineSeek([p]);
+      if(mode==='online'&&['cup','team','raid'].includes(net.seek?.t))return onlineSeek([p]);
       if (mode === 'online') return toggleTwo(p, r);
       const c = chosen.concat([p]);
       if (mode === 'two' && who === 0) return pick(1, c);
@@ -7036,6 +7139,7 @@ function pick(who, chosen) {
   el.querySelector('#back').onclick = campusRun ? campusBack : mode === 'online' ? (net.seek?.t==='friend'?friendsPage:online) : mode === 'two' ? menu : rivals;
   if(mode==='online'&&net.seek?.t==='cup'){$('back').onclick=cupPageOnline;return}
   if(mode==='online'&&net.seek?.t==='team'){$('back').onclick=teamPage;return}
+  if(mode==='online'&&net.seek?.t==='raid'){$('back').onclick=raidPage;return}
   if (mode === 'online') {
     // オンライン: 2本えらんで持ちこむ（相手の2本を見てから、使う1本を決める）
     const bar = document.createElement('div'); bar.className = 'twobar';
@@ -7975,10 +8079,11 @@ const NAME_A = ['ころころ', 'とがり', 'ぴかぴか', 'まるっこ', '�
 const NAME_B = ['たろう', 'はなこ', 'まる', 'ぴよ', 'すけ', 'りん', 'もも', 'じろう'];
 function nameFirst() {
   const el = sheet(`<h2>なまえを つけよう</h2>
-    <p class="lead">対戦で あいてに 見える なまえだよ<br>あとで オンライン対戦の画面から かえられる</p>
+    <p class="lead">${tr('対戦相手に見えるよ。本名は使わないでね。','Others can see it. Use a nickname.')}</p>
     <label class="nm">✎ なまえ <input id="fnName" maxlength="8" autocomplete="off" placeholder="8文字まで"></label>
     <div class="list"><button class="btn sub" id="fnRand"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで つける</button>
-    <button class="btn big" id="fnOk" disabled><span>これで はじめる</span></button></div>
+    <button class="btn big" id="fnPractice" disabled><span>${tr('練習してから対戦','Learn to play')}<small>${tr('はじく → ねらう → 初勝負','Flick · Aim · First match')}</small></span></button>
+    <button class="btn sub" id="fnOk" disabled>${tr('メニューから始める','Go to menu')}</button></div>
     <p class="gnote" id="fnHint">1文字いじょう 入れてね</p><button class="linkbtn" id="fnLang">${en?"日本語":"English"}</button>`);
   el.classList.add('fname');
   $('fnLang').onclick=switchLanguage;
@@ -7986,18 +8091,19 @@ function nameFirst() {
   inp.value = myName();
   const upd = () => {
     const v = inp.value.trim(), ng = WORDS.bad(v), h = el.querySelector('#fnHint');
-    ok.disabled = !v || ng; h.textContent = ng ? 'その なまえは 使えないよ' : '1文字いじょう 入れてね'; h.style.visibility = v && !ng ? 'hidden' : 'visible';
+    $('fnPractice').disabled=ok.disabled = !v || ng; h.textContent = ng ? 'その なまえは 使えないよ' : '1文字いじょう 入れてね'; h.style.visibility = v && !ng ? 'hidden' : 'visible';
   };
   inp.oninput = upd; upd();
   el.querySelector('#fnRand').onclick = () => {
     const pick = (a) => a[(Math.random() * a.length) | 0];
     inp.value = (pick(NAME_A) + pick(NAME_B)).slice(0, 8); upd();
   };
-  ok.onclick = () => {
+  const startNamed=withPractice=>{
     const v = inp.value.trim().slice(0, 8); if (!v || WORDS.bad(v)) return;
     audio(); save.net.name = v; save.named = true; store(); netSend({ t: 'name', name: v });
-    menu(); banner(`${v}さん、まずは「あそび方」で練習しよう！`);
+    if(withPractice){save.firstLesson=true;store();practiceDesk()}else menu();
   };
+  $('fnPractice').onclick=()=>startNamed(true);ok.onclick=()=>startNamed(false);
   setTimeout(() => {if(inputType!=='pad'&&inp.isConnected)inp.focus();},500);
 }
 // ---------- 一時停止 ----------
