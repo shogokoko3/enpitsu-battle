@@ -1626,6 +1626,32 @@ body.dueling #sheet.ov{z-index:6}
  .sheet.solid:has(#onMe) .club-split .btn{min-height:44px;font-size:clamp(14px,1.6vw,19px)}
  .sheet.solid:has(#onMe) .onote span,.sheet.solid:has(#onMe) .onote b{display:block}
 }
+
+.sheet .club-box[hidden]{display:none}
+#clubContent .pass-cover{width:100%;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:14px 16px;border-radius:14px;text-align:left;color:#fffbed;background:linear-gradient(115deg,#134c45,#256956);border:3px double #e3cf93;box-shadow:0 3px #64351633}
+.pass-cover small,.pass-cover b{display:block}
+.pass-cover small{font-size:12px;letter-spacing:1px;color:#b8e5d6}
+.pass-cover b{font-size:18px}
+.pass-cover strong{font-size:22px;color:#ffdc64}
+.pass-track{grid-column:1/-1;display:flex;gap:4px}
+.pass-track span{flex:1;background:#123d37;text-align:center;border:1px dashed #a2c7bc;font-size:13px;border-radius:9px;padding:4px}
+.pass-track .lit{background:#ffdf76;border-color:#ffc74e;color:#422914}
+.pass-track .taken{background:#d6ffea;color:#125539}
+.gift-tabs button{position:relative;flex:1;min-width:0;padding:5px}
+.gift-tabs .ready:after{content:"";position:absolute;top:3px;right:2px;background:#e65030;border-radius:50%;width:7px;height:7px}
+.friend-count{padding-bottom:5px}
+#friendList .club-actions{display:flex;flex-wrap:wrap;gap:5px}
+#friendList button{font-size:13px;padding:6px;flex:1 1 70px}
+.style-kit canvas{width:100%;max-width:385px;margin:auto;display:block;background:repeating-linear-gradient(#fff8e7 0 22px,#dfdfdf 22px 23px);border:1px solid #e4ceb0;border-radius:12px}
+.style-choices{display:flex;gap:5px;flex-wrap:wrap}
+.style-choices button{flex:1;min-width:50px;padding:6px 1px!important;font-size:13px!important}
+.style-choices i{width:14px;height:9px;display:block;margin:0 auto 4px;border-radius:3px;border:1px solid #48281744}
+.style-choices [aria-pressed=true]{background:#ffe074;color:#402616;border-color:#d69414;box-shadow:0 2px #ce9020}
+#rollReport .coach-tip{background:#f9edcb;border-radius:9px;padding:9px 12px}
+#pop .finishing-tag{display:block;color:#ffe680;font-size:clamp(13px,4.2vmin,19px);-webkit-text-stroke:0;letter-spacing:.06em;transform:rotate(-2deg);margin:0 0 4px;text-shadow:none}
+.pencil-burst{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;animation:burst-out .65s both}
+.pencil-burst:after{content:"";position:absolute;inset:-25%;background:repeating-conic-gradient(from 3deg,var(--ink) 0 1deg,transparent 1.3deg 9deg);mask-image:radial-gradient(closest-side,transparent 24%,#000 85%)}
+@keyframes burst-out{0%{opacity:0;transform:scale(.76)}23%{opacity:.75}100%{opacity:0;transform:scale(1.3)}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
@@ -1644,7 +1670,7 @@ body.dueling #sheet.ov{z-index:6}
   <div class="tpen"><span class="er"></span><span class="fe"></span><span class="bd"><span class="rl"><span>こうげき 30</span><span>かいしん 45</span><span>かいふく 20</span><span>ミス</span><span>こうげき 20</span><span>もういっかい</span></span></span><span class="tp"></span></div>
   <p class="tag">はじいて、転がして、出た面で戦う！</p>
   <div class="go">タップしてスタート</div>
-  <div class="ver">ver 1.7</div></div>
+  <div class="ver">ver 1.8</div></div>
 
 
 <script>
@@ -2123,7 +2149,7 @@ body.dueling #sheet.ov{z-index:6}
   const say = (t) => { msg = t; fx.say(t); };
   const sayMore = (t) => say(msg + t);
   const me = sides[turn], foe = sides[1 - turn], p = me.pencil;
-  let again = false, shieldNote = '', choose = false;
+  let again = false, shieldNote = '', choose = false, face = null;
   const smOf = (x) => (x.on && x.item ? RULES.equipOf(x.item).small : {});
   const capOn = (x, id) => x.on && x.cap === id;
   // じしゃくキャップの小さなこうか: 金色の線の少し手前でも2倍
@@ -2175,7 +2201,7 @@ body.dueling #sheet.ov{z-index:6}
     const NF = p.faces.length, fi = (((Math.round(th / P.sOf(NF))) % NF) + NF) % NF;
     let f = p.faces[fi], cursedHit = false;
     if (me.cursed === fi) { f = ['miss', 0]; me.cursed = -1; cursedHit = true; }
-    const k = f[0];
+    const k = f[0]; face = k;
     const capC = capDesc(me);
     // キャップの小さなこうかが付いた面か（起動前の面と比べる）
     const smallOn = me.on && p.baseFaces && !RULES.isTrigger(p.baseFaces[fi][0]) && p.baseFaces[fi].join() !== f.join();
@@ -2308,7 +2334,7 @@ body.dueling #sheet.ov{z-index:6}
     }
   }
   me.sharpen = false; me.fence = false;
-  return { again, choose };
+  return { again, choose, face, kind };
   }
 
   // ---------- 1つの対戦を、届いた手から組み立てる（サーバーの審判・つなぎ直し・Bot の記録） ----------
@@ -2499,6 +2525,7 @@ body.dueling #sheet.ov{z-index:6}
       const out = resolve(M, res.r, res.th, res.y, QUIET);
       if (out.choose) { M.phase = 'choose'; M.again = out.again; }
       else finishTurn(M, out.again);
+      M.n++; return out;
     } else if (d.k === 'equip') {
       if (M.phase !== 'choose' || !RULES.equipOf(d.id)) bad('装備を選べない');
       activate(M, M.turn, d.id, QUIET);
@@ -3784,6 +3811,69 @@ function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(c * k)));
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
+// Four patterns, four erasers and three trails. Only the visual code goes on the wire.
+function penStyle(){return Number.isInteger(save.penStyle)&&save.penStyle>=0&&save.penStyle<48?save.penStyle:0}
+const rubberColors=['#f19aa0','#46ccb0','#7658ce','#ffc439'];
+const lessMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function penPattern(g,s,x0,x1,type){
+  g.save();g.beginPath();g.rect(x0,s.yA,x1-x0,s.yB-s.yA);g.clip();
+  g.translate(x0,(s.yA+s.yB)/2);g.scale(1,Math.max(.08,(s.yB-s.yA)/20));
+  for(let i=0;i<x1-x0+10;i+=19){
+    g.save();g.translate(i+(s.j%2)*9,0);
+    g.fillStyle=type===3?'#ffe17b':'#fff';g.globalAlpha*=type===1?.25:.56;
+    if(type===1){g.rotate(.48);g.fillRect(-4,-19,7,38)}
+    if(type===2){g.beginPath();g.arc(0,-4,3,0,7);g.arc(9,5,2,0,7);g.fill()}
+    if(type===3){g.beginPath();for(let n=0;n<8;n++){const r=n%2?2:7;g.lineTo(Math.cos(n*Math.PI/4)*r,Math.sin(n*Math.PI/4)*r)}g.closePath();g.fill()}
+    g.restore();
+  }
+  g.restore();
+}
+function penTrail(g,style,cx,y,t){
+  const theme=style>>4;
+  if(!theme)return;
+  g.save();
+  for(let i=0;i<14;i++){
+    const progress=(i*.463+(lessMotion.matches?0:t/530))%1;
+    g.globalAlpha=.9*(1-progress);
+    g.fillStyle=theme===1?(i%2?'#00acc1':'#2477cb'):(i%2?'#ff8b29':'#ffcf31');
+    const x=cx+Math.sin(i*36.2)*116,dy=y+14+progress*51;
+    if(theme===1){g.beginPath();g.roundRect(x,dy,3,12*(1-progress)+2,2);g.fill()}
+    else {g.save();g.translate(x,dy);g.rotate(progress);g.beginPath();for(let k=0;k<8;k++){const r=k%2?2:7;g.lineTo(Math.cos(k*Math.PI/4)*r,Math.sin(k*Math.PI/4)*r)}g.closePath();g.fill();g.restore()}
+  }
+  g.restore();
+}
+function stylePage(back=settings){
+  const box=clubPage(tr('えんぴつの着せ替え','Pencil style'));$('back').onclick=back;
+  let style=penStyle();
+  const labels=[
+    [tr('柄','Pattern'),tr('無地','Plain'),tr('しま','Stripe'),tr('水玉','Dots'),tr('星','Stars')],
+    [tr('消しゴム','Eraser'),tr('もも','Pink'),tr('ミント','Mint'),tr('ぶどう','Grape'),tr('レモン','Lemon')],
+    [tr('はじいた時の光','Trail'),tr('なし','Off'),tr('流れ星','Comet'),tr('きらきら','Sparkle')]
+  ];
+  box.innerHTML='<section class="club-box style-kit"><canvas width="640" height="224"></canvas>'+
+    labels.map(([name,...items],i)=>'<b>'+name+'</b><div class="style-choices">'+items.map((item,j)=>'<button class="club-chip" data-slot="'+i+'" data-option="'+j+'">'+(i===1?'<i style="background:'+rubberColors[j]+'"></i>':'')+item+'</button>').join('')+'</div>').join('')+
+    '<small>'+tr('この端末の全えんぴつに反映。強さは変わりません。','Applies to your pencils on this device. No stat changes.')+'</small></section><button class="btn" id="wearPen">'+tr('この見た目にする','Apply style')+'</button>';
+  const canvas=box.querySelector('canvas'),g=canvas.getContext('2d');
+  let raf;
+  function preview(t=0){
+    if(!canvas.isConnected)return;
+    g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,320,112);
+    penTrail(g,style,160,38,t);
+    drawPencil({...dressed(D.PENCILS[0]),style},38,0,1,1,0,0,g,160);
+    if(!lessMotion.matches&&style>=16)raf=requestAnimationFrame(preview);
+  }
+  function change(){
+    for(const b of box.querySelectorAll('[data-option]')){
+      const shift=2*Number(b.dataset.slot),value=Number(b.dataset.option);
+      b.setAttribute('aria-pressed',String((style>>shift&3)===value));
+      b.onclick=()=>{style=(style&~(3<<shift))|(value<<shift);change()};
+    }
+    cancelAnimationFrame(raf);preview();
+  }
+  change();
+  $('wearPen').onclick=()=>{save.penStyle=style;store();back();toast(tr('着せ替えました','Style applied'))};
+}
+
 function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
   g = g || ctx;
   const cx = cxArg || W / 2, cap = 30, tip = 44, x0 = cx - LEN / 2 + cap, x1 = cx + LEN / 2 - tip;
@@ -3806,6 +3896,7 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
     g.fillStyle = shade(p.color, 0.5 + 0.6 * s.c);
     g.fillRect(x0, s.yA, x1 - x0, s.yB - s.yA + 0.6);
     if(p.skin)skinStrip(g,p.skin,s,x0,x1);
+    if(p.style&3)penPattern(g,s,x0,x1,p.style&3);
     g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x0, s.yA, x1 - x0, 0.8);
     const h = (s.yB - s.yA) / R;
     if (h > 0.3) {
@@ -3858,7 +3949,7 @@ function drawPencil(p, cy, th, alpha, sc, hop, glow, g, cxArg) {
   if (p.capOn) { g.strokeStyle = 'rgba(255,224,102,.9)'; g.lineWidth = 2.5; g.strokeRect(x0 - 1, yTop - 1, x1 - x0 + 2, yBot - yTop + 2); }
   g.fillStyle = '#c9ccd2'; g.fillRect(x0 - 12, yTop, 12, yBot - yTop);
   g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x0 - 8, yTop, 2, yBot - yTop); g.fillRect(x0 - 4, yTop, 2, yBot - yTop);
-  g.fillStyle = '#f19aa0';
+  g.fillStyle = rubberColors[(p.style>>2)&3];
   g.beginPath(); g.roundRect(x0 - cap, yTop + 1, cap - 12, yBot - yTop - 2, 5); g.fill();
   g.restore();
 }
@@ -3932,14 +4023,14 @@ function drawDesk() {
       ctx.strokeStyle = 'rgba(70,120,200,.35)'; ctx.lineWidth = 1;
       for (let y = z.y1 + 12; y < z.y0; y += 12) { ctx.beginPath(); ctx.moveTo(14-extra, y); ctx.lineTo(W - 14+extra, y); ctx.stroke(); }
       ctx.strokeStyle = 'rgba(220,80,80,.4)'; ctx.beginPath(); ctx.moveTo(40, z.y1); ctx.lineTo(40, z.y0); ctx.stroke();
-      if (!(popAt > performance.now())) txt('ノート：ここは止まりやすい', W - 20, z.y1 + 16, 'rgba(40,60,110,.95)', 14, 'right');
+      if (!(popAt > performance.now())) txt(tr('ノート：ここは止まりやすい','Notebook · Slow'), W - 20, z.y1 + 16, 'rgba(40,60,110,.95)', 14, 'right');
     } else {
       ctx.fillStyle = 'rgba(70,170,255,.62)'; ctx.fillRect(10-extra, z.y1, W - 20 + 2*extra, z.y0 - z.y1);
       ctx.strokeStyle = 'rgba(200,235,255,.9)'; ctx.lineWidth = 2; ctx.strokeRect(11-extra, z.y1 + 1, W - 22 + 2*extra, z.y0 - z.y1 - 2);
       ctx.fillStyle = 'rgba(255,255,255,.4)';
       ctx.beginPath(); ctx.moveTo(40, z.y1); ctx.lineTo(80, z.y1); ctx.lineTo(30, z.y0); ctx.lineTo(10, z.y0); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(95, z.y1); ctx.lineTo(108, z.y1); ctx.lineTo(58, z.y0); ctx.lineTo(45, z.y0); ctx.closePath(); ctx.fill();
-      txt('したじき：ここはよくすべる', W - 20, z.y1 + 16, 'rgba(255,255,255,.95)', 14, 'right');
+      txt(tr('したじき：ここはよくすべる','Mat · Slippery'), W - 20, z.y1 + 16, 'rgba(255,255,255,.95)', 14, 'right');
     }
   }
   for (const y of desk.rulers) {
@@ -3947,17 +4038,17 @@ function drawDesk() {
     ctx.fillStyle = 'rgba(250,230,140,.92)'; ctx.fillRect(vx, y - 6, vw, 12);
     ctx.fillStyle = 'rgba(90,70,20,.6)';
     for (let k = Math.floor(vx / 9); k * 9 < V.x1; k++) ctx.fillRect(k * 9 + 4, y - 6, 1, k % 5 === 0 ? 7 : 4);
-    txt('ものさし', W - 8, y + 4, 'rgba(90,70,20,.8)', 9, 'right');
+    txt(tr('ものさし','Ruler'), W - 8, y + 4, 'rgba(90,70,20,.8)', 9, 'right');
   }
   ctx.fillStyle = 'rgba(120,210,120,.13)'; ctx.fillRect(vx, BONUS_Y, vw, PASS_Y - BONUS_Y);
-  if (!(popAt > performance.now())) { ctx.save(); ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,60,20,.6)'; ctx.strokeText((opening || duelView) ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.fillStyle = '#eaffdf'; ctx.fillText((opening || duelView) ? '大きい出目が先攻' : 'ここで止まれば 成功', W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.restore(); }
+  if (!(popAt > performance.now())) { ctx.save(); ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,60,20,.6)'; ctx.strokeText((opening || duelView) ? tr('大きい出目が先攻','Higher roll goes first') : tr('ここで止まれば 成功','Stop here'), W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.fillStyle = '#eaffdf'; ctx.fillText((opening || duelView) ? tr('大きい出目が先攻','Higher roll goes first') : tr('ここで止まれば 成功','Stop here'), W / 2, (BONUS_Y + PASS_Y) / 2 + 6); ctx.restore(); }
   ctx.fillStyle = 'rgba(242,182,50,.45)'; ctx.fillRect(vx, EDGE_Y, vw, BONUS_Y - EDGE_Y);
   deskTag((opening || duelView) ? tr('先攻決め・柵付き','Roll-off · Fence') : tr('★ ギリギリ ×2','★ Edge ×2'), 8, BONUS_Y - 10, '#f2b632', '#3b2410');
   ctx.fillStyle = '#e1b27f'; ctx.fillRect(vx, EDGE_Y - 4, vw, 5);
   ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(vx, EDGE_Y - 22, vw, 18);
   ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(vx, PASS_Y); ctx.lineTo(V.x1, PASS_Y); ctx.stroke(); ctx.setLineDash([]);
-  if (!(popAt > performance.now())) deskTag((opening || duelView) ? '止まった面で勝負' : 'ここをこえる', 8, PASS_Y - 10, 'rgba(25,14,6,.78)', '#fff');
+  if (!(popAt > performance.now())) deskTag((opening || duelView) ? tr('止まった面で勝負','Top face counts') : tr('ここをこえる','Cross here'), 8, PASS_Y - 10, 'rgba(25,14,6,.78)', '#fff');
 }
 
 // ---------- えんぴつの動き ----------
@@ -4086,8 +4177,9 @@ function hud() {
     el.classList.toggle('pl0', mode === 'two' && i === 0); el.classList.toggle('pl1', mode === 'two' && i === 1);
     el.classList.toggle('net-player', mode==='online');
     const keep = [...el.querySelectorAll('.dmg')]; // 飛んでいる数字は消さない
-    el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${mode === 'two' ? (i === 0 ? '1P' : '2P') : faceOf(s.human ? 'あなた' : s.name, mode==='online' && i===1 ? (net.match || net.lastMatch)?.opp || {} : null)}</span><span class="nm"></span><span class="st"></span>` +
+    el.innerHTML = `<span class="av" style="background:${mode === 'two' ? (i === 0 ? '#2f6fd0' : '#d9412f') : s.pencil.color}">${mode === 'two' ? (i === 0 ? '1P' : '2P') : faceOf(s.human ? 'あなた' : s.name, mode==='online' && i===1 ? (net.match || net.lastMatch)?.opp || {} : null, s.ai?.style?(pct<=25?'sad':turn===i?'focus':s.hp>sides[0].hp?'happy':''):'')}</span><span class="nm"></span><span class="st"></span>` +
       `<span class="bar"><span class="fill" style="width:${pct}%;background:${pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--gold)' : 'var(--red)'}"></span></span><span class="hp">${s.hp}</span>`;
+    if(s.human||mode==='online')el.querySelector('.nm').dataset.player='1';
     el.querySelector('.nm').textContent = s.name;
     const shown = state === 'rolling' ? 1 - turn : turn;
     // 相手のけずりカス（ふーっ・ドンなどをどれだけ使えるか）。タップで説明
@@ -4123,12 +4215,61 @@ function hud() {
   });
 }
 
+// The six classmates use normal skills and the same chip costs as the player.
+const classmates={
+  sota:[['まずは白線をこえよう！','Let’s clear the line!'],['やった、止まった！','It stayed on!'],['次はもっと練習してくる！','I’ll practice some more!']],
+  yui:[['どくが効くまで、ゆっくりね。','Let the poison do its work.'],['じわじわ作戦、大成功！','Patience pays off!'],['待ちすぎちゃったな。','I waited too long.']],
+  kenji:[['守って、取り返す！','Defend, then drain!'],['ねばったかいがあった！','Held on to the end!'],['その一撃は読めなかった！','Never saw that coming!']],
+  mio:[['金色まで、ひとっ飛び！','Straight for gold!'],['連続わざ、決まったね！','What a rush!'],['次はもっと速くいくよ！','I’ll be faster next time!']],
+  go:[['ためて、ドカンといくぜ！','Charge up and smash!'],['一発の重さが違うぜ！','That packed a punch!'],['うおっ、上をいかれた！','Whoa, you got me!']],
+  bancho:[['おまえの間合い、見せてみろ。','Show me your timing.'],['迷ったら白線を見ろ。','When in doubt, aim for white.'],['見事だ。次は俺が挑む番だ！','Well played. Next time I challenge you!']]
+};
+function rivalLine(rv,i){
+  const line=classmates[rv?.id]?.[i];
+  return line?tr(...line):'';
+}
+function chaseGold(s){
+  if(!s.ai.style)return Math.random()<s.ai.greed;
+  const foe=sides[1-turn];
+  const chance={sota:.08,yui:foe.poison?.04:.25,kenji:s.hp<foe.hp?.46:.15,
+    mio:s.chips>=3?.82:.36,go:s.charge?.85:.36,bancho:s.hp<foe.hp?.78:foe.hp<=30?.17:.52};
+  return Math.random()<(chance[s.ai.style]??s.ai.greed);
+}
+function rivalSkill(s,greedy){
+  const foe=sides[1-turn];
+  switch(s.ai.style){
+    case 'sota': return s.chips>=3&&Math.random()<.3?'sharpen':null;
+    case 'yui': return foe.poison?'fence':s.chips>=4?'sharpen':null;
+    case 'kenji': return s.hp<foe.hp?'fence':'sharpen';
+    case 'mio': return greedy?'fence':null;
+    case 'go': return s.charge||s.chips>=4?'sharpen':null;
+    case 'bancho': return greedy&&s.chips>=3?'fence':foe.hp<=45||s.chips>=4?'sharpen':null;
+  }
+}
+function highlightRoll(out,before,charged){
+  const hp=sides.map(x=>x.hp),foe=1-turn;
+  const flip=before[turn]<before[foe]&&hp[turn]>hp[foe];
+  const final=hp.includes(0),big=before[foe]>hp[foe]&&(charged||out.face==='crit'||out.face==='stormt');
+  if(!flip&&!big&&!final)return;
+  const pop=$('pop');
+  if(!pop.classList.contains('on')||popAt<performance.now())return;
+  const tag=document.createElement('strong');
+  tag.className='finishing-tag';
+  tag.textContent=[big?tr('必殺技','Special'):'',flip?tr('逆転','Comeback'):'',final?tr('決着！','Finish!'):''].filter(Boolean).join(' · ');
+  pop.prepend(tag);
+  if(lessMotion.matches)return;
+  const burst=document.createElement('div');burst.className='pencil-burst';
+  burst.style.setProperty('--ink',flip?'#51e0ca':final?'#ff9a69':'#ffdc64');
+  document.body.append(burst);setTimeout(()=>burst.remove(),720);
+}
 // ---------- 結果 ----------
 function finish(kind) {
   if (opening) return finishContestThrow();
   state = 'result';
   const me = sides[turn];
+  const before=sides.map(x=>x.hp),charged=me.charge;
   const out = E.resolve(G, kind, pen.th, pen.body ? pen.body.y : START_Y, FX);
+  highlightRoll(out,before,charged);
   const again = out.again;
   let choose = false;
   if (out.choose) {   // 装備キャップ: 人は選ぶ・相手は待つ・CPU は好みで
@@ -4176,7 +4317,7 @@ function beginTurn() {
   if (s.remote) { say(poisonMsg + `${s.name}がねらっている…`); return; }
   if (!s.human) {
     say(`${poisonMsg}${s.name}がねらっている…`);
-    const greedy = Math.random() < s.ai.greed;
+    const greedy = chaseGold(s);
     const base = aimFor(s, greedy ? 'bonus' : 'ok');
     const myi = turn;
     setTimeout(() => { if (state === 'aim' && turn === myi) cpuPre(myi, greedy); }, 500);
@@ -4232,7 +4373,7 @@ function myIcon(){
 function portrait(recipe,mood){
   const [style,h,s,face,acc,outfit,c,b,frame=0]=recipe;
   const hair=portraitParts[1][1][h],skin=portraitParts[2][1][s],shirt=portraitParts[6][1][c],bg=portraitParts[7][1][b];
-  const ink='#65423c', eyes=mood==='happy'?4:mood==='sad'?6:face;
+  const ink='#65423c', eyes=mood==='happy'?4:mood==='sad'?6:mood==='focus'?5:face;
   const flip=part=>'<g transform="translate(160 0) scale(-1 1)">'+part+'</g>';
   const mirror=part=>part+flip(part);
   const path=(d,fill='none',stroke=ink,sw=2.4)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
@@ -4342,8 +4483,8 @@ function faceURL(name,mood,remote=null){
   }
   return faceCache.get(key);
 }
-function faceOf(name,remote=false){
-  const url=faceURL(name,'',remote);
+function faceOf(name,remote=false,mood=''){
+  const url=faceURL(name,mood,remote);
   return url?'<img class="fimg" src="'+url+'" alt="">':esc([...name][0]||'？');
 }
 function netIcon(player=null){
@@ -4444,6 +4585,7 @@ function pencilRow(p, owned, extra) {
   b.style.setProperty('--pc', owned ? p.color : '#6d645a');
   b.innerHTML = `<span class="ph"><b></b><span class="tag"></span></span><small class="pn"></small><span class="pb"></span>`;
   b.querySelector('b').textContent = owned ? p.name : '？？？';
+  if(owned&&!D.PENCILS.some(x=>x.id===p.id))b.querySelector('b').setAttribute('translate','no');
   if (owned && p.faces && p.faces.length !== 6) { const sh = document.createElement('i'); sh.className = 'pshape'; sh.textContent = p.faces.length + '角'; b.querySelector('b').after(sh); }
   if (owned && (mode === 'online' || save.custom?.some(custom => custom.id === p.id))) {
     const hp = document.createElement('i');
@@ -4525,9 +4667,10 @@ function practiceDesk(free=false,pid){
     const report=$('shotChart');
     report.innerHTML='<b>面ごとの出目</b>'+pencil.faces.map((f,i)=>{
       const count=good.filter(x=>x.face===i).length;
-      return '<div class="shot-bar"><span>'+(i+1)+'　'+esc(RULES.label(f))+'</span><progress max="'+(good.length||1)+'" value="'+count+'"></progress><b>'+count+'回</b></div>';
+      return '<div class="shot-bar"><span>'+(i+1)+'　'+esc(label(f))+'</span><progress max="'+(good.length||1)+'" value="'+count+'"></progress><b>'+count+'回</b></div>';
     }).join('')+'<small>白線を越えて机に止まれば成功。ミスの面も含みます。集計は画面を閉じるか、えんぴつを変えるまでの直近50回です。</small>';
     msg.textContent=last?'力 '+last.power+'%　'+(last.face<0?(last.result==='fall'?'落下！ 少し弱く':'届かず。もう少し強く'):(last.result==='bonus'?'金色！ ':'成功！ ')+(last.face+1)+'面目 '+RULES.label(pencil.faces[last.face])):'上にはじくか、力を選んで試そう';
+    if(en&&last)msg.textContent='Power '+last.power+'% · '+(last.face<0?(last.result==='fall'?'Fall! Ease off.':'Short! Flick harder.'):(last.result==='bonus'?'Gold':'Landed')+' · Face '+(last.face+1)+' · '+label(pencil.faces[last.face]));
   }
   function freeDesk(){
     el.querySelector('h2').textContent='自由練習';
@@ -4559,9 +4702,9 @@ function practiceDesk(free=false,pid){
     g.fillStyle='#fff9de';g.fillText(step?'机のはし':'先攻決めのさく',180,17);
     if(step){
       g.fillStyle='#ffdf5b';g.fillRect(0,25,360,y(P.BONUS_Y)-25);
-      g.fillStyle='#754515';g.fillText('ギリギリ　×2',180,48);
+      g.fillStyle='#754515';g.fillText(tr('ギリギリ　×2','Gold ×2'),180,48);
       g.fillStyle='#fffef0';g.fillRect(0,y(P.PASS_Y),360,4);
-      g.fillStyle='#774516';g.fillText('この白い線をこえよう',180,y(P.PASS_Y)+22);
+      g.fillStyle='#774516';g.fillText(tr('この白い線をこえよう','Cross this line'),180,y(P.PASS_Y)+22);
     }
     if(!body&&step<3){
       g.fillStyle='#ffffffbb';g.beginPath();g.moveTo(180,step?188:99);g.lineTo(155,step?212:123);g.lineTo(172,step?212:123);g.lineTo(172,231);g.lineTo(188,231);g.lineTo(188,step?212:123);g.lineTo(205,step?212:123);g.closePath();g.fill();
@@ -4698,14 +4841,822 @@ if(en){
     ['Music room','The sixth player','The captain waits by the piano. All the obstacles are here.','Play La with me. Give me a signal!','La! Six notes play over the speakers. Today our music is the school bell.']
   ];
   pages.forEach((p,i)=>stories[i]=p);
+  for(const [key,value] of [
+    ["Language ・ 言語","Language"],
+    ["はじく","Flick"],
+    ["左スティックを上に倒して戻す。深く倒すほど強くなるよ。","Push the left stick up and release. Push further for more power."],
+    ["ためてはじく","Charge"],
+    ["右側の4ボタンの下、またはスペースを押して、ゲージを見ながらはなす","Hold the lower face button or Space. Release at the desired power."],
+    ["左右の肩ボタン ／ Q","Shoulder buttons / Q"],
+    ["とがらす・柵","Sharpen / Fence"],
+    ["右側の上・左ボタン ／ W・E","Top / left face button · W / E"],
+    ["ふーっ・ドン","Blow / Slam"],
+    ["左・右トリガー ／ Z・X","Left / right trigger · Z / X"],
+    ["スクロール","Scroll"],
+    ["右スティックを上下に倒す","Move the right stick up or down."],
+    ["選択・決定","Select"],
+    ["十字キーか左スティックで選び、右側の下ボタンで決定","Use the D-pad or left stick. Confirm with the lower face button."],
+    ["もどる・休けい","Back / Pause"],
+    ["右側の右ボタン ／ Esc","Right face button / Esc"],
+    ["2人の先攻決め","Two-player opening"],
+    ["右はスペース、左は↑キー。画面を同時にはじいてもOK","Right uses Space, left uses ↑. Both can also flick at once."],
+    ["アイコンをつくる","Edit avatar"],
+    ["おまかせ","Random"],
+    ["髪型","Hair"],
+    ["髪の色","Hair color"],
+    ["肌の色","Skin tone"],
+    ["表情","Face"],
+    ["小物","Extras"],
+    ["服","Outfit"],
+    ["服の色","Color"],
+    ["背景","Backdrop"],
+    ["フレーム","Frame"],
+    ["ショート","Short"],
+    ["ツイン","Twins"],
+    ["横分け","Parted"],
+    ["ロング","Long"],
+    ["スポーツ","Sport"],
+    ["リーゼント","Quiff"],
+    ["帽子","Cap"],
+    ["ボブ","Bob"],
+    ["対戦相手とランキングに表示されるよ","Shown in matches and rankings."],
+    ["これに決める","Use avatar"],
+    ["この端末の記録","On this device"],
+    ["キャップ","Caps"],
+    ["今の記録をクラウドに保存すると、別の端末でも続きから遊べるよ。","Save online to play on another device."],
+    ["今の記録でアカウントを作る","Create account with this save"],
+    ["すでにアカウントがある人","Already have an account?"],
+    ["引き継ぎコードを入力","Enter transfer code"],
+    ["クラウド保存をはじめる","Enable cloud save"],
+    ["この記録を使います","Save this progress"],
+    ["名前・アイコン・メダル・えんぴつ・キャップ・ライバル戦の記録をサーバーに自動保存します。レートと戦績もそのまま使えます。","Your name, icon, medals, pencils, caps and rival progress will sync to the server. Your rating and record carry over."],
+    ["音量とブロック一覧は、この端末だけに残ります。名前には本名を使わないでね。","Volume and block settings stay on this device. Avoid real names."],
+    ["同意して自動保存をはじめる","Agree and start sync"],
+    ["アカウントを引き継ぐ","Transfer account"],
+    ["元の端末で「せってい」→「共通アカウント」から発行したコードを入れてね。","On your old device, get a code from Settings → Account."],
+    ["引き継ぎコード（英数字28文字）","Transfer code (28 letters and digits)"],
+    ["記録を確認する","Check save"],
+    ["えんぴつを復元","Restore pencils"],
+    ["自作えんぴつ・お気に入り・対戦セットを変更前の状態に戻せます。この端末に最大5件保存します。","Undo changes to your pencils, favorites and teams. Up to five backups stay on this device."],
+    ["まだ変更履歴はありません。","No backups yet."],
+    ["起動してからの記録","This session"],
+    ["エラーは検出されていません","No errors detected"],
+    ["直近の通信の往復時間　未計測","Round trip · No data"],
+    ["不具合の種類を自動送信","Share error types"],
+    ["オンにすると、発生した不具合の種類だけを送信します。名前・入力内容・対戦記録は含みません。いつでもオフにできます。","Only error categories are sent. Names, input and match history are excluded. Turn off anytime."],
+    ["こまったこと・見つけたバグ・ごいけんを 運営に送れます","Report a bug or send feedback."],
+    ["返事がほしい人の連絡先（なくてもOK）","Contact info for a reply (optional)"],
+    ["送った内容は プライバシーポリシーのとおりに あつかいます。返事は 連絡先を書いた人にだけ します","We handle reports according to the privacy policy. Include contact details if you want a reply."],
+    ["送る","Send"],
+    ["メールアドレスなど","Email or other contact"],
+    ["毎週月曜にお題が変わるよ","New challenge on Mondays"],
+    ["レート戦で1勝、または3戦完走で限定スキン！","Win one ranked game or finish three for a special skin!"],
+    ["今週のイベントを見る","Weekly event"],
+    ["えんぴつを育てよう","Level up your pencils"],
+    ["3・10・30・60戦で星の演出が変わるよ。「あそび方」には出目を記録できる自由練習を追加。","Star effects grow at 3, 10, 30 and 60 games. Track rolls in free practice under Help."],
+    ["自由練習へ","Free practice"],
+    ["新キャップと10連ガチャ","New caps and 10 draws"],
+    ["「ふたば」「いなずま」が仲間入り。20回以内に★3が必ず1個出るよ。","Sprout and Lightning are here. Get a ★★★ within 20 draws."],
+    ["キャップガチャへ","Cap draws"],
+    ["メンテナンス案内","Maintenance"],
+    ["現在、予定はありません。","Nothing scheduled."],
+    ["ソウタ","Sota"],
+    ["ダメージ","Damage"],
+    ["大ダメージ","Heavy damage"],
+    ["HPがもどる","Restore HP"],
+    ["次のダメージ半分","Halve next hit"],
+    ["うばってかいふく","Steal HP"],
+    ["じわじわダメージ","Gradual damage"],
+    ["次が2倍","Double next"],
+    ["もう1回","Extra roll"],
+    ["なにも起きない","No effect"],
+    ["★しんか など","★ Evolve etc."],
+    ["キャップの面。出るとキャップが強くなる","Power up your cap"],
+    ["カメ吉","Shelly"],
+    ["守り型。ミスがなく、回復とまもりでねばる","Defense and healing. No misses."],
+    ["ツバメ号","Swallow"],
+    ["バランス型。外れが少ない","Balanced and reliable."],
+    ["ライバルに勝つと手に入る","Beat a rival to unlock"],
+    ["おまかせで えらぶ ▶","Random pick ▶"],
+    ["入れなくてもOK","Optional"],
+    ["使えるコスト","Cost budget"],
+    ["形","Shape"],
+    ["最初の枠","Budget"],
+    ["転がり方","Rolling"],
+    ["面が少なく、ねらった面で止めにくい","Fewer faces, harder to stop"],
+    ["ふつうの転がり方","Standard roll"],
+    ["面が多く、ねらった面で止めやすい","More faces, easier to stop"],
+    ["ミスが必要な出目","Moves unlocked by misses"],
+    ["ミスを1面入れると、コスト枠が 1 増えます。","Each miss adds one point to your budget."],
+    ["ミスは 3面まで入れられます。","Up to three misses."],
+    ["ミスの数","Misses"],
+    ["新しく選べる出目","Unlocks"],
+    ["入れられる面の数","Face limits"],
+    ["こうげき・かいしん・すいとりは、合わせて","Hit + Crit + Drain"],
+    ["2面以上","at least 2"],
+    ["かいしんは","Crit"],
+    ["1面まで","max 1"],
+    ["もういっかいは","Again"],
+    ["どくは","Poison"],
+    ["2面まで","max 2"],
+    ["完了","Done"],
+    ["キャップをえらぶ（ガチャで手に入る）","Choose a cap from your collection"],
+    ["キャップなし","No cap"],
+    ["なにも付けない","Leave bare"],
+    ["つけている","Equipped"],
+    ["ガチャで手に入れると、ここで えらべる","Get more caps in Draws"],
+    ["8文字まで","Up to 8 letters"],
+    ["青","Blue"],
+    ["緑","Green"],
+    ["黄色","Yellow"],
+    ["紫","Purple"],
+    ["オレンジ","Orange"],
+    ["青緑","Teal"],
+    ["赤","Red"],
+    ["ピンク","Pink"],
+    ["グレー","Gray"],
+    ["茶色","Brown"],
+    ["例：ほしぞら","e.g. Starlight"],
+    ["ガチャで手に入る","Available in draws"],
+    ["ノーマル","Common"],
+    ["レア","Rare"],
+    ["スーパーレア","Super rare"],
+    ["自由練習","Free practice"],
+    ["成功率","Landed"],
+    ["平均の力","Avg. power"],
+    ["金色","Gold"],
+    ["上にはじくか、力を選んで試そう","Flick up or set your power."],
+    ["この力ではじく","Flick"],
+    ["面ごとの出目","Rolls by face"],
+    ["白線を越えて机に止まれば成功。ミスの面も含みます。集計は画面を閉じるか、えんぴつを変えるまでの直近50回です。","Stop beyond white, even on a Miss. Tracks the last 50 rolls until you switch pencils or exit."],
+    ["記録をリセット","Reset stats"],
+    ["練習を終える","Finish practice"],
+    ["大会表 ›","Bracket ›"],
+    ["机の仕掛け　何もない机","Desk · Plain"],
+    ["ひとり用　8人トーナメント","Solo · 8 players"],
+    ["めざせ、校内優勝！","Win the school cup!"],
+    ["あなたとCPU 7人の一発勝負。3回続けて勝てば優勝！","Take on 7 CPUs. Win three in a row!"],
+    ["試合ごとにえんぴつを選べるよ。終わった試合は自動で記録されます。","Pick a pencil each round. Completed matches save automatically."],
+    ["組み合わせを抽選する","Draw bracket"],
+    ["ブロンズ","Bronze"],
+    ["レート","Rating"],
+    ["通算レート戦","Ranked record"],
+    ["勝率","Win rate"],
+    ["いまの連勝","Streak"],
+    ["最高連勝","Best"],
+    ["鉛筆ごとの勝率","Win rate by pencil"],
+    ["集計開始後のレート戦 ・ 自作はまとめて表示","Ranked games since tracking began. Custom pencils count as one."],
+    ["次のレート戦から集計します。","Play ranked to see stats."],
+    ["相性・苦手な相手","Matchups & challenges"],
+    ["v1.5以降のレート戦。自作はまとめて集計します。","Ranked matches since v1.5. All custom models grouped."],
+    ["自分のえんぴつ × 相手のえんぴつ","Your pencil × Their pencil"],
+    ["レート戦に参加すると、相性がわかるよ。","Play ranked to see matchups."],
+    ["苦手な対戦相手","Tough rivals"],
+    ["直近30戦のうち、レート戦で2回以上対戦して負け越した相手","Players you faced at least twice and lost to more often than you won in your last 30 games."],
+    ["該当する相手はいません。","No matches yet."],
+    ["実績・称号","Badges & titles"],
+    ["達成すると称号と限定フレームを獲得！ フレームは「せってい」の「自分のアイコン」で選べるよ。","Unlock titles and frames. Pick a frame in Settings → Edit avatar."],
+    ["初陣","Debut"],
+    ["レート戦を1回プレイ","Play ranked once"],
+    ["未達成","Locked"],
+    ["勝負師","Challenger"],
+    ["レート戦で通算3勝","Win 3 ranked games"],
+    ["連勝の達人","On fire"],
+    ["レート戦で3連勝","Win 3 ranked games in a row"],
+    ["オンライン対戦履歴","Online history"],
+    ["直近30戦 ・ リプレイは新しい10戦まで","Last 30 matches · Up to 10 recent replays"],
+    ["対戦が終わるとここに記録されるよ。","Your next result will appear here."],
+    ["あなたのフレンドコード","Your friend code"],
+    ["コピー","Copy"],
+    ["フレンドを追加","Add friend"],
+    ["申請する","Send request"],
+    ["知っている人にだけ教えてね。引き継ぎコードは使わないでね。","Only share with people you know. Never use a transfer code."],
+    ["フレンド・申請","Friends & requests"],
+    ["更新","Refresh"],
+    ["まだフレンドがいません。コードを交換して、申請を承認すると対戦に誘えるよ。","Exchange friend codes and accept a request to invite a friend."],
+    ["招待は2分間有効。対戦してもレートは変わらないよ。","Invitations last two minutes. No rating changes."],
+    ["相手のコードを入力","Enter friend code"],
+    ["ランクとレート","Tiers & rating"],
+    ["通算レートで決まります。境目をこえると昇格、下回ると降格。シーズンが変わってもランクは続きます。","Based on all-time rating. Cross a threshold to move up or down. Tiers persist between seasons."],
+    ["いまここ","Current"],
+    ["シルバー","Silver"],
+    ["ゴールド","Gold"],
+    ["プラチナ","Platinum"],
+    ["ダイヤ","Diamond"],
+    ["マスター","Master"],
+    ["あいことばで対戦","Play by code"],
+    ["友だちと同じあいことばを入れると対戦できる","Enter the same code as your friend."],
+    ["あいことばをつくる（はじめての人）","Create a code"],
+    ["または 友だちからもらった あいことばを入れる","Or enter a code from a friend."],
+    ["あいことば（アルファベットか数字 6こ）","Code (6 letters or digits)"],
+    ["このあいことばで対戦","Join"],
+    ["6こ入れたら 押せるよ","Enter six characters"],
+    ["星空の観察会","Stargazing"],
+    ["限定スキン「星あかり」","Limited skin · Starlight"],
+    ["レート戦で1勝、または3戦完走で獲得","Win 1 ranked game or finish 3"],
+    ["毎週月曜に交代。レートが動くCPU戦も対象。途中でやめた試合は数えません。","New every Monday. Rated CPU games count. Quitting does not."],
+    ["レート戦へ","Play ranked"],
+    ["えんぴつの着せかえ","Pencil skins"],
+    ["自分の全てのえんぴつに反映。強さは変わりません。手に入れた柄はいつでも使えます。","Applies to all your pencils. Cosmetic only. Keep unlocked skins forever."],
+    ["もとの色","Original"],
+    ["✓ 使用中","✓ Active"],
+    ["星あかり","Starlight"],
+    ["開催中","Live"],
+    ["桜ふぶき","Cherry blossom"],
+    ["未獲得","Locked"],
+    ["青いさざ波","Ripple"],
+    ["いなずま","Lightning"],
+    ["オンライン限定　4人制","Online · 4 players"],
+    ["2勝で優勝！","Win twice to take the cup!"],
+    ["準決勝 → 決勝","Semi-finals → Final"],
+    ["えんぴつを1本選んで参加。4人集まると2組で同時に対戦するよ。決勝も同じえんぴつで勝負！","Pick one pencil for both rounds. Two matches start at once when four players join."],
+    ["先攻決めあり。引き分けは後攻の勝ち。レートは変わりません。両方の準決勝が終わったら60秒以内に決勝に進んでね。","Roll for first turn. The second player wins ties. Unrated. Join the final within 60 seconds after both semi-finals end."],
+    ["参加するえんぴつを選ぶ","Choose pencil"],
+    ["1周目","Round 1"],
+    ["2周目（キャップあり）","Round 2 · Caps"],
+    ["✓ もう一回","✓ Again"],
+    ["机：ものさしのだんさ","Desk · Ruler"],
+    ["机：ノート（止まりやすい）","Desk · Notebook"],
+    ["机：したじき（よくすべる）","Desk · Slippery mat"],
+    ["机：ものさし2本","Desk · Two rulers"],
+    ["机：ノート・ものさし・したじき","Desk · Mixed"],
+    ["ケンジ","Kenji"],
+    ["大将","Chief"],
+    ["ボス。HP130でミスがない（決まりの外）","Boss. 130 HP, no misses."],
+    ["カミナリ丸","Thunder"],
+    ["いっぱつ型。ミス2面、当たれば大きい","Big hits, two misses."],
+    ["ドクダミ","Ivy"],
+    ["どくでじわじわ削る","Poison wears them down."],
+    ["ヒマワリ","Sunny"],
+    ["すいとりで削りながら回復","Drain HP and heal."],
+    ["ハヤブサ","Falcon"],
+    ["もういっかいで連続攻撃","Chain extra turns."],
+    ["オニ丸","Ogre"],
+    ["ためてから大技","Charge for huge hits."],
+    ["そうびキャップ","Gear cap"],
+    ["「そうび」が出たら","Roll Equip"],
+    ["つるぎかたてを1つえらんで そうび！","Choose a sword or shield"],
+    ["いつも","Passive"],
+    ["えらんだつるぎ・たてで変わる（つるぎなら こうげき+5）","Depends on gear. Swords add 5 attack."],
+    ["つける","Equip"],
+    ["しんかキャップ","Evolution cap"],
+    ["「しんか」が出たら","Roll Evolve"],
+    ["その面が こうげき40 にしんか！","Turns into Hit 40"],
+    ["ミスの面が こうげき20 に","Miss becomes Hit 20"],
+    ["● 1 ポイント","● 1 point"],
+    ["せいちょうキャップ","Growth cap"],
+    ["「せいちょう」が出たら","Roll Grow"],
+    ["せいちょう！ どんどん強くなる","Grow stronger each time"],
+    ["こうげき・かいしんが どんどん +5","Hit and Crit gain 5"],
+    ["えんぴつけずりキャップ","Sharpener cap"],
+    ["「けずる」が出たら","Roll Shave"],
+    ["けずりカス +3！","Gain 3 chips"],
+    ["けずりカス +1","Gain 1 chip"],
+    ["ふたごキャップ","Twin cap"],
+    ["「ぶんしん」が出たら","Roll Twin"],
+    ["もういっかい＋次の面が2倍","Roll again at double power"],
+    ["もういっかい・ためる（次が2倍）が出たら かいふく8","Again and Charge heal 8"],
+    ["くじキャップ","Lucky cap"],
+    ["「くじ」が出たら","Roll Draw"],
+    ["くじ！ こうげき60・かいふく30・ミスのどれか","Hit 60, Heal 30 or Miss"],
+    ["ミスが 半分の確率で こうげき20","50% of misses become Hit 20"],
+    ["ロケットキャップ","Rocket cap"],
+    ["「ロケット」が出たら","Roll Rocket"],
+    ["次の自分の番は 机から落ちない","Free fence next turn"],
+    ["線にとどかなくても こうげき10","Deal 10 even if short"],
+    ["じしゃくキャップ","Magnet cap"],
+    ["「じしゃく」が出たら","Roll Magnet"],
+    ["相手の次のはじく力を 弱くする","Weaken their next flick"],
+    ["ギリギリが 少し広くなる","Wider gold zone"],
+    ["のろいキャップ","Curse cap"],
+    ["「のろう」が出たら","Roll Curse"],
+    ["相手の一番強い面を のろう（次に出たらミス）","Their best face misses next time"],
+    ["こうげきが当たると 相手の「次は2倍」を消す","Cancel their charge on hit"],
+    ["けしゴムキャップ","Eraser cap"],
+    ["「けす」が出たら","Roll Erase"],
+    ["相手のまもり・ためる・パワーアップを消す","Clear guard, charge and boosts"],
+    ["自分は どくを受けない","Immune to poison"],
+    ["ふたばキャップ","Sprout cap"],
+    ["「めぶき」が出たら","Roll Sprout"],
+    ["若葉の守り：かいふく20 ＋ まもり","Heal 20 and guard"],
+    ["ミスの面が かいふく10 に","Miss becomes Heal 10"],
+    ["いなずまキャップ","Storm cap"],
+    ["「らいめい」が出たら","Roll Storm"],
+    ["こうげき20 ＋ 相手のけずりカスを1こ奪う（空きがあるとき）","Hit 20 and steal 1 chip if space permits"],
+    ["こうげき10の面が こうげき20 に","Hit 10 becomes Hit 20"],
+    ["かがみキャップ","Mirror cap"],
+    ["「うつす」が出たら","Roll Mirror"],
+    ["次に受けるこうげきを はね返す","Reflect their next attack"],
+    ["受けたダメージの1割を 相手に返す","Reflect 10% of damage"],
+    ["ダブり！","Duplicate!"],
+    ["+20メダル もどった","+20 refunded"],
+    ["校内大会　1回戦","School cup · Round 1"],
+    ["1回戦","Round 1"],
+    ["ばんちょう","Captain"],
+    ["ゴウ","Go"],
+    ["リク","Riku"],
+    ["ミオ","Mio"],
+    ["ユイ","Yui"],
+    ["準決勝","Semi-final"],
+    ["未定","TBD"],
+    ["決勝","Final"],
+    ["1回戦へ進む","Play Round 1"],
+    ["対戦セットを呼び出す・保存する","Load / save pairs"],
+    ["選んだ2本をセットに保存できます。","Save two selected pencils."],
+    ["未登録","Empty"],
+    ["使う","Use"],
+    ["保存","Save"],
+    ["ブロックした人は いません","No blocked players"],
+    ["引き継ぎコード","Transfer code"],
+    ["新しく発行すると、前のコードは使えなくなります。","Creating a code invalidates the old one."],
+    ["コードを知っている人は、あなたの記録を使えます。友だちにも教えないでね。","Anyone with this code can use your save. Keep it private."],
+    ["コードを発行する","Get a code"],
+    ["あとで","Later"],
+    ["にっこり","Smile"],
+    ["わくわく","Excited"],
+    ["真剣","Focused"],
+    ["ウインク","Wink"],
+    ["にこにこ","Happy"],
+    ["強気","Bold"],
+    ["通算","All time"],
+    ["今月","This month"],
+    ["先月","Last month"],
+    ["レート戦をすると、ランキングにのるよ","Play ranked to join the ladder."],
+    ["いやな名前は、タップして 通報・ブロック できる","Tap an inappropriate name to report or block it."],
+    ["なし","None"],
+    ["丸めがね","Glasses"],
+    ["サングラス","Shades"],
+    ["星ピン","Star"],
+    ["ヘッドホン","Headset"],
+    ["ばんそうこう","Bandage"],
+    ["パーカー","Hoodie"],
+    ["えりシャツ","Shirt"],
+    ["ジャージ","Tracksuit"],
+    ["学ラン","Uniform"],
+    ["セーラー","Sailor"],
+    ["スカジャン","Varsity"],
+    ["探偵コート","Detective"],
+    ["星のマント","Starlight"],
+    ["ほしぞら","Starry sky"],
+    ["さくら","Blossom"],
+    ["クローバー","Clover"],
+    ["ラムネ","Soda"],
+    ["にじ","Rainbow"],
+    ["おつきさま","Moon"],
+    ["おうかん","Crown"],
+    ["新芽","Sprout"],
+    ["金メダル","Gold medal"],
+    ["流れ星","Shooting Star"],
+    ["練習クリア！","Practice complete!"],
+    ["練習完了！","Ready to play!"],
+    ["いよいよ本番！","Ready for battle!"],
+    ["メニューへ","Menu"],
+    ["次へ","Next"],
+    ["指で上にシュッ！ ボタンでも練習できます。","Flick up or tap the button."],
+    ["少し勢いをつけて、もう一度！","A bit harder this time!"],
+    ["けずりカス　2こ → 0こ","Chips 2 → 0"],
+    ["とがらす ＋15","Sharpen +15"],
+    ["自分の番にたまるけずりカス。2こ使って「とがらす」と、こうげきが15増えるよ。","Gain chips each turn. Spend two to sharpen for +15 attack."],
+    ["相手のHPを先に0にしたら勝ち！ 本番は相手の番にも「ふーっ」「ドン」でじゃまできるよ。","Reduce their HP to zero. Use Blow or Slam during their roll!"],
+    ["机から落ちたよ。少し弱くしよう。","Off the desk. Try a softer flick."],
+    ["とどかず！ もう少し強くはじこう。","Too short! Flick harder."],
+    ["対戦をやめる？","Leave the match?"],
+    ["やめると負けになる","Leaving counts as a loss."],
+    ["やめると負けになる（レートが下がる）","Leaving counts as a loss and lowers your rating."],
+    ["つづける","Resume"],
+    ["やめる（負け）","Resign"],
+    ["ちょっと休けい","Paused"],
+    ["▶ つづける","▶ Resume"],
+    ["やめてメニューへ","Quit to menu"],
+    ["奥の金色の帯「ギリギリ」で止まると2倍！","Stop in gold for double power!"],
+    ["「とがらす」で次のこうげきが +15","Sharpen adds 15 to your attack."],
+    ["「さく」を使うと机から落ちない","Fence keeps your pencil on the desk."],
+    ["相手が転がしている間に「ふーっ」「ドン」で邪魔できる","Blow or Slam during their roll."],
+    ["えんぴつを変えてみよう。ミスの少ないえんぴつは安定する","Try a pencil with fewer misses."],
+    ["見習い","Rookie"],
+    ["使い手","Skilled"],
+    ["名人","Expert"],
+    ["達人","Master"],
+    ["相棒","Partner"],
+    ["プレイヤー1","Player 1"],
+    ["プレイヤー2","Player 2"],
+    ["つくったえんぴつ","My pen"],
+    ["じぶんで作ったえんぴつ","Custom"],
+    ["じぶんで作った鉛筆","Custom"],
+    ["じぶんのえんぴつ","My pencil"],
+    ["えんぴつをへんしゅう","Edit pencil"],
+    ["このえんぴつを消す","Delete pencil"],
+    ["えんぴつの変更履歴・復元","Pencil backups"],
+    ["アカウントを作成しました","Account created"],
+    ["申請しました","Request sent"],
+    ["解除する？","Remove?"],
+    ["招待に参加中","Joining"],
+    ["フレンドを招待中","Inviting"],
+    ["このえんぴつで 対戦する","Play with these"],
+    ["このえんぴつで 招待する","Send invite"],
+    ["この2本で 相手をさがす","Find match"],
+    ["この2本で対戦","Play with these"],
+    ["対戦に誘う","Invite"],
+    ["見送る","Decline"],
+    ["承認する","Accept"],
+    ["ことわる","Decline"],
+    ["解除","Remove"],
+    ["対戦する","Play"],
+    ["観戦する","Watch"],
+    ["申請中","Pending"],
+    ["申請を取り消す","Cancel"],
+    ["申請が届いたよ","Request received"],
+    ["フレンド申請が届いたよ","New friend request"],
+    ["フレンドになったよ","Friend added"],
+    ["対戦の招待が届いたよ","Match invitation"],
+    ["コピーしたよ","Copied"],
+    ["コードを長押ししてコピーしてね","Long press the code to copy it."],
+    ["10文字のフレンドコードを入力してね","Enter a 10-character friend code."],
+    ["フレンド ●","Friends ●"],
+    ["フレンドを招待したよ。返事を待っています（2分間）","Invitation sent. Waiting up to 2 minutes."],
+    ["招待の期限が切れました","Invitation expired."],
+    ["招待は終了しました","Invitation closed."],
+    ["相手が招待を見送りました","Invitation declined."],
+    ["ペアの待機が終了しました","Your partner left the queue."],
+    ["フレンドを確認してね","Check your friends."],
+    ["おたがいにゲームを更新してね","Both players must update."],
+    ["大会にエントリー中…","Entering cup…"],
+    ["放課後カップで使う1本を選んでね","Pick one pencil for the cup."],
+    ["オンラインに 持ちこむえんぴつを えらんでね","Choose your online pencils."],
+    ["だれかが来るのを待っています…","Waiting for another player…"],
+    ["（見つからなければ練習相手と対戦）","(CPU if no one joins)"],
+    ["オンライン対戦へ","Play online"],
+    ["読みこみ中…","Loading…"],
+    ["装備！","Equip!"],
+    ["つるぎかたてをえらぶ","Pick a sword or shield."],
+    ["相手がえらんでいる","Opponent choosing"],
+    ["キャップのこうか","Cap effects"],
+    ["えんぴつの「キャップの面」が出ると、キャップが","Roll the cap face to"],
+    ["パワーアップ","power up"],
+    ["対戦中にこのマークを押すと、説明が出るよ","Tap this symbol in battle for details."],
+    ["オンライン","Online"],
+    ["レートを計算中…","Updating rating…"],
+    ["友だち対戦なので、レートは動かない","Friendly match · Unrated"],
+    ["レート1750からはれんしゅう相手でレートは動かない","Unrated CPU match above 1750"],
+    ["自作","Custom"],
+    ["勝ち","Win"],
+    ["負け","Loss"],
+    ["引分","Draw"],
+    ["引き分け","Draw"],
+    ["称号なし","No title"],
+    ["使用中","Active"],
+    ["獲得済み","Unlocked"],
+    ["リプレイを再生","Play replay"],
+    ["観戦は終了しました。","Spectating ended."],
+    ["再生できませんでした。","Replay unavailable."],
+    ["再接続中…","Reconnecting…"],
+    ["よろしく！","Good luck!"],
+    ["ナイス！","Nice!"],
+    ["すごい！","Wow!"],
+    ["がんばろう！","Let’s go!"],
+    ["おみごと！","Well played!"],
+    ["ありがとう！","Thanks!"],
+    ["何もない机","Plain"],
+    ["ものさしのだんさ","Ruler"],
+    ["ノート（止まりやすい）","Notebook"],
+    ["したじき（よくすべる）","Slippery mat"],
+    ["ものさし2本","Two rulers"],
+    ["ノート・ものさし・したじき","Mixed"],
+    ["電光リレー","Lightning relay"],
+    ["かいしん！","Critical!"],
+    ["どく！","Poison!"],
+    ["もういっかい！","Again!"],
+    ["ミス…","Miss…"],
+    ["落ちた！","Fell off!"],
+    ["ミス・ダメージなし","Miss · No damage"],
+    ["とどかず","Short"],
+    ["白い線を越えなかった","Short of the white line."],
+    ["けずりカスが3こ たまったら「さく」で 落ちない","Spend 3 chips on Fence to prevent a fall."],
+    ["後手 HP+10","2nd HP+10"],
+    ["次は落ちない","Fence next"],
+    ["まもり中","Guarding"],
+    ["ためる 次は2倍","Next ×2"],
+    ["パワーアップ中","Powered up"],
+    ["次の技が2倍になる","Next move doubles."],
+    ["もう一度転がせる","Roll again!"],
+    ["とがらす","Sharpen"],
+    ["まわす","Rotate"],
+    ["さく","Fence"],
+    ["面をずらす","Shift face"],
+    ["こうげき+15","Attack +15"],
+    ["落ちない","No falls"],
+    ["ふーっ","Blow"],
+    ["ドン","Slam"],
+    ["まもり","Guard"],
+    ["ためる","Charge"],
+    ["もういっかい","Again"],
+    ["すいとり","Drain"],
+    ["どく","Poison"],
+    ["かいしん","Crit"],
+    ["かいふく","Heal"],
+    ["こうげき","Hit"],
+    ["ミス","Miss"],
+    ["けずりカス","Chips"],
+    ["対戦中","In battle"],
+    ["次の相手へ","Next rival"],
+    ["ふたばの力で回復して、次のダメージを半分に！","Sprout heals and halves the next hit!"],
+    ["消すものがなかった","Nothing to erase"],
+    ["次に受けるこうげきをはね返す","Reflect next hit"],
+    ["次の転がりは落ちない","Fence on next roll"],
+    ["のろい…ミス","Cursed miss"],
+    ["のろわれた面が出た… ミス（のろいは消えた）","Cursed face missed. Curse lifted."],
+    ["メニュー","Menu"],
+    ["変更を保存","Save changes"],
+    ["受け取りを確認中…","Checking…"],
+    ["先に「受取を確認」を押してね。","Check the pending reward first."],
+    ["先にガチャの抽選結果を確認してね。","Check the last draw first."],
+    ["受け取り済みです。","Already claimed."],
+    ["同期する","Sync"],
+    ["受取を確認","Check reward"],
+    ["通信できません。あとでもう一度確認してね。","Could not connect. Try again later."],
+    ["文字を切替","Keyboard"],
+    ["１文字消す","Delete"],
+    ["名前を入力","Enter name"],
+    ["対戦メニュー","Match menu"],
+    ["休けい","Pause"],
+    ["項目を切替","Tabs"],
+    ["倒して戻す","Flick"],
+    ["ためてはなす","Charge"],
+    ["押して落とす","Push off"],
+    ["たたいて止める","Slow roll"],
+    ["対戦をやめる","Resign"],
+    ["攻撃","Attack"],
+    ["回復・守り","Support"],
+    ["そのほか","Other"],
+    ["編集する面","Face to edit"],
+    ["出目の種類","Move type"],
+    ["次のダメージを半分に","Halve next hit"],
+    ["6ダメージ × 3回","6 damage × 3"],
+    ["枠 ＋1","+1 budget"],
+    ["キャップの面・0 コスト","Cap · 0 pts"],
+    ["1本目 ✓","1st ✓"],
+    ["2本目 ✓","2nd ✓"],
+    ["相手の2本を見てから、どちらを使うか決めるよ","Pick one after you see their pair."],
+    ["やめると この勝負は おしまいになるよ","Quitting ends this game."],
+    ["10連の結果","Ten draws"],
+    ["先攻決め","Roll-off"],
+    ["秒","sec"],
+    ["相手の準備を待っています…","Waiting for opponent…"],
+    ["おたがいのえんぴつ","Both pencils"],
+    ["まちがいない？","Are you sure?"],
+    ["クラウド保存中のアカウント","Cloud account"],
+    ["開き直す","Reload"],
+    ["連携が切れています","Disconnected"],
+    ["今の端末","This device"],
+    ["記録を比べる","Compare saves"],
+    ["今すぐ同期する","Sync now"],
+    ["最新の記録です","Up to date"],
+    ["引き継ぎコードを発行","Get transfer code"],
+    ["この端末からログアウト","Sign out on this device"],
+    ["ほかの端末では「引き継ぎコードを入力」を選んでね。遊ぶ端末を変える前に同期しよう。","Sync before switching devices. Choose Enter transfer code on the other device."],
+    ["アカウントを作りました","Account created"],
+    ["クラウドに保存しました。機種変更や端末をなくしたときのために、コードを発行して保管しよう。","Cloud save enabled. Keep a transfer code in case you lose or replace your device."],
+    ["この画面を閉じると、同じコードは表示できません。安全な場所に保管してね。","This code is shown once. Store it in a safe place."],
+    ["コピーする","Copy"],
+    ["保管したので閉じる","Saved. Close"],
+    ["この記録に切り替える？","Switch to this save?"],
+    ["今の記録は置き換わり、元のプレイヤーには戻れません。記録は合算できません。","This replaces your current save. You cannot switch back or combine progress."],
+    ["この記録に切り替える","Use this save"],
+    ["決定","Confirm"],
+    ["回す","Draw"],
+    ["つながりませんでした","Could not connect"],
+    ["もう一度つなぐ","Reconnect"],
+    ["電波のよい所で、もう一度ためしてね","Check your connection and try again."],
+    ["自分","You"],
+    ["相手","Opponent"],
+    ["相手のけずりカスの説明","About their chips"],
+    ["先攻決めを待っています","Waiting for the roll-off"],
+    ["無効試合","Invalid match"],
+    ["観戦中","Spectating"],
+    ["プレイ中","Playing"],
+    ["つるぎ","Sword"],
+    ["おおがたな","Greatsword"],
+    ["どくのたんけん","Venom dagger"],
+    ["すいとりのけん","Drain sword"],
+    ["たて","Shield"],
+    ["おおだて","Tower shield"],
+    ["とげのたて","Thorn shield"],
+    ["のろい","Curse"],
+    ["けしゴム","Eraser"],
+    ["かがみ","Mirror"],
+    ["しんか","Evolve"],
+    ["そうび","Equip"],
+    ["せいちょう","Grow"],
+    ["けずる","Shave"],
+    ["めぶき","Sprout"],
+    ["らいめい","Storm"],
+    ["ぶんしん","Twin"],
+    ["くじ","Draw"],
+    ["ロケット","Rocket"],
+    ["じしゃく","Magnet"],
+    ["のろう","Curse"],
+    ["けす","Erase"],
+    ["うつす","Reflect"],
+    ["ノートの騎士","Paper Knight"],
+    ["氷の魔法使い","Ice Wizard"],
+    ["ものさし大王","Ruler King"],
+    ["対戦スタート！","Go!"],
+    ["スタンプ","Stamps"],
+    ["対戦相手","Opponent"],
+    ["ななしの鉛筆","Anonymous"],
+    ["まだ使えません","Unavailable"],
+    ["操作方法","Controls"],
+    ["先攻","First"],
+    ["後攻","Second"],
+    ["ページを開き直してね","Reload this page."],
+    ["別の端末に新しい記録あり","New save on another device"],
+    ["同期を確認してね","Check sync"],
+    ["保存待ち","Save pending"],
+    ["自動保存オン","Auto-save on"],
+    ["メダルが足りません。共通アカウントから同期してね。","Not enough medals. Sync your account."],
+    ["メダルや持ち物を確認できません。同期からクラウドの記録を確認してね。","Inventory could not be verified. Check your cloud save."],
+    ["認証の期限が切れました。もう一度やり直してね。","Authorization expired. Try again."],
+    ["すでに連携されています。別の記録に付け替えることはできません。","Already linked to a different save."],
+    ["このアカウントに連携した記録がありません。元の端末で連携してね。","No save linked. Link on the original device."],
+    ["この連携は今は使えません。","Linking unavailable."],
+    ["認証を確認できませんでした。もう一度試してね。","Could not verify. Try again."],
+    ["ほかの端末で更新されたよ。両方の記録を見て選んでね。","Another device saved changes. Compare both saves."],
+    ["コードが違うか、期限切れ・使用済みだよ。","Code invalid, used or expired."],
+    ["別のタブで記録が変わったよ。ページを開き直してね。","Your save changed in another tab. Reload."],
+    ["この端末に保存できません。ブラウザの保存設定と空き容量を確認してね。","Cannot save. Check browser storage and space."],
+    ["この端末では接続できません。引き継ぎコードを確認してね。","This device cannot connect. Check your transfer code."],
+    ["クラウドに記録がありません。","No cloud save."],
+    ["記録の形式を確認できません。ゲームを更新してね。","Unknown save format. Update the game."],
+    ["先に引き継ぎコードを発行して、大切に保管してね。","Create and store a transfer code first."],
+    ["対戦が終わってから試してね。","Try after this match."],
+    ["連携できる端末の上限です。","Device limit reached."],
+    ["少し待ってから、もう一度試してね。","Please wait and try again."],
+    ["通信できません。端末の記録は残ります。","Cannot connect. Progress stays on this device."],
+    ["2周目が開いた！","Round 2 unlocked!"],
+    ["ライバルたちが、えんぴつにキャップを付けて待っている","Your rivals now use caps."],
+    ["外す","Remove"],
+    ["フレンド観戦","Watch friend"],
+    ["対戦リプレイ","Battle replay"],
+    ["対戦の盤面","Desk"],
+    ["記録を読み込んでいます…","Loading replay…"],
+    ["再生位置","Position"],
+    ["前の手","Previous"],
+    ["次の手","Next"],
+    ["一時停止","Pause"],
+    ["もう一度","Again"],
+    ["再生","Play"],
+    ["リプレイ","Replay"],
+    ["NEW！ えんぴつにつけられる","NEW! Ready to equip"],
+    ["えんぴつの熟練度","Pencil mastery"],
+    ["最後まで戦うと＋1戦。3・10・30・60戦で、はじいたときの星が増えます。強さは変わりません。","Finish matches to add stars at 3, 10, 30 and 60 games. Cosmetic only."],
+    ["全6話クリア！","All 6 episodes complete!"],
+    ["校内大会 優勝！","School champion!"],
+    ["もう一度、勝負！","Try again!"],
+    ["学校にもどる","Back to school"],
+    ["次の話へ","Next episode"],
+    ["えんぴつを選び直す","Pick again"],
+    ["大会表を見る","View bracket"],
+    ["音が聞こえるまで、何度でも挑戦できるよ。","Try again until you hear the note."],
+    ["3連勝！ みんなから大きな拍手が起こった。","Three wins in a row! Everyone cheers."],
+    ["大会表で最後まで勝ち進んだ人を見てみよう。","Check the bracket to see who won."],
+    ["自作の鉛筆","Custom"],
+    ["自作のえんぴつ","Custom"],
+    ["退会した人","Former player"],
+    ["受け取り済み","Claimed"],
+    ["報酬を確認中","Checking rewards"],
+    ["対戦相手をさがしています","Searching for a player"],
+    ["次は準決勝。大会表で相手を確認しよう。","Semi-finals next! Check the bracket."],
+    ["次は決勝。大会表で相手を確認しよう。","Final next! Check the bracket."],
+    ["装備の面！ つるぎかたてをえらぶ","Equip! Choose a sword or shield."],
+    ["スタート","Start"],
+    ["相手が見つかった！","Match found!"],
+    ["これで戦う ▶","Pick ▶"],
+    ["このえんぴつで 勝負！","Pencils ready!"],
+    ["はじめる","Start"],
+    ["放課後カップ・決勝","Cup final"],
+    ["放課後カップ・準決勝","Semi-final"],
+    ["今すぐ再接続","Reconnect now"],
+    ["対戦にもどります","Resuming match"],
+    ["通信を確認して、この画面で待ってね。対戦の制限時間は進みます。","Check your connection and stay here. The match timer keeps running."],
+    ["対戦への接続","Connection"],
+    ["対戦は終了しています。戦績・実績から結果を確認してね。","Match ended. Check your match history."],
+    ["通信を回復できませんでした。オンライン対戦を開くと、接続と対戦結果を確認できます。","Could not reconnect. Check the Online screen for your result."],
+    ["通信が遅れています。少し早めにはじいてね","Network delay. Flick a little earlier."],
+    ["つなぎ直した","Reconnected"],
+    ["とちゅうでやめた","You resigned"],
+    ["相手が抜けた","Opponent left"],
+    ["通信が切れたまま戻れなかった","Disconnected"],
+    ["相手が時間切れ","Opponent timed out"],
+    ["時間切れ","Time up"],
+    ["記録が合わなかった","Match out of sync"],
+    ["サーバーにつながりません","Server unavailable"],
+    ["先月のレート戦の記録はありません","No ranked games last month"],
+    ["（ブロックした人）","(Blocked)"],
+    ["つながりが切れました。やめて入りなおしてください","Disconnected. Leave and try again."],
+    ["接続しています…","Connecting…"],
+    ["だれかが来るのを待っています…　","Waiting for a player…"],
+    ["4人集まりませんでした。もう一度エントリーしてね。","Too few players. Try joining again."],
+    ["見つからなければ練習相手と対戦","If nobody joins, play a CPU"],
+    ["対戦中です","Already playing"],
+    ["少し待ってから招待してね","Wait before inviting again."],
+    ["プレイヤー","Player"],
+    ["現在の順位","Your rank"],
+    ["称号","Title"],
+    ["次の対戦へ","Next match"],
+    ["もうすぐ始まるよ","Starting soon"],
+    ["つかうえんぴつをえらぶ","Choose pencil"]
+  ])copy.set(key,value);
+  const rivalsEN=/ソウタ|ケンジ|ユイ|ミオ|ゴウ|ばんちょう|リク|ツバメ号|カメ吉|カミナリ丸|ドクダミ|ヒマワリ|ハヤブサ|オニ丸|大将/g;
+  const enName=k=>copy.get(k)??k;
+  function gameText(s){
+    if(copy.has(s))return copy.get(s);
+    const line=s.replace(rivalsEN,enName)
+      .replace(/^(\d+)位$/,'#$1').replace(/^レート /,'Rating ').replace(/まで あと (\d+)$/,' in $1')
+      .replace(/^(シルバー|ゴールド|プラチナ|ダイヤ|マスター) /,(_,k)=>enName(k)+' ')
+      .replace(/^(\d+)戦　(\d+)勝 (\d+)敗 (\d+)分$/,'$1 games · $2W $3L $4D')
+      .replace(/^(\d+) 勝$/,'Wins $1').replace(/^(\d+) 戦$/,'Played $1')
+      .replace(/^(\d+)本$/,'$1').replace(/^(\d+)こ$/,'$1').replace(/^(\d+)面$/,'$1')
+      .replace(/^セット (\d+)$/,'Pair $1').replace(/^あと(\d+)本 えらんでね。.+$/,'Pick $1 more. Choose one after seeing their pair.')
+      .replace(/^ほかのえんぴつも見る（もっている (\d+)本）/,'More pencils ($1) ')
+      .replace(/^まだ持っていないキャップ (\d+)こ/,'Locked caps · $1')
+      .replace(/^キャップずかん /,'Cap book · ').replace(/^(.+キャップ) 付き$/,(_,k)=>enName(k)+' equipped')
+      .replace(/^練習　/,'Practice ').replace(/^練習相手の HP　/,'Target HP ')
+      .replace(/^(\d+)回$/,'$1').replace(/^はじく力　/,'Power ')
+      .replace(/^直近 (\d+)回中 (\d+)回成功 ・ 成功時の力 /,'Landed $2 / $1 · Avg. power ')
+      .replace(/^あなた (\d+)  対  相手 10　あなたが先攻！$/,'$1 vs 10 · You go first!')
+      .replace(/^金色で2倍！ /,'Gold ×2! ').replace(/ダメージ！ 残りHP /,' damage · HP ').replace('　次は別の練習相手だよ。',' · New target.')
+      .replace(/^(\d+)　/,'$1 · ').replace(/^えんぴつ：/,'Pencil · ').replace(/^(机：|次の机　|机の仕掛け　)(.+)$/,(_,a,k)=>'Desk · '+enName(k))
+      .replace('日曜 23:59まで（日本時間）','Sun 23:59 JST').replace(/^限定スキン「(.+)」$/,(_,k)=>'Skin · '+enName(k))
+      .replace(/^2 vs 2　(\d) \/ 4人（最大3分）$/,'2 vs 2 · $1 / 4 (3 min)')
+      .replace(/^大会の参加者　(\d) \/ 4人.*$/,'Cup · $1 / 4 (3 min)')
+      .replace(/^どく あと(\d+)回$/,'Poison ×$1').replace(/^(.+)がねらっている…$/,'$1 is aiming…')
+      .replace(/の勝ち！$/,' wins!').replace(/の番[！]?$/,"’s turn").replace('（れんしゅう相手）',' (CPU)')
+      .replace(/のどくが、あと3回にもどった$/,' · Poison reset to 3')
+      .replace(/はどく：自分の番のはじめに6ダメージ（3回）$/,' · Poison 6 ×3')
+      .replace(/はもう、まもり中（重ならない）$/,' is already guarding')
+      .replace(/はまもり中：次に受けるダメージが半分（1回で消える）$/,' · Guard halves next hit')
+      .replace(/^(\d+)回復した$/,'Healed $1 HP').replace(/^(\d+)ダメージ、(\d+)回復/,'$1 damage · +$2 HP')
+      .replace(/の(こうげき|かいしん|すいとり|かいふく)/,(_,k)=>' · '+enName(k))
+      .replace(/^(かいしん|すいとり|こうげき|かいふく)！?\s*(?=[+\d])/,(_,k)=>enName(k)+' ')
+      .replace(/^メダル ＋(\d+)！$/,'+$1 medals!').replace(/ ゲット！$/,' unlocked!')
+      .replace(/^(.*)がパワーアップ$/,(_,k)=>enName(k)+' powered up!');
+    const result=line.replace(/^(\d+)面目の出目$/,'Face $1').replace(/^選択中：/,'Current · ')
+      .replace(/^(\d+)面・編集中$/,'#$1 ✓').replace(/^(\d+)面目：/,'Face $1 · ')
+      .replace(/^(\d+) コスト・ミス(\d+)面必要$/,'$1 pts · $2 Miss')
+      .replace(/^残り (-?\d+) コスト$/,'$1 points left')
+      .replace(/^ダブりで (\d+)メダル もどったよ$/,'Refunded $1 medals')
+      .replace(/　★3確定！$/, ' · ★★★ guaranteed').replace(/^(.+キャップ) · /,(_,k)=>enName(k)+' · ')
+      .replace(/^最終保存　/,'Last save · ').replace(/^引き継ぐ記録　/,'New save · ').replace('　レート ',' · Rating ')
+      .replace(/^あと(\d+)こ$/,'Need $1').replace(/^(\d+)こ必要$/,'Need $1')
+      .replace(/^(ドン|ふーっ) −/,(_,k)=>enName(k)+' −')
+      .replace(/^(.*)のキャップの技[：「](.*)」?$/,(_,name,skill)=>name+' · '+enName(skill.replace(/」$/,'')))
+      .replace(/^(.+)が先攻！$/,'$1 goes first!').replace(/^(.+)の説明$/,(_,k)=>'About '+enName(k))
+      .replace(/^どくで6ダメージ（あと(\d+)回）/,'Poison −6 ($1 left) ').replace('どくで6ダメージ（どくが消えた）','Poison −6 (cleared) ')
+      .replace(/^「(.+)」が出たら$/,(_,k)=>'Roll '+enName(k))
+      .replace('の次の転がりが弱くなる',' · Weaker next roll')
+      .replace('もういっかい＋ためる','Again + Charge').replace('次に受けるこうげきを、そのまま相手に返す','Reflect next attack')
+      .replace('次の自分の転がりは「さく」付きで落ちない・けずりカス +1','Fence next turn · +1 chip')
+      .replace('もう一度転がせて、次の面は2倍','Roll again at double power')
+      .replace(/^(けずりカス) \+(\d+).*/,'+$2 chips').replace(/^(いなずま|かがみ|けしゴム|しんか|じしゃく|のろい|せいちょう|けずる)！/,(_,k)=>enName(k)+'!')
+      .replace('（ギリギリで2倍）',' (gold ×2)').replace('　もういちど',' · Again')
+      .replace('×2 ギリギリ','×2 Gold').replace('ギリギリ！','Gold!')
+      .replace(/^(.+) の番$/,"$1’s turn").replace(/^(.+)は先攻$/,'$1 goes first');
+    return enName(result).replace(/^あなた：(\d+)位　レート (\d+)$/,'You · #$1 · Rating $2')
+      .replace(/^(\d+)年(\d+)月シーズン（日本時間）$/,'Season $1-$2 (JST)')
+      .replace(/^つなぎ直しています　あと (\d+) 秒$/,'Reconnecting · $1 s')
+      .replace(/^通信がオフラインです　あと (\d+) 秒$/,'Offline · $1 s')
+      .replace(/^だれかが来るのを待っています…\s*（見つからなければ練習相手と対戦）$/,'Waiting for a player…\nCPU if no one joins.')
+      .replace(/^(.+)ので、レートは動かない$/,(_,reason)=>(copy.get(reason)||'Match ended')+' · Unrated')
+      .replace(/^あいことば /,'Room ').replace(/^あと(\d+)秒$/,'$1 s left')
+      .replace(/^いま (\d+)$/,'Total $1').replace(/^えんぴつずかん /,'Pencils · ')
+      .replace(/^(\d+)戦 (\d+)勝 (\d+)敗 (\d+)分/,'$1 games · $2W $3L $4D')
+      .replace(/　参考記録$/,' · Early').replace(/　苦手$/,' · Tough').replace(/　得意$/,' · Strong')
+      .replace(/^(\d+)戦 (\d+)勝　先攻時 /,'$1 games · $2 wins · First ')
+      .replace(/（いま (\d+)）$/,' ($1 total)').replace('受け取り済み','Claimed').replace('報酬を確認中','Checking rewards')
+      .replace('　対 ',' vs ').replace(/（[＋+]?\d+）/,s=>' ('+s.slice(1,-1)+')')
+      .replace('・連勝 +',' · Streak +').replace(/・(\d+)位$/,' · #$1')
+      .replace('対戦の進行に合わせて更新','Live').replace('記録された手を再生','Replaying')
+      .replace(/^先攻決め　(\d+) 対 (\d+)$/,'Roll-off · $1 vs $2')
+      .replace('　けずり ',' · Chips ').replace('　そうび',' · Gear')
+      .replace(/^(1回戦|準決勝|決勝)で敗退$/,(_,k)=>'Out in '+enName(k))
+      .replace(/^(1回戦|準決勝|決勝)へ進む$/,(_,k)=>'Play '+enName(k))
+      .replace('vs 2周目 ','Round 2 · vs ').replace(/^2周目 /,'Round 2 · ')
+      .replace(/^＋(\d+) メダル$/,'+$1 medals');
+  }
+  const protectedText='script,style,svg,textarea,[translate=no],.pnm,.nm[data-player]';
   function translate(n){
     if(n.nodeType===1){
-      if(n.matches('script,style,svg,textarea,input,[translate=no],.pnm,.pn,.dsub,.speaker b'))return;
+      if(n.matches(protectedText))return;
+      for(const key of ['placeholder','aria-label','title']){
+        const value=n.getAttribute(key);
+        if(value&&/[ぁ-龯]/.test(value))n.setAttribute(key,gameText(value));
+      }
       for(const child of n.childNodes)translate(child);
     }else if(n.nodeType===3){
+      if(!n.parentElement||n.parentElement.closest(protectedText)||n.length>512)return;
       const s=n.data.trim();
       if(s==='あと'&&n.parentElement?.id==='mkPts'){n.data='';return}
-      if(!/[ぁ-龯]/.test(s)||s===myName())return;
+      if(!/[ぁ-龯]/.test(s)||s===myName()||save.custom?.some(p=>p.name===s)||s===(net.match||net.lastMatch)?.opp?.name)return;
       const t=copy.get(s)??s.replace(/^(こうげき|かいふく|かいしん) (\d+)$/,(_,a,b)=>copy.get(a)+' '+b)
         .replace(/^(.+)が先攻！$/,'$1 goes first!').replace(/^(.+)と勝負！$/,'vs $1')
         .replace(/^第(\d+)話/,'Ep. $1 ').replace(/^あと (\d+)本 つくれる$/,'$1 slots left')
@@ -4718,7 +5669,8 @@ if(en){
         .replace(/^おすすめの「(.+)」ですぐ勝負 ▶$/,'Quick play · $1 ▶')
         .replace(/^2 vs 2　赤 (\d)\/2　青 (\d)\/2（最大3分）$/,'Red $1/2 · Blue $2/2 (3 min)')
         .replace(/^1回 50メダル.+$/,'50 medals · Duplicates refund 20');
-      if(t!==s)n.data=n.data.replace(s,()=>t);
+      const result=gameText(t);
+      if(result!==s)n.data=n.data.replace(s,()=>result);
     }
   }
   translate(document.body);
@@ -5070,7 +6022,7 @@ const schoolSkins=[
 ];
 function dressed(p){
   const skin=save.festival?.id===save.net.id?save.festival.active:0;
-  return skin&&schoolSkins[skin]?{...p,skin}:p;
+  return {...p,style:penStyle(),...(skin&&schoolSkins[skin]?{skin}:{})};
 }
 function skinStrip(g,id,s,x0,x1){
   const ink=schoolSkins[id],h=s.yB-s.yA;
@@ -5177,6 +6129,7 @@ function usePencil(id){
 }
 function xpTag(id,result=false){
   const {level,uses,next}=xpOf(id);
+  if(en)return `<span class="xp-mark" data-level="${level}">${result?esc(playerPen(id)?.name||'')+' · '+(level&&stepsXP[level]===uses?'Level up! ':''):''}${'★'.repeat(level)} ${['Rookie','Skilled','Expert','Master','Partner'][level]} · ${uses} ${uses===1?'game':'games'}${next?' · Next in '+(next-uses):' · Max'}</span>`;
   return `<span class="xp-mark" data-level="${level}">${result?esc(playerPen(id)?.name||'')+'　'+(level&&stepsXP[level]===uses?'熟練度アップ！ ':''):''}${'★'.repeat(level)} ${xpTitles[level]}　${uses}戦${next?' ・ 次まで'+(next-uses)+'戦':' ・ 最高熟練度'}</span>`;
 }
 function xpSpark(id){
@@ -5195,8 +6148,8 @@ function xpSpark(id){
 function newsPage(back=menu){
   const box=clubPage('お知らせ');$('back').onclick=back;
   save.newsRead=APP_VERSION;store();
-  box.innerHTML=`<article class="chalk">${campusIcon}<div><small>アップデート　v${APP_VERSION}</small><strong>${tr('最初の勝負を体験しよう！','Play your first match!')}</strong></div></article>
-    <article class="club-box"><b>${tr('通信と保存の改善','Better recovery')}</b><p>${tr('チーム戦の結果を再取得できるよ。今週のボスはオンラインで勝負！','Team results reconnect automatically. Weekly boss battles now run online.')}</p><button id="newsOnline" class="club-chip main">オンライン対戦へ</button></article>
+  box.innerHTML=`<article class="chalk">${campusIcon}<div><small>${tr('アップデート','Update')} v${APP_VERSION}</small><strong>${tr('放課後のシーズンパス','After-school pass')}</strong></div></article>
+    <article class="club-box"><b>${tr('毎月5段階の無料報酬','Five free tiers every month')}</b><p>${tr('オンライン対戦でポイントを集めよう！ 日替わり・週間ミッション、フレンドとのペア戦、戦績の分析も追加。','Play online for points. Try new daily and weekly goals, team up with a friend and check your roll stats.')}</p><button id="newsOnline" class="club-chip main">${tr('オンライン対戦へ','Play online')}</button></article>
     <article class="club-box"><b>毎週月曜にお題が変わるよ</b><p>レート戦で1勝、または3戦完走で限定スキン！</p><button id="newsEvent" class="club-chip main">今週のイベントを見る</button></article>
     <article class="club-box"><b>えんぴつを育てよう</b><p>3・10・30・60戦で星の演出が変わるよ。「あそび方」には出目を記録できる自由練習を追加。</p><button id="newsPractice" class="club-chip main">自由練習へ</button></article>
     <article class="club-box"><b>新キャップと10連ガチャ</b><p>「ふたば」「いなずま」が仲間入り。20回以内に★3が必ず1個出るよ。</p><button id="newsGacha" class="club-chip main">キャップガチャへ</button></article>
@@ -5336,23 +6289,49 @@ const meText = () => {
   if (!m) return 'つないでいます…';
   return `${rankSeal(m.rating)} レート <b>${m.rating}</b><small>${m.rank ? `${m.rank}位・${m.wins}勝${m.losses}敗${m.streak > 1 ? '・' + m.streak + '連勝中' : ''}` : 'まだ対戦していない。勝つと上がる！'}</small>`;
 };
-const bonusNames={login:'ログインボーナス',play:'レート戦を1回',win:'レート戦で1勝',three:'レート戦を3回',season:'シーズン報酬'};
-async function rewardsPage(){
-  const box=clubPage('ミッション・報酬');
+const taskNames={
+  login:['ログインボーナス','Log in'],play:['レート戦を1回','Play ranked'],win:['レート戦で1勝','Win ranked'],three:['レート戦を3回','Play ranked 3 times'],season:['シーズン報酬','Season reward'],
+  hit:['ダメージを与える','Deal damage'],gold:['金色に止める','Land in gold'],boss:['今週のボスに挑む','Play a raid'],
+  land:['白線をこえて止める','Land past white'],lead:['先攻をとる','Go first'],custom:['自作のえんぴつで対戦','Use a custom pencil'],
+  team:['2対2に参加','Play 2 vs 2'],finish:['対戦を完走','Finish battles'],variety:['違う種類のえんぴつを使う','Use different models']
+};
+const giftTab=g=>g.scope|| (g.kind==='season'?'season':'day');
+async function rewardsPage(selected='day'){
+  const box=clubPage(tr('ミッション・報酬','Missions & rewards'));
   try{
-    const data=await clubCall('rewards');
+    const data=await clubCall('rewards',{version:18});
     if(!box.isConnected)return;
-    box.innerHTML='<div class="club-box" id="dailyCard"><div class="club-line"><span>今日のミッション<small>毎日 0時に更新（日本時間）</small></span><b class="v12-tag">'+data.day.slice(5).replace('-','/')+'</b></div></div>'+
-      '<div class="club-box" id="seasonCard"><b>'+data.prev.replace('-','年')+'月のシーズン報酬</b>'+
-      '<div class="club-line"><span class="net-icon"><img alt="" class="fimg" src="'+portrait(myIcon().slice(0,8).concat(11))+'"></span><span>限定フレーム「流れ星」<small>'+(data.star?'獲得済み ・ アイコンで選べます':'月にレート戦を3回で獲得')+'</small></span></div>'+
-      '<small>1戦で50枚、3戦で100枚、10戦で150枚。翌月の末までに受け取ってね。</small></div>'+
-      '<span class="club-tip" id="giftNote" role="status">レートが動くCPU戦も対象です。</span>';
+    const tabs=[['day',tr('毎日','Daily')],['week',tr('週間','Week')],['pass',tr('パス','Pass')],['season',tr('先月','Last')]];
+    const xp=data.xp||0,tiers=data.gifts.filter(g=>g.scope==='pass');
+    const ready=t=>data.gifts.some(g=>giftTab(g)===t&&!g.claimed&&g.done>=g.goal);
+    box.innerHTML=`<div class="pass-cover"><div><small>${data.month||data.day.slice(0,7)} · ${tr('無料','Free')}</small><b>${tr('シーズンパス','Season pass')}</b></div><strong>${xp} pt</strong>
+      <div class="pass-track">${tiers.map((g,i)=>`<span class="${g.claimed?'taken':xp>=g.goal?'lit':''}">${g.claimed?'✓':g.goal}</span>`).join('')}</div></div>
+      <div class="rank-tabs gift-tabs">${tabs.map(([t,name])=>`<button data-tab="${t}" class="${ready(t)?'ready':''}">${name}</button>`).join('')}</div>
+      <span class="club-tip" id="giftNote" role="status">${tr('オンライン対戦を完走すると10pt、勝つと15pt。','Finish online for 10 pt, or 15 pt for a win.')}</span>
+      <div class="club-box" id="dayCard"><b>${tr('今日のミッション','Daily missions')} · ${data.day.slice(5).replace('-','/')}</b><small>${tr('毎日0時に更新。日替わりの2件はオンライン対戦を完走してね。','Resets at midnight JST. Finish online games for the two rotating goals.')}</small></div>
+      <div class="club-box" id="weekCard"><b>${tr('週間ミッション','Weekly missions')} · ${data.week?.start.slice(5)} – ${data.week?.end.slice(5)}</b><small>${tr('月曜0時に更新。オンライン完走が対象。自作はまとめて1種類。','Resets Monday at midnight JST. Finish online games. All custom pencils count as one model.')}</small></div>
+      <div class="club-box" id="passCard"><b>${tr('無料パスの報酬','Free pass rewards')}</b><small>${tr('毎月1日0時にリセット。今月中に受け取ろう！','Claim by the end of this month. Resets on the 1st at midnight JST.')}</small></div>
+      <div class="club-box" id="seasonCard"><b>${data.prev} · ${tr('シーズン報酬','Season reward')}</b>
+      <div class="club-line"><span class="net-icon"><img alt="" class="fimg" src="${portrait(myIcon().slice(0,8).concat(11))}"></span><span>${tr('限定フレーム「流れ星」','Shooting Star frame')}<small>${data.star?tr('獲得済み','Owned'):tr('レート戦を月3回で獲得','Play ranked 3 times in a month')}</small></span></div>
+      <small>${tr('レート戦1戦で50枚、3戦で100枚、10戦で150枚。翌月末まで。','1 / 3 / 10 ranked games earn 50 / 100 / 150 medals. Claim next month.')}</small></div>`;
+    const showTab=t=>{
+      selected=t;
+      for(const b of box.querySelectorAll('[data-tab]')){
+        b.setAttribute('aria-pressed',String(b.dataset.tab===t));
+        $(b.dataset.tab+'Card').hidden=b.dataset.tab!==t;
+        b.onclick=()=>showTab(b.dataset.tab);
+      }
+    };
     const pending=save.pendingGift?.id===save.net.id?save.pendingGift:null;
+    const retryTab=data.gifts.find(g=>g.key===pending?.gift);
+    showTab(retryTab?giftTab(retryTab):tabs.some(([k])=>k===selected)?selected:'day');
     for(const gift of data.gifts){
       const season=gift.kind==='season',row=document.createElement('div');row.className='club-line gift-line';
       const ready=gift.done>=gift.goal,retry=pending?.gift===gift.key;
-      row.innerHTML='<span>'+bonusNames[gift.kind]+'<small><i class="coin"></i> +'+gift.amount+' メダル'+(season?'　'+gift.done+'戦':gift.kind==='login'?'':'　'+Math.min(gift.done,gift.goal)+' / '+gift.goal)+'</small></span>'+
-        chip(gift.kind,retry?'受取を確認':gift.claimed?'受取済み':ready?'受け取る':season?'対象外':'挑戦中',retry||ready&&!gift.claimed);
+      const pass=gift.scope==='pass',title=pass?tr('ステップ ','Tier ')+gift.kind.slice(2):tr(...taskNames[gift.kind]);
+      const progress=season?gift.done+tr('戦',' games'):gift.kind==='login'?'':Math.min(gift.done,gift.goal)+' / '+gift.goal+(pass?' pt':'');
+      row.innerHTML='<span>'+title+'<small><i class="coin"></i> +'+gift.amount+'　'+progress+'</small></span>'+
+        chip(gift.kind,retry?tr('受取を確認','Check'):gift.claimed?tr('受取済み','Claimed'):ready?tr('受け取る','Claim'):season?tr('対象外','Ineligible'):tr('挑戦中','Playing'),retry||ready&&!gift.claimed);
       const btn=row.querySelector('button');
       btn.disabled=!retry&&(gift.claimed||!ready);
       btn.onclick=async()=>{
@@ -5361,7 +6340,7 @@ async function rewardsPage(){
         controls.forEach(b=>b.disabled=true);box.ariaBusy='true';
         const note=$('giftNote');note.textContent='受け取りを確認中…';
         try{
-          if(pending&&!retry&&data.gifts.some(g=>g.key===pending.gift)){note.textContent='先に「受取を確認」を押してね。';return}
+          if(pending&&!retry&&data.gifts.some(g=>g.key===pending.gift)){note.textContent='先に「受取を確認」を押してね。';showTab(giftTab(data.gifts.find(g=>g.key===pending.gift)));return}
           await pushCloud();
           const c=save.cloud;
           if(c?.dirty||c?.pendingDraw)throw Error(c.pendingDraw?'drawPending':'changed');
@@ -5373,7 +6352,7 @@ async function rewardsPage(){
           if(c)next.cloud={rev:r.rev,at:r.at,dirty:false};
           if(r.star){next.earned=[...(save.earned||[false,false,false]).slice(0,3),true];next.awardId=save.net.id}
           persistCloud(next);fanfare();toast('メダル ＋'+r.amount+'！');
-          if(box.isConnected)rewardsPage();
+          if(box.isConnected)rewardsPage(selected);
         }catch(e){
           if(e.message==='changed'||e.message==='claimed'||e.message==='locked'){
             delete save.pendingGift;store();
@@ -5386,7 +6365,7 @@ async function rewardsPage(){
           }
         }finally{box.ariaBusy='false';if(box.isConnected)controls.forEach(b=>b.disabled=false)}
       };
-      $(season?'seasonCard':'dailyCard').append(row);
+      $(giftTab(gift)+'Card').append(row);
     }
   }catch(e){if(box.isConnected)box.textContent=clubError(e)}
 }
@@ -5556,7 +6535,7 @@ function theater(peer,replay){
 }
 const awards=['','初陣','勝負師','連勝の達人'];
 const goals=['レート戦を1回プレイ','レート戦で通算3勝','レート戦で3連勝'];
-const titleFor=p=>awards[p?.badge]||'';
+const titleFor=p=>(en?['','Debut','Challenger','On fire']:awards)[p?.badge]||'';
 function rememberAwards(m){
   if(!Array.isArray(m.earned))return;
   if(save.awardId===save.net.id&&m.earned.every((v,i)=>v===save.earned?.[i]))return;
@@ -5580,6 +6559,7 @@ function socialNotice(m){
   if($('onFriends') && note)$('onFriends').textContent='フレンド ●';
 }
 async function friendsPage(){
+  mode="online";
   const box=clubPage('フレンド');
   box.innerHTML='<div class="club-box"><div class="club-line"><span><small>あなたのフレンドコード</small><b class="club-code" id="myCode">…</b></span>'+chip('copy','コピー')+'</div>'+
     '<label for="friendCode">フレンドを追加</label><div class="club-line"><input id="friendCode" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="相手のコードを入力">'+chip('request','申請する',true)+'</div>'+
@@ -5594,25 +6574,31 @@ async function friendsPage(){
       if(!list.isConnected||n!==serial)return;
       code.textContent=r.code.slice(0,5)+' '+r.code.slice(5);
       if(action==='request'){field.value='';toast('申請しました')}
-      const priority=p=>p.invite?0:p.status==='received'?1:p.watchable?2:p.status==='friend'?(p.presence==='offline'?4:3):5;
+      const priority=p=>p.invite?0:p.status==='received'?1:p.watchable?2:p.status==='friend'?(p.presence==='offline'?6:p.presence==='online'?3:p.presence==='waiting'?4:5):5;
       const people=r.people.filter(p=>!isBlocked(p.key)).sort((a,b)=>priority(a)-priority(b));
       const signature=JSON.stringify(people);
       if(action==='friends'&&list.last===signature)return;
       list.last=signature;
       list.innerHTML=people.length?'':'<small>まだフレンドがいません。コードを交換して、申請を承認すると対戦に誘えるよ。</small>';
+      if(people.length){
+        const n=people.filter(p=>p.presence==='online').length;
+        const hint=document.createElement('small');hint.className='friend-count';
+        hint.textContent=tr('いま誘えるフレンド '+n+'人','Available now · '+n);list.append(hint);
+      }
       for(const p of people){
         const row=document.createElement('div');row.className='club-item';
         const friend=p.status==='friend',req=p.status==='received';
-        const presence=({online:'● オンライン',offline:'○ オフライン',battle:'● 対戦中',waiting:'● 相手を待っています'})[p.presence]||'';
-        const status=p.invite?'対戦の招待が届いたよ':req?'申請が届いたよ':friend?presence+(titleFor(p)?' ・ '+titleFor(p):''):'申請中';
-        row.innerHTML='<div class="club-line">'+netIcon(p)+'<span>'+esc(p.name)+'<small class="presence-'+(p.presence||'')+'">'+status+'</small></span></div><div class="club-actions">'+
-          (p.watchable?chip('watch','観戦する',true):friend&&p.presence==='battle'?'':friend?chip('play',p.invite?'対戦する':'対戦に誘う',true):req?chip('accept','承認する',true):'')+
+        const presence=({online:tr('● オンライン','● Online'),offline:tr('○ オフライン','○ Offline'),battle:tr('● 対戦中','● In battle'),waiting:tr('● 待機中','● Waiting')})[p.presence]||'';
+        const status=p.invite?(p.pair?tr('2対2のペアに招待中','Team invitation'):tr('対戦の招待が届いたよ','Match invitation')):req?'申請が届いたよ':friend?presence+(titleFor(p)?' ・ '+titleFor(p):''):'申請中';
+        row.innerHTML='<div class="club-line">'+netIcon(p)+'<span><span translate="no">'+esc(p.name)+'</span><small class="presence-'+(p.presence||'')+'">'+status+'</small></span></div><div class="club-actions">'+
+          (p.watchable?chip('watch','観戦する',true):friend&&p.presence==='battle'?'':friend?chip('play',p.invite?(p.pair?tr('ペアになる','Join team'):tr('対戦する','Play')):tr('対戦に誘う','Invite'),true):req?chip('accept','承認する',true):'')+
+          (friend&&!p.invite&&p.presence==='online'?chip('pair',tr('2対2に誘う','Team up')):'')+
           (p.invite?chip('decline','見送る'):chip('remove',friend?'解除':req?'ことわる':'申請を取り消す'))+'</div>';
         row.onclick=e=>{
           const b=e.target.closest('button');if(!b)return;
           const act=b.dataset.act;
           if(act==='watch')return theater(p);
-          if(act==='play'){net.seek={t:'friend',peer:p.key,invite:p.invite};return pick(0,[])}
+          if(act==='play'||act==='pair'){net.seek={t:'friend',peer:p.key,invite:p.invite,pair:act==='pair'||!!p.pair};return pick(0,[])}
           if(act==='remove'&&friend&&b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='解除する？';return}
           b.disabled=true;refresh(act,{key:p.key}).finally(()=>b.disabled=false);
         };
@@ -5637,6 +6623,27 @@ async function friendsPage(){
   };
   await refresh();
 }
+function rollReport(box,analysis){
+  if(!analysis)return;
+  const {ok,bonus,short,fall}=analysis.rolls,total=ok+bonus+short+fall;
+  const row=document.createElement('section');row.id='rollReport';row.className='club-box';
+  row.innerHTML='<b>'+tr('はじき方の分析','Flick report')+'</b><small>'+tr('集計開始後のオンライン完走分。先攻決めは除きます。','Completed online battles since tracking began. Openers excluded.')+'</small>';
+  if(!total)row.innerHTML+='<p>'+tr('1戦完走すると、止めた位置と出目を分析するよ。','Finish a game to see your results.')+'</p>';
+  else{
+    const top=Object.entries(analysis.faces).sort((a,b)=>b[1].damage-a[1].damage||b[1].count-a[1].count)[0];
+    const advice=fall>short&&fall>=total*.18?tr('落ちることが多め。少し弱くはじくか「さく」を使おう。','Too many falls. Ease off or use Fence.'):
+      short>=total*.18?tr('白線の手前で止まりがち。少し強めにはじこう。','Stopping short. Flick a little harder.'):
+      bonus<total*.2?tr('白線をこえたら、少しずつ力を足して金色をねらおう。','Add a little power to reach gold.'):
+      tr('金色によく止まっているよ！「ためる」の次は金色で大ダメージ。','Great gold control! Try gold after Charge for extra damage.');
+    const fmt=n=>Math.round(100*n/total)+'%';
+    row.innerHTML+='<div class="club-metrics">'+[[tr('試投','Rolls'),total],[tr('白線突破・停止','Landed'),fmt(ok+bonus)],[tr('金色','Gold'),fmt(bonus)]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
+      '<small>'+tr('手前 ','Short ')+short+' · '+tr('落下 ','Falls ')+fall+'</small>'+
+      (top&&top[1].damage?'<p>'+tr('総ダメージ1位　','Top damage · ')+esc(label([top[0],0]).replace(/ 0$/,''))+' × '+top[1].count+'　'+top[1].damage+' dmg</p>':'')+
+      '<p class="coach-tip">'+advice+'</p>';
+  }
+  const train=document.createElement('button');train.className='club-chip';train.textContent=tr('自由練習へ','Practice');train.onclick=()=>practiceDesk(true);row.append(train);
+  box.firstElementChild.after(row);
+}
 async function statsPage(){
   const box=clubPage('戦績・実績');
   try{
@@ -5651,6 +6658,7 @@ async function statsPage(){
       '<div class="club-box" id="awardList"><b>実績・称号</b><small>達成すると称号と限定フレームを獲得！ フレームは「せってい」の「自分のアイコン」で選べるよ。</small></div>'+
       '<div class="club-box" id="gameLog"><b>オンライン対戦履歴</b><small>直近30戦 ・ リプレイは新しい10戦まで</small></div>';
     const badges=$('awardList'),log=$('gameLog');
+    rollReport(box,r.analysis);
     const rows=r.pencils||[];
     const rate=(w,n)=>n?Math.round(w*100/n)+'%':'―';
     const detail=document.createElement('details');detail.className='club-box pencil-record';
@@ -5683,7 +6691,7 @@ async function statsPage(){
       const row=document.createElement('div');row.className='club-line';
       const date=new Date(g.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
       const name=isBlocked(g.opp.key)?'ブロックした人':g.opp.name;
-      row.innerHTML=netIcon(g.opp)+'<span>'+esc(name)+'<small>'+date+' ・ '+({raid:tr('協力ボス','Raid'),team:'2 vs 2',cup:'放課後カップ',rated:'レート戦',friendly:'友だち',cpu:'CPU'})[g.kind]+(g.team?' · '+teamTotal(g.team):'')+'</small></span>'+
+      row.innerHTML=netIcon(g.opp)+'<span><span translate="no">'+esc(name)+'</span><small>'+date+' ・ '+({raid:tr('協力ボス','Raid'),team:'2 vs 2',cup:tr('放課後カップ','Cup'),rated:tr('レート戦','Ranked'),friendly:tr('友だち','Friendly'),cpu:'CPU'})[g.kind]+(g.team?' · '+teamTotal(g.team):'')+'</small></span>'+
         '<strong>'+(g.delta===null?'':(g.delta>0?'+':'')+g.delta)+'</strong><b class="club-result '+(g.result>0?'win':g.result<0?'loss':'')+'">'+['負け','引分','勝ち'][g.result+1]+'</b>';
       if(g.replay){
         const play=document.createElement('button');play.className='club-chip';play.textContent='▶';play.setAttribute('aria-label','リプレイを再生');
@@ -5731,7 +6739,7 @@ function online() {
     $('onFestival').disabled=$('onFriends').disabled=$('onStats').disabled=$('onGifts').disabled=false;
     $('onCup').disabled=$('onTier').disabled=false;
     $('onTeam').disabled=$('onSchool').disabled=false;
-    clubCall('rewards').then(r=>{if(card.isConnected&&r.gifts.some(g=>g.done>=g.goal&&!g.claimed))$('onGifts').classList.add('has-reward')}).catch(()=>{});
+    clubCall('rewards',{version:18}).then(r=>{if(card.isConnected&&r.gifts.some(g=>g.done>=g.goal&&!g.claimed))$('onGifts').classList.add('has-reward')}).catch(()=>{});
     clubCall('friends').then(r=>{if(card.isConnected&&r.people.some(p=>p.invite||p.status==='received'))$('onFriends').textContent='フレンド ●'}).catch(()=>{});
     if(inputType==='pad')el.querySelector('#onQ').focus();
   };
@@ -5791,12 +6799,13 @@ function onlineSeek(ps) {
   if(net.seek?.t==='team'){el.querySelector('h2').textContent='2 vs 2　'+net.seek.code;$('wmsg').textContent=tr('参加中…','Joining…')}
   if(net.seek?.t==='raid'){el.querySelector('h2').textContent=bossNames[net.seek.which];$('wmsg').textContent=tr('ボスの机を準備中…','Preparing raid…')}
   if(friend){el.querySelector('h2').textContent=net.seek.invite?'招待に参加中':'フレンドを招待中';$('wmsg').textContent='接続しています…'}
+  if(friend&&net.seek.pair)el.querySelector('h2').textContent=tr('2対2 · フレンドとペア','2 vs 2 · Team up');
   net.onMsg = (m) => {
     if (m.t === 'waiting' && m.note) el.querySelector('#wmsg').textContent = m.note.replace(/\s*（(?=見つからなければ)/, '\n（');
     if (m.t === 'error' || m.t === 'closed') el.querySelector('#wmsg').textContent = m.msg || 'つながりが切れました。やめて入りなおしてください';
   };
   el.querySelector('#cancel').onclick = () => { netSend({ t: 'cancel' }); net.seek?.t==='raid'?raidPage():friend?friendsPage():online(); };
-  const request={...net.seek,allowWatch:!!save.allowWatch,pencils,simul:1,physicalOrder:1,pencil:pencils[0],desk:1};
+  const request={...net.seek,style:penStyle(),allowWatch:!!save.allowWatch,pencils,simul:1,physicalOrder:1,pencil:pencils[0],desk:1};
   const waiting=$('wmsg');
   netConnect(async()=>{
     try{await pushCloud();if(waiting.isConnected)netSend(request)}
@@ -5835,11 +6844,12 @@ function onlineDraft(m) {
   mode = 'online'; net.draft = m; net.endMsg=null;save.net.live=Date.now();save.net.liveId='draft';store();
   const oppName = m.opp.name + (m.bot ? '（れんしゅう相手）' : '');
   const el = sheet(`<h2>相手が見つかった！</h2>
-    <div class="dropp"><p class="dlab">${netIcon(m.opp)}<b></b><small>レート ${m.opp.rating}</small></p><p class="dsub">相手が持ってきた ${m.opp.pencils.length}本</p><div class="list" id="dOpp"></div></div>
-    <p class="dlab me">${netIcon()}あなたの${m.me.pencils.length}本 ― 使う1本を タップ</p><div class="list" id="dMe"></div>
+    <div class="dropp"><p class="dlab">${netIcon(m.opp)}<b></b><small>レート ${m.opp.rating}</small></p><p class="dsub">${en?'Their pencils · '+m.opp.pencils.length:'相手が持ってきた '+m.opp.pencils.length+'本'}</p><div class="list" id="dOpp"></div></div>
+    <p class="dlab me">${netIcon()}${en?'Your pencils · Pick one':'あなたの'+m.me.pencils.length+'本 ― 使う1本を タップ'}</p><div class="list" id="dMe"></div>
     <p class="gnote dtime" id="dTime"></p>`);
   el.querySelector('.dropp b').textContent = oppName;
-  if(titleFor(m.opp))el.querySelector('.dsub').prepend('称号「'+titleFor(m.opp)+'」 ・ ');
+  if(!m.bot)el.querySelector('.dropp b').setAttribute('translate','no');
+  if(titleFor(m.opp))el.querySelector('.dsub').prepend(tr('称号「'+titleFor(m.opp)+'」 ・ ',titleFor(m.opp)+' · '));
   for (const p of m.opp.pencils) { const r = pencilRow(p, true, ''); r.classList.add('dview'); el.querySelector('#dOpp').appendChild(r); }
   let picked = m.picked, oppPicked = m.oppPicked;
   const rows = m.me.pencils.map((p, i) => {
@@ -5854,6 +6864,7 @@ function onlineDraft(m) {
     el.querySelector('#dTime').textContent = picked !== null && picked !== undefined
       ? (oppPicked ? 'もうすぐ始まるよ' : `相手がえらぶのを待っています…（のこり${sec}秒）`)
       : `のこり ${sec}秒（決めないと 1本目になる）` + (oppPicked ? '・相手はもう決めた' : '');
+    if(en)el.querySelector('#dTime').textContent=picked!=null?(oppPicked?'Starting soon':'Waiting for opponent · '+sec+'s'):sec+'s · First pencil if time runs out'+(oppPicked?' · Opponent ready':'');
   };
   paint();
   const tm = setInterval(() => { if (net.draft !== m) return clearInterval(tm); paint(); }, 500);
@@ -5887,7 +6898,7 @@ function onlineStart(m) {
   const timerLabel=el.querySelector('#vTime');
   const tick=()=>{
     if(gone||net.match!==m||!timerLabel.isConnected)return clearInterval(tm);
-    timerLabel.textContent=n+'秒で はじまるよ';
+    timerLabel.textContent=tr(n+'秒で はじまるよ','Starting in '+n+'s');
     if(n--<=0)go();
   };
   const tm = setInterval(tick, 1000); tick();
@@ -5964,6 +6975,23 @@ function onlineSheet(win) {
   if(win)confetti(el);
   if (mt.opp && mt.opp.key) el.querySelector('#who').onclick = () => whoMenu(mt.opp, () => onlineSheet(win));
   el.querySelector('#again').onclick = online;
+  if(m&&!m.cup&&!m.team&&mt.opp?.key&&!mt.bot){
+    const again=el.querySelector('#again');
+    clubCall('friends').then(({people})=>{
+      const p=people.find(p=>p.status==='friend'&&p.key===mt.opp.key);
+      if(!p||!again.isConnected||p.pair)return;
+      again.textContent=tr('フレンドと再戦','Rematch friend');
+      again.onclick=async()=>{
+        again.disabled=true;
+        try{
+          const other=(await clubCall('friends')).people.find(x=>x.key===p.key&&x.status==='friend');
+          if(!again.isConnected)return;
+          if(!other||other.pair)return friendsPage();
+          net.seek={t:'friend',peer:p.key,invite:other.invite};pick(0,[]);
+        }catch{if(again.isConnected)friendsPage()}
+      };
+    }).catch(()=>{});
+  }
   el.querySelector('#rk').onclick = ranking;
   el.querySelector('#back').onclick = menu;
   if(m?.reason==='done'&&m.used)el.querySelector('#again').parentElement.insertAdjacentHTML('beforebegin',xpTag(m.used,true));
@@ -6178,6 +7206,7 @@ async function ranking(season='all') {
       const d = document.createElement('div'); d.className = 'rkr' + (p.me ? ' me' : '') + (p.rank <= 3 ? ' top' + p.rank : '');
       d.innerHTML = '<span class="no"></span>' + netIcon(p.me ? null : p) + '<b></b><span class="rt"></span>';
       d.querySelector('.no').textContent = `${p.rank}位`; d.querySelector('b').textContent = p.name;
+      if(!isBlocked(p.key))d.querySelector('b').setAttribute('translate','no');
       d.querySelector('.rt').textContent = `レート ${p.rating}`;
       if (isBlocked(p.key)) { d.querySelector('b').textContent = '（ブロックした人）'; d.classList.add('blk'); }
       if (!p.me && p.key) { d.classList.add('tap'); d.onclick = () => whoMenu(p, ()=>ranking(season)); }
@@ -6205,6 +7234,7 @@ function whoMenu(p, back) {
     <button class="btn sub" id="back">もどる</button></div>
     <p class="gnote">ブロックすると ランキングで この人の名前が 見えなくなります</p>`);
   el.querySelector('.whoname').textContent = p.name;
+  el.querySelector('.whoname').setAttribute('translate','no');
   const paint = () => { el.querySelector('#blk').textContent = isBlocked(p.key) ? 'ブロックを やめる' : 'ブロックする（もう対戦しない）'; };
   paint();
   el.querySelector('#blk').onclick = () => { const on = !isBlocked(p.key); setBlock(p, on); paint(); toast(on ? 'ブロックしました' : 'ブロックをやめました'); };
@@ -6218,7 +7248,7 @@ function whoMenu(p, back) {
   el.querySelector('#back').onclick = () => { net.onMsg = null; back(); };
 }
 // ---------- せってい ----------
-const APP_VERSION = '1.7';
+const APP_VERSION = '1.8';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
 // Device linking is separate from the six-character private match code.
 function cloudDate(at){
@@ -6599,7 +7629,7 @@ function codeConfirm(first=false){
     const r=await cloudRequest('issue',{rev:save.cloud.rev,code});
     const shown=code.match(/.{4}/g).join('-');
     cloudPanel('引き継ぎコード','<p>この画面を閉じると、同じコードは表示できません。安全な場所に保管してね。</p>'+
-      '<output id="transferKey">'+shown+'</output><p>1回だけ使えます。期限は '+new Date(r.expires).toLocaleDateString('ja-JP')+' です。</p>'+
+      '<output id="transferKey">'+shown+'</output><p>'+tr('1回だけ使えます。期限は ','Single use. Expires ')+new Date(r.expires).toLocaleDateString(en?'en-US':'ja-JP')+tr(' です。','.')+'</p>'+
       '<button class="btn" id="copyKey">コピーする</button><button class="btn sub" id="codeDone">保管したので閉じる</button>',cloudHome);
     $('copyKey').onclick=async()=>{
       try{await navigator.clipboard.writeText(shown);$('copyKey').textContent='コピーしたよ'}
@@ -6660,6 +7690,7 @@ function leaveCloud(){
 function settings() {
   const el = sheet(`<h2>せってい</h2><div class="setlist">
     <button class="setrow profile-link" id="sAvatar"><span>自分のアイコンをつくる</span><b>${faceOf("あなた")} ›</b></button>
+    <button class="setrow" id="sPen"><span>${tr('えんぴつの着せ替え','Pencil style')}<small>${tr('柄・消しゴム・光','Pattern, eraser & trail')}</small></span><b>›</b></button>
     <button class="setrow" id="sShop"><span>${tr('着せ替えショップ','Outfit shop')}</span><b>›</b></button>
     <button class="setrow" id="sLang"><span>Language ・ 言語</span><b>${en?'日本語':'English'} ›</b></button>
     <button class="setrow" id="sCloud"><span>共通アカウント<small id="cloudSubtitle">${syncMessage()}</small></span><b>クラウド保存 ›</b></button>
@@ -6690,6 +7721,7 @@ function settings() {
   $('sHow').onclick=practiceDesk;
   $('sNews').onclick=()=>newsPage(settings);
   $('sShop').onclick=()=>shopPage(settings);$('sLang').onclick=switchLanguage;
+  $('sPen').onclick=()=>stylePage();
   el.querySelector('#sAvatar').onclick=avatarEditor;
   $('sCloud').onclick=cloudHome;
   el.querySelector('#sBlock').onclick = blockList;
@@ -7088,9 +8120,9 @@ function pick(who, chosen) {
   const lead = mode === 'two' ? ((who === 0 ? '<p class="pbadge p1">' + PDOT(0) + ' <span class="pnm"></span> がえらぶ</p>' : '<p class="pbadge p2">' + PDOT(1) + ' こうたい！ <span class="pnm"></span> がえらぶ</p>') +
       `<label class="pname">✎ なまえ <input id="pName" maxlength="6" autocomplete="off"></label>` +
       (who === 0 ? '<p class="lead">1台を2人でこうたいして使うよ。自分の番がきたら スマホをわたしてね</p>' : `<p class="lead">${PDOT(0)} ${esc(twoName(0))} は「${esc(chosen[0].name)}」</p>`))
-    : mode === 'online' ? net.seek?.t==='raid'?'<p class="lead">'+bossNames[net.seek.which]+tr('に挑む1本を選んでね',' · Pick a pencil')+'</p>':net.seek?.t==='team'?'<p class="lead">'+tr('チーム戦で使う1本を選んでね','Pick one pencil for your team')+'</p>':net.seek?.t==='cup'?'<p class="lead">放課後カップで使う1本を選んでね</p>':'<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
+    : mode === 'online' ? net.seek?.t==='raid'?'<p class="lead">'+bossNames[net.seek.which]+tr('に挑む1本を選んでね',' · Pick a pencil')+'</p>':net.seek?.pair?'<p class="lead">'+tr('フレンドとペアを組んで対戦。1本選ぶと、ペアで対戦相手を探すよ。','Choose one pencil to team up and find two opponents.')+'</p>':net.seek?.t==='team'?'<p class="lead">'+tr('チーム戦で使う1本を選んでね','Pick one pencil for your team')+'</p>':net.seek?.t==='cup'?'<p class="lead">放課後カップで使う1本を選んでね</p>':'<p class="lead">オンラインに 持ちこむえんぴつを えらんでね</p>'
     : !rival ? '<p class="lead">オンラインで つかうえんぴつをタップしてね</p>'
-    : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>つかうえんぴつをタップしてね</p>`;
+    : `<p class="lead">あいては <b>${faceOf(rival.name)} ${rival.name}</b><br>${rivalLine(rival,0)||tr("つかうえんぴつをタップしてね","Pick a pencil")}</p>`;
   const MEAN = [['atk', 'こうげき', 'ダメージ'], ['crit', 'かいしん', '大ダメージ'], ['heal', 'かいふく', 'HPがもどる'], ['guard', 'まもり', '次のダメージ半分'], ['drain', 'すいとり', 'うばってかいふく'], ['poison', 'どく', 'じわじわダメージ'], ['charge', 'ためる', '次が2倍'], ['again', 'もういっかい', 'もう1回'], ['miss', 'ミス', 'なにも起きない'], ['evo', '★しんか など', 'キャップの面。出るとキャップが強くなる']];
   const legend = `<details class="legend"><summary>？ 面のいみ</summary><div>${MEAN.map(([k, n, m]) => `<span><i style="background:${FACE_COL[k] || '#5a4636'}">${n}</i>${m}</span>`).join('')}</div></details>`;
   const el = sheet(`<h2>${title}</h2>${lead}${legend}<div class="list" id="lst"></div><button class="btn sub" id="back">もどる</button>`);
@@ -7119,7 +8151,7 @@ function pick(who, chosen) {
     if (false) { const t = document.createElement('span'); t.className = 'rec'; t.innerHTML = AI('star', '#3a2716') + 'おすすめ'; r.prepend(t); r.classList.add('recd'); }
     if (mode === 'online' && owned) { r.dataset.pid = p.id; r.querySelector('.tag').textContent = 'えらぶ'; }
     r.onclick = () => {
-      if(mode==='online'&&['cup','team','raid'].includes(net.seek?.t))return onlineSeek([p]);
+      if(mode==='online'&&(net.seek?.pair||['cup','team','raid'].includes(net.seek?.t)))return onlineSeek([p]);
       if (mode === 'online') return toggleTwo(p, r);
       const c = chosen.concat([p]);
       if (mode === 'two' && who === 0) return pick(1, c);
@@ -7140,6 +8172,7 @@ function pick(who, chosen) {
   if(mode==='online'&&net.seek?.t==='cup'){$('back').onclick=cupPageOnline;return}
   if(mode==='online'&&net.seek?.t==='team'){$('back').onclick=teamPage;return}
   if(mode==='online'&&net.seek?.t==='raid'){$('back').onclick=raidPage;return}
+  if(mode==='online'&&net.seek?.pair)return;
   if (mode === 'online') {
     // オンライン: 2本えらんで持ちこむ（相手の2本を見てから、使う1本を決める）
     const bar = document.createElement('div'); bar.className = 'twobar';
@@ -7189,7 +8222,7 @@ function start(chosen) {
     sides = [mkSide(dressed(chosen[0]), twoName(0), true), mkSide(chosen[1], twoName(1), true)];
   } else {
     desk = rival.stage;
-    const ai = { skill: rival.skill, greed: rival.greed, meddle: Math.min(0.85, 0.15 + rival.greed), aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
+    const ai = { style:rival.id, skill: rival.skill, greed: rival.greed, meddle: Math.min(0.85, 0.15 + rival.greed), aimOk: P.aim(desk, 'ok'), aimBonus: P.aim(desk, 'bonus') };
     sides = [mkSide(dressed(chosen[0]), myName() || 'あなた', true), mkSide(rivalPencil(rival), rival.name, false, ai)];
   }
   turn = 0; state = 'intro'; hud(); renderSkills(); fit();
@@ -7250,7 +8283,7 @@ function beginDuel(match) {
   root.querySelector('.duel-pause').onclick=()=>$('quit').onclick();
   cards.forEach((card,col)=>{
     const seat=cols[col],isMe=seat===me;
-    card.querySelector('small').textContent=(mode==='two'?(isMe?'1P':'2P'):(isMe?'自分':'相手'))+'・'+ordered[seat].name;
+    card.querySelector('small').textContent=(mode==='two'?(isMe?'1P':'2P'):(isMe?tr('自分','You'):tr('相手','Rival')))+'・'+ordered[seat].name;
     if (mode==='online') card.querySelector('small').insertAdjacentHTML('afterbegin',netIcon(isMe?null:match.opp));
     if (!isMe && mode!=='two') return;
     const lane=root.querySelectorAll('.duel-field>div')[col]; let drag;
@@ -7309,6 +8342,13 @@ function drawDuel() {
   if(r.revealUntil)message=a.score===b.score?'同点！ もう一度はじこう':v.ordered[a.score>b.score?0:1].name+'が先攻！';
   else if(r.lanes[v.me].launch && mode!=='two')message='両方の出目が決まると対戦開始';
   else if(r.number>1)message='振り直し｜'+tips;
+  if(en){
+    const hint=inputType==='pad'?'Flick the left stick up':inputType==='key'?(mode==='two'?'Left ↑ · Right Space':'Hold and release Space'):mode==='two'?'P2 left · P1 right. Flick up together!':'Flick the right pencil up';
+    message=r.revealUntil?(a.score===b.score?'Tie! Flick again':v.ordered[a.score>b.score?0:1].name+' goes first!'):
+      r.lanes[v.me].launch&&mode!=='two'?'Waiting for both rolls':(r.number>1?'Reroll · ':'')+hint;
+    if(v.original===message)message=v.text.textContent;
+    else v.original=message;
+  }
   if(v.text.textContent!==message)v.text.textContent=message;
   v.cols.forEach((seat,col)=>{
     const lane=r.lanes[seat],score=v.cards[col].querySelector('strong');
@@ -7331,7 +8371,7 @@ function drawDuel() {
   });
   for(const {seat,caption,buttons} of v.buttons){
     const foe=r.lanes[1-seat],chips=r.chips[seat];
-    const balance=(mode==='two'?(seat===v.me?'1P ':'2P '):'')+'削りカス '+chips+'個';
+    const balance=(mode==='two'?(seat===v.me?'1P ':'2P '):'')+tr('削りカス '+chips+'個','Chips '+chips);
     if(caption.textContent!==balance)caption.textContent=balance;
     for(const b of buttons)b.disabled=!foe.launch || !!foe.interrupt || now>=foe.end || chips<SK.blow.cost;
   }
@@ -7543,7 +8583,7 @@ function end() {
     if (my !== bid) return;
     playScene(win ? 'win' : 'lose');
     const fu = faceURL(rival.name, win ? 'sad' : 'happy');
-    const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${win ? 'かち！' : 'まけ…'}</h1>${fu ? `<div class="resface ${win ? 'win' : 'lose'}"><img src="${fu}" alt=""><span class="bub"><small>${esc(rival.name)}</small>${win ? 'くやしい〜！ つぎは負けないぞ' : 'いい勝負！ またやろう'}</span></div>` : ''}<div class="rescard"><p>vs ${lap === 2 ? '2周目 ' : ''}${rival.name}（${byId(rival.pencil).name}${lap === 2 ? '＋' + RULES.capOf(rival.cap2).name : ''}）</p><p class="mgain"><i class="coin"></i> +<span class="cnt" data-n="${gain}">${gain}</span><small>いま ${save.medals}</small></p></div>${win ? '' : `<p class="tip">${AI('bulb', '#ffe066')}${TIPS[(Math.random() * TIPS.length) | 0]}</p>`}<div id="gotBox"></div>
+    const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}">${win ? 'かち！' : 'まけ…'}</h1>${fu ? `<div class="resface ${win ? 'win' : 'lose'}"><img src="${fu}" alt=""><span class="bub"><small>${esc(rival.name)}</small>${rivalLine(rival,win?2:1)||tr('いい勝負！ またやろう','Good game!')}</span></div>` : ''}<div class="rescard"><p>vs ${lap === 2 ? '2周目 ' : ''}${rival.name}（${byId(rival.pencil).name}${lap === 2 ? '＋' + RULES.capOf(rival.cap2).name : ''}）</p><p class="mgain"><i class="coin"></i> +<span class="cnt" data-n="${gain}">${gain}</span><small>いま ${save.medals}</small></p></div>${win ? '' : `<p class="tip">${AI('bulb', '#ffe066')}${TIPS[(Math.random() * TIPS.length) | 0]}</p>`}<div id="gotBox"></div>
       <div class="list"><button class="btn" id="again">${win ? '次の相手へ' : 'もういちど'}</button><button class="btn sub" id="back">メニュー</button></div>`);
     el.querySelector('#again').parentElement.insertAdjacentHTML('beforebegin',xpTag(sides[0].base.id,true));
     if (got) {
@@ -7656,6 +8696,11 @@ function renderSkills() {
 // CPU: 振る前のスキル
 function cpuPre(i, greedy) {
   const s = sides[i];
+  if(s.ai.style&&classmates[s.ai.style]){
+    const k=rivalSkill(s,greedy);
+    if(k&&E.canSkill(G,i,k,false))applySkill(i,k);
+    return;
+  }
   if (greedy && s.chips >= 3 && Math.random() < 0.7) applySkill(i, 'fence');
   else if (s.chips >= 2 && Math.random() < 0.45) applySkill(i, 'sharpen');
 }
@@ -7690,6 +8735,14 @@ function drawFence() {
 
 // ---------- えんぴつをつくる ----------
 const { FACE_OPTS, costOf } = RULES, MAX_CUSTOM = 6;
+function englishRule(reason){
+  return reason.replace(/^点数が(\d+)点多い$/,'$1 points over budget')
+    .replace(/^(.+) を入れるには、ミスの面が(\d+)面いる$/,(_,move,n)=>move.replace('こうげき','Hit').replace('かいしん','Crit')+' needs '+n+' Miss')
+    .replace(/^こうげきの面.+$/,'Include at least 2 attack faces')
+    .replace(/^(.+)は(\d+)面まで$/,(_,move,n)=>'Max '+n+' '+({'かいしん':'Crit','もういっかい':'Again','どく':'Poison','ミス':'Miss'}[move]||move))
+    .replace(/^.+の面は1つまで$/,'Only one cap face').replace(/^.+の面が1つ いる$/,'Add one matching cap face')
+    .replace(/^.+の面は.+のときだけ$/,'Choose a matching cap');
+}
 function makerRulebook() {
   const missRows = Array.from({ length: RULES.MAX_MISS }, (_, index) => {
     const count = index + 1;
@@ -7737,7 +8790,7 @@ function makerList() {
 function editPencil(orig) {
   playScene('maker');
   const p = orig ? JSON.parse(JSON.stringify(orig))
-    : { id: 'c' + Date.now(), name: 'つくったえんぴつ', color: MK_COLORS[(Math.random() * MK_COLORS.length) | 0], hp: 100, note: 'じぶんで作ったえんぴつ',
+    : { id: 'c' + Date.now(), name: tr('つくったえんぴつ','My pen'), color: MK_COLORS[(Math.random() * MK_COLORS.length) | 0], hp: 100, note: 'じぶんで作ったえんぴつ',
         cap: 'none', faces: [['atk', 20], ['atk', 30], ['heal', 20], ['atk', 20], ['crit', 45], ['miss', 0]] };
   mk = { p, slot: -1, previewStart: performance.now() };
   const el = sheet(`<h2>${orig ? 'えんぴつをへんしゅう' : 'あたらしいえんぴつ'}</h2>
@@ -7876,6 +8929,7 @@ function editPencil(orig) {
   }
   picker.querySelector('.pick-done').onclick = () => picker.close();
   picker.onclose = () => {
+    if(!picker.isConnected)return;
     const index = mk.slot;
     mk.slot = -1;
     paint();
@@ -7937,6 +8991,7 @@ function editPencil(orig) {
     const left = check.budget - check.points;
     budget.classList.toggle('warn', !check.ok);
     budget.textContent = check.ok ? '残り ' + left + ' コスト' : check.why.join(' ／ ');
+    if(en)budget.textContent=check.ok?left+' points left':check.why.map(reason=>englishRule(reason)).join(' / ');
   }
   function paint() {
     el.querySelectorAll('#mkCol button').forEach((b, k) => b.setAttribute('aria-pressed', String(COLS[k] === p.color)));
@@ -8009,8 +9064,8 @@ function editPencil(orig) {
     el.querySelector('#mkMeter').classList.toggle('over', ck.points > ck.budget);
     pe.classList.toggle('over', ck.points > ck.budget);
     const wy = el.querySelector('#mkWhy');
-    const hint = p.cap === 'evolve' && !RULES.missOf(p.faces) ? '\n（ミスの面がないと、しんかしても変わりません）' : '';
-    wy.textContent = ck.ok ? hint.trim() : ck.why.join('\n') + hint;
+    const hint = p.cap === 'evolve' && !RULES.missOf(p.faces) ? tr('\n（ミスの面がないと、しんかしても変わりません）','\nEvolution needs a Miss to upgrade.') : '';
+    wy.textContent = ck.ok ? hint.trim() : (en?ck.why.map(englishRule):ck.why).join('\n') + hint;
     wy.classList.toggle('over', !ck.ok);
     const sameBody = orig && JSON.stringify([orig.faces, orig.cap || 'none', orig.item || null, orig.hp ?? 100]) === JSON.stringify([p.faces, p.cap || 'none', p.item || null, p.hp ?? 100]);
     const saveButton = el.querySelector('#mkSave');
@@ -8075,8 +9130,8 @@ function titleScreen() {
   };
 }
 // ---------- はじめての起動: なまえを付ける ----------
-const NAME_A = ['ころころ', 'とがり', 'ぴかぴか', 'まるっこ', 'ぐるぐる', 'はやて', 'しましま', 'ぽかぽか'];
-const NAME_B = ['たろう', 'はなこ', 'まる', 'ぴよ', 'すけ', 'りん', 'もも', 'じろう'];
+const NAME_A = en?['Max','Ace','Jay','Kai','Ash','Ray','Kit','Sky']: ['ころころ', 'とがり', 'ぴかぴか', 'まるっこ', 'ぐるぐる', 'はやて', 'しましま', 'ぽかぽか'];
+const NAME_B = en?['Fox','Cat','Bee','Fly','Zap','Pen','Owl','Sun']: ['たろう', 'はなこ', 'まる', 'ぴよ', 'すけ', 'りん', 'もも', 'じろう'];
 function nameFirst() {
   const el = sheet(`<h2>なまえを つけよう</h2>
     <p class="lead">${tr('対戦相手に見えるよ。本名は使わないでね。','Others can see it. Use a nickname.')}</p>
@@ -8137,6 +9192,7 @@ function padText(field){
   const pages=['あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよわをらりるれろんー！？☆',
     'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉっゃゅょー','ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
   pages.splice(2,0,...pages.slice(0,2).map(str=>Array.from(str,c=>c==='ー'?c:String.fromCharCode(c.charCodeAt(0)+96)).join('')));
+  if(en&&!code)pages.unshift('abcdefghijklmnopqrstuvwxyz0123456789');
   let page=code?pages.length-1:0, value=field.value;
   const show=()=>{
     box.querySelector('output').textContent=value||'…';
@@ -8173,8 +9229,8 @@ function syncHints(){
   if(layout!==stripState){
     stripState=layout;
     const hint=(key,text)=>'<span><i class="'+(key.length===1?'round':'')+'">'+key+'</i>'+text+'</span>';
-    const ok=switchKeys?'A':'下', back=switchKeys?'B':'右';
-    $('title').querySelector('.go').textContent=pad?ok+' でスタート':'タップしてスタート';
+    const ok=switchKeys?'A':tr('下','↓'), back=switchKeys?'B':tr('右','→');
+    $('title').querySelector('.go').textContent=pad?ok+tr(' でスタート',' · Start'):'タップしてスタート';
     $('strip').innerHTML=!pad||title||countdown||opening&&board?'':board?
       (canFlick()?hint('L ↑','倒して戻す')+hint(ok,'ためてはなす'):
         (turn!==0||mode==='two')&&state!=='result'?hint('ZL','ふーっ')+hint('ZR','ドン'):'')+hint('＋',mode==='online'?'対戦メニュー':'休けい'):
@@ -8249,7 +9305,7 @@ function drawPower() {
     ctx.fillStyle='#876448'; ctx.fillRect(7-width/2,3,width-14,6);
     ctx.fillStyle='#ffd449'; ctx.fillRect(7-width/2,3,(width-14)*power/BattleInput.MAX,6);
     ctx.fillStyle='#fff5dc'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('はなして はじく',0,-2);
+    ctx.fillText(tr('はなして はじく','Release to flick'),0,-2);
     ctx.restore();
   }
 }
@@ -8476,6 +9532,7 @@ function frame(t) {
   for (const d of dust) { ctx.fillStyle = `rgba(240,220,190,${d.life})`; ctx.fillRect(d.x, d.y, 3, 3); }
   if (pen && state !== 'menu') {
     const f = pen.falling ? Math.min(1, pen.falling / 0.7) : 0;
+    if(state==='rolling'&&!lessMotion.matches)penTrail(ctx,pen.side.style,W/2,pen.y,t);
     drawPencil(pen.side, pen.y + (pen.drag || 0) - f * f * 30, pen.th, 1 - f, 1 - f * 0.45, pen.hop, pen.glow);
   }
   const busy = !!pen && state !== 'menu' && popAt > performance.now();
