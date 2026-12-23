@@ -6513,8 +6513,12 @@ function racePage(type='race'){
       box.querySelector('section>small').textContent=boss?tr('合計ダメージ','Combined damage')+' '+m.scores.reduce((a,b)=>a+b,0):show&&Math.max(...m.cheers)?tr('応援賞 ♥ ','Crowd favorite ♥ ')+m.names.filter((_,i)=>m.cheers[i]===Math.max(...m.cheers)).join(' · '):tr('3投の合計 · 最終順位','Three throws · Final standings');
       grid.querySelectorAll('canvas').forEach((cv,i)=>{
         const g=cv.getContext('2d');g.fillStyle='#efc386';g.fillRect(0,0,360,192);
-        drawPencil(pens[i],95,Math.round(m.lanes[i].score/10-1)*P.sOf(6),1,1,0,0,g,180);
-        if(!m.lanes[i].score)cv.hidden=true;
+        const lane=m.lanes[i],faces=pens[i].faces;
+        if(!lane.launch||!lane.score){cv.hidden=true;return}
+        // The dragon changes damage, but the pencil still shows its original face.
+        const stopped=E.rollOut(E.openingBody(lane,faces),E.STAGE,[],()=>{});
+        const angle=P.sOf(faces.length);
+        drawPencil(pens[i],95,Math.round(stopped.th/angle)*angle,1,1,0,0,g,180);
       });
       msg.textContent=boss?(remaining?tr('あと少し！','Try again!'):tr('討伐成功！','Boss defeated!')):tr('優勝　','Winner · ')+m.names.filter((_,i)=>!m.left?.[i]&&m.scores[i]===top).join(' · ');
       btn.textContent=tr('もう一度','Again');btn.disabled=false;btn.onclick=again;
