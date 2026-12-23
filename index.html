@@ -1972,7 +1972,7 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
     const pick=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max?x:0;
     const desks=[0,1,2].map(i=>/^[0123]{6}$/.test(String(d.desks?.[i]))?String(d.desks[i]):'000000');
     const options={forms:Object.fromEntries(Object.entries(d.forms||{}).filter(([k,v])=>/^[\w-]{1,64}$/.test(k)&&Number.isInteger(v)&&v>=0&&v<=4).slice(0,80)),
-      penStyle:pick(d.penStyle,63),goldBand:d.goldBand===true,roomStyle:pick(d.roomStyle,2),
+      penStyle:pick(d.penStyle,63),goldBand:d.goldBand!==false,roomStyle:pick(d.roomStyle,2),
       legs:d.legs==null?5:pick(d.legs,7),shoes:d.shoes==null?1:pick(d.shoes,7),
       runBest:pick(d.runBest,99999),months:pick(d.months,8191),monthCap:pick(d.monthCap,12),
       giftMark:pick(d.giftMark,3),parts:pick(d.parts,9999),decor:pick(d.decor,63),ornament:pick(d.ornament,6),
