@@ -1006,7 +1006,7 @@ body.dueling #barTop,body.dueling #barBot{visibility:hidden}
 .sheet.menu>.mtop{right:calc(14px + var(--sr));width:max-content!important}
 .sheet.menu .mtop .tmedal{flex-shrink:0}
 @media (max-width:719px),(orientation:portrait){.mkstep>:is(.shape-column,.face-column){display:contents}}
-.pad-nav :is(button,summary,input,[role=button]):focus{outline:4px solid #ffbf24!important;outline-offset:2px;box-shadow:0 0 0 7px #263d35!important;scroll-margin:12px}
+.pad-nav :is(button,summary,input,select,[role=button]):focus{outline:4px solid #ffbf24!important;outline-offset:2px;box-shadow:0 0 0 7px #263d35!important;scroll-margin:12px}
 .pad-nav .mk-hp-option:focus-within .mk-hp-card{outline:4px solid #dd8b02;outline-offset:1px}
 .pad-key,.pad-strip i{font:900 14px/1.1 "Segoe UI",sans-serif;font-style:normal;background:#203731;color:#fff9df;min-width:26px;min-height:26px;padding:4px 6px;align-items:center;justify-content:center;border-radius:7px;box-shadow:0 2px 0 #111b18;border:1px solid #ffffff50}
 .pad-nav .pad-key{display:inline-flex;margin-right:9px}
@@ -1691,6 +1691,17 @@ body.dueling #sheet.ov{z-index:6}
 .race-grid .mine{background:#d6eee7;border-color:#2d7b60}
 .race-grid b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .race-grid canvas{display:block;width:100%;border-radius:7px;margin:4px auto;touch-action:none}
+.race-grid canvas[hidden]{display:none}
+.sheet .race-grid .race-intro{grid-column:1/-1;display:grid;gap:8px;background:#245249;border:4px solid #bf9465;box-shadow:inset 0 0 0 2px #183f37;padding:16px 8px}
+.sheet .race-grid .race-intro b,.sheet .race-grid .race-intro small{color:#fff9df!important;white-space:normal}
+.sheet .race-grid .race-intro small{font-size:14px}
+@media(orientation:landscape){.sheet .race-grid .race-intro{padding-block:clamp(16px,9vh,60px)}}
+.race-grid .away-note{display:grid;place-items:center;aspect-ratio:15/8;border:2px dashed #ddbc8c;background:#fff6df;border-radius:8px;color:#735b45;font-size:13px;margin:4px auto}
+.race-grid .away-note:before{content:"—";display:block;font-size:20px}
+.circle-settings label{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr;gap:10px;align-items:center;margin:12px 0}
+.circle-settings input,.circle-settings select{box-sizing:border-box;min-width:0;width:100%;background:#fff9ea;color:#49321f;border:2px solid #b79972;font:inherit;border-radius:12px;padding:9px}
+.circle-settings input{letter-spacing:.14em;text-align:center;font-weight:900}
+.circle-settings button{margin-top:9px;width:100%}
 .race input{display:block;width:100%;accent-color:#207155;height:35px}
 .attendance{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px}
 .attendance span{border-radius:9px;background:#f5e9d3;padding:5px 0}
@@ -1716,7 +1727,9 @@ body.dueling #sheet.ov{z-index:6}
 #campus .club-line span{overflow-wrap:anywhere}
 @media(orientation:landscape) and (min-width:660px){
  .sheet .race{grid-template-columns:1.2fr 1fr;align-items:center}
- .race-grid{grid-column:1;grid-row:1/5}
+ .race-grid{grid-column:1;grid-row:1/6}
+ .sheet .race>button,.sheet .race>label{grid-column:2}
+ .sheet .race-grid .away-note{max-width:24vh}
  .race-grid canvas{max-width:24vh}
  .sheet.solid #clubContent:has(.race){max-width:930px;width:92vw}
 }
@@ -1747,6 +1760,13 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
 .v21-card button:disabled{opacity:.64;box-shadow:none;cursor:default}
 .v21-card button.active,.v21-card button[aria-pressed=true],.v21-tools button[aria-pressed=true]{background:#24564c;color:white;border-color:#184035}
 .v21-tools{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0}.v21-tools button{flex:1 1 86px;font-size:14px}
+.mk-compare{margin:8px 0 12px;padding:12px;border:2px solid #cebb94;border-radius:14px;background:#fffdf8;color:#543820;font-size:14px;line-height:1.5}
+.mk-compare strong{color:#236455}.mk-compare small{display:block;font-size:12px}.mk-compare .v21-tools button{flex:1 1 62px;min-height:42px;border:2px solid #a5732b;border-radius:10px;background:#ffe099;color:#452e12;font-weight:800}
+.mk-compare #undoBuild:disabled{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .res-glint{position:absolute;left:50%;top:45%;pointer-events:none;color:#efac14;font-size:23px;z-index:5;animation:res-flare .85s ease-out both}
+  @keyframes res-flare{from{transform:translate(-50%,-50%) scale(.4)}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(100deg);opacity:0}}
+}
 .v21-stage{background:linear-gradient(145deg,#205246,#103d39);border:6px solid #a16d43;border-bottom:10px solid #c4905e;border-radius:13px;padding:15px;color:#fff9d9;text-align:center;box-shadow:0 4px #724629;display:grid;gap:7px}
 .v21-stage .pthumb,.v21-card .pthumb{max-width:100%;margin:auto;height:auto}.v21-stage .fimg{width:52px;height:52px;vertical-align:middle}
 .v21-title{font-size:20px;letter-spacing:.02em}.v21-awards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.v21-awards span{padding:4px 10px;background:#ffe39b;color:#593517;border-radius:12px;font-size:13px}
@@ -1795,6 +1815,29 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
  .class-display article{grid-column:2}
  .class-display .v21-card{grid-column:1/-1}
 }
+@media(orientation:portrait) and (max-height:740px),(orientation:landscape) and (max-height:440px){
+  .sheet #clubContent .race{padding:7px;gap:4px;line-height:1.25}
+  .sheet #clubContent .race-grid{gap:5px}
+  .sheet #clubContent .race-grid>div{padding:3px}
+  .sheet #clubContent .race-grid canvas{margin:2px auto}
+  .sheet #clubContent .race .dragon-meter{margin:1px 0;gap:1px;font-size:14px}
+  .sheet #clubContent .race #racePlay{min-height:44px;padding:8px;margin:1px 0}
+  .sheet #clubContent .race input{height:29px;margin:0}
+}
+@media(orientation:portrait) and (max-height:640px){
+  .sheet #clubContent .race-grid canvas,.sheet .race-grid .away-note{max-width:18vh}
+}
+@media(orientation:landscape) and (min-width:720px){
+  .sheet.solid.maker-controls:has(#mkPrev)>.mksave{position:static!important;margin-block:0!important}
+  .sheet.solid.maker-controls:has(#mkPrev) .face-column .rule{display:none}
+  .sheet.solid.maker-controls:has(#mkPrev) .face-column #mkFaces{gap:9px;margin:6px 0}
+  .sheet.solid.maker-controls:has(#mkPrev) .face-column #mkFaces .face{min-height:clamp(58px,9vh,90px);padding-block:6px!important}
+  .sheet.solid.maker-controls:has(#mkPrev) .face-column #mkAuto{min-height:40px;margin:6px 0;padding-block:7px}
+  .sheet.solid.maker-controls #mkCompare{padding:7px 10px;margin:4px 0;line-height:1.4}
+  #mkCompare strong,#mkCompare #mkMetrics{display:inline;margin-right:6px}
+  #mkCompare .v21-tools{margin-bottom:2px}
+  .sheet.solid.maker-controls:has(#mkPrev) .shape-column{align-self:start}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -1813,7 +1856,7 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
   <div class="tpen"><span class="er"></span><span class="fe"></span><span class="bd"><span class="rl"><span>こうげき 30</span><span>かいしん 45</span><span>かいふく 20</span><span>ミス</span><span>こうげき 20</span><span>もういっかい</span></span></span><span class="tp"></span></div>
   <p class="tag">はじいて、転がして、出た面で戦う！</p>
   <div class="go">タップしてスタート</div>
-  <div class="ver">ver 2.1</div></div>
+  <div class="ver">ver 2.2</div></div>
 
 
 <script>
@@ -1977,6 +2020,8 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
       runBest:pick(d.runBest,99999),months:pick(d.months,8191),monthCap:pick(d.monthCap,12),
       giftMark:pick(d.giftMark,3),parts:pick(d.parts,9999),decor:pick(d.decor,63),ornament:pick(d.ornament,6),
       showcase:typeof d.showcase==='string'?d.showcase.slice(0,64):'',season:d.season===undefined?'':/^\d{4}-\d{2}$/.test(d.season)?d.season:'',
+      seasonExtra:/^\d{4}-(0[1-9]|1[012])$/.test(d.seasonExtra||'')?d.seasonExtra:'',
+      chapter7:[d.chapter,d.chapter2,d.chapter3,d.chapter4,d.chapter5,d.chapter6].every(x=>x===6)?pick(d.chapter7,7):0,
       chapter6:[d.chapter,d.chapter2,d.chapter3,d.chapter4,d.chapter5].every(x=>x===6)?pick(d.chapter6,6):0};
     return {...options,desks,chapter2:d.chapter===6?pick(d.chapter2,6):0,
       chapter3:d.chapter===6&&d.chapter2===6?pick(d.chapter3,6):0,
@@ -2111,7 +2156,7 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
     const hpCost = HP_COST[hp];
     if (!Number.isInteger(hp) || hpCost === undefined) why.push('HPは100・110・120・130から選んでね');
     const points = faces.reduce((a, f) => a + costOf(f), 0) + capOf(cap).cost + (hpCost ?? 0);
-    const budget = budgetOf(faces);
+    const budget = budgetOf(faces) + (['jet','erase'].includes(cap)?1:0);
     if (points > budget) why.push(`点数が${points - budget}点多い`);
     const miss = missOf(faces);
     let need = null;
@@ -2576,7 +2621,8 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
     for (const s of sides) { s.pencil = s.base; s.fence = false; s.usedInt = false; }
   }
   // Each lane has its own body and launch time. Wall-clock input is supplied by the host.
-  const OPENING_MS = 30000, OPENING_SPEED = 2.6;
+  // Wall-clock speed shared by the battle renderer and server-controlled rolls.
+  const ROLL_SPEED = 2.6, OPENING_MS = 30000, OPENING_SPEED = ROLL_SPEED;
   function openingFaces(pencils) {
     const values = pencils.flatMap(p => p.faces.map(orderDamage));
     if (!values.every(v => v === values[0])) return pencils.map(p => p.faces);
@@ -2715,7 +2761,7 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
     return rollOut(body, M.stage || STAGE, M.ints, (it, b) => (it.s === 'blow' ? P.blow(b) : P.bang(b)));
   }
 
-  const api = { MAX_CHIPS, SK, nOf, sOfSide, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
+  const api = { ROLL_SPEED, MAX_CHIPS, SK, nOf, sOfSide, label, QUIET, mulberry32, mkSide, capDesc, capRefresh, activate, startTurn, canSkill, skill, makeBody, rollOut, resolve,
     STAGE, DESKS, deskOf, createMatch, handicap, OPENING_MS, OPENING_SPEED, openingFaces, newOpeningRound, openingBody, launchOpening, interruptOpening, advanceOpening, openContest, prepareContestThrow, scoreContest, closeContest, orderDamage, rollOrderRound, SECOND_HP, SECOND_CHIPS, apply, simulateRoll, finishTurn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ENGINE = api;
@@ -3013,7 +3059,7 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
 {
 const P = window.PHYS, D = window.DATA;
 const { S, R, START_Y, PASS_Y, EDGE_Y, BONUS_Y, H } = P;
-const W = 360, HH = 640, LEN = 250, TS = 2.6;
+const W = 360, HH = 640, LEN = 250, TS = ENGINE.ROLL_SPEED;
 const byId = (id) => D.PENCILS.find((p) => p.id === id) || ((typeof save !== 'undefined' && save.custom) || []).find((p) => p.id === id);
 const label = ([k, v]) => en ? englishFace(k,v) : ({ atk: 'こうげき ' + v, crit: 'かいしん ' + v, heal: 'かいふく ' + v, guard: 'まもり', miss: 'ミス',
   charge: 'ためる', drain: 'すいとり ' + v, poison: 'どく', again: 'もういっかい',
@@ -3064,6 +3110,7 @@ save.beaten2 = save.beaten2 || [];
 Object.assign(save,D.schoolProgress(save));
 Object.assign(save,D.extras(save));
 const es=save.lang==='es',en=es||save.lang==='en',spanish={
+  'Chapter 6':'Capítulo 6','Chapter 7':'Capítulo 7','Finish Ch. 6':'Completa el cap. 6','Play Chapter 7':'Jugar el capítulo 7','The missing stars':'Las estrellas perdidas','Secret boss':'Jefe secreto','After-school challenge':'Reto extra','Win a class star':'Gana una estrella','★ Cleared':'★ Completado','Left match':'Salió','Time up':'Fin del tiempo','Best roll':'Mejor tiro','Showdown':'Duelo','Private room':'Sala privada','Join room':'Entrar','Room code':'Código de sala','Spectate':'Ver partida','Normal':'Normal','Hard':'Difícil','Easy':'Fácil','Co-op bosses':'Jefes en equipo','Silver':'Plata','Gold':'Oro','Diamond':'Diamante','Master':'Maestro','Create':'Crear','Balanced':'Equilibrio','Attack':'Ataque','Recovery':'Curación','Damage per face':'Daño por cara',
   'Chapter 5':'Capítulo 5','Rooftop stars':'Estrellas en la azotea','Choose your pencil':'Elige tu lápiz','Next episode':'Siguiente episodio','Victory!':'¡Victoria!','Defeat':'Derrota','Best':'Récord','Survival':'Supervivencia','Return':'Volver','Duo boss':'Dúo','Clubs & voting':'Clubes y votos','Cheer Cup':'Copa','Watch & cheer':'Animar','Watch':'Ver','Flick!':'¡Lanza!','Again':'Otra vez','Retry':'Reintentar','Power':'Fuerza','Joining…':'Entrando…','Find partner':'Buscar compañero','Reconnecting…':'Reconectando…','Join race':'Participar','Players ':'Jugadores ','Time ':'Tiempo ','Starting in ':'Inicio en ','Vote':'Votar','Clubs':'Clubes','Classroom':'Aula','Friends online':'Amigos en línea','Style':'Estilo','Next rival':'Siguiente rival','Boss defeated!':'¡Victoria!','Try again!':'¡Otra vez!','Send':'Enviar','Weekly vote':'Votación semanal'
 },tr=(ja,eng)=>es&&Object.hasOwn(spanish,eng)?spanish[eng]:en?eng:ja;
 document.body.dataset.room=String(save.roomStyle||0);
@@ -3369,7 +3416,7 @@ function netConnect(cb) {
   let ws;
   try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws'); } catch (e) { if(net.retrying)return; net.onMsg && net.onMsg({ t: 'error', msg: 'サーバーにつながりません' }); return; }
   net.ws = ws; net.open = false; net.cb = cb; net.pingAt=0;net.heard=performance.now();net.slow=0;net.rtt=0;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello',raceRetry:!!net.raceRetry,allowWatch:!!save.allowWatch,resume:save.net.liveId, blocks:blockKeys().slice(-300), simul:1, cloud:!!save.cloud, id: save.net.id, secret: save.net.secret, name: save.net.name, ...onlineIcon() }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello',raceRetry:net.raceRetry||false,allowWatch:!!save.allowWatch,resume:save.net.liveId, blocks:blockKeys().slice(-300), simul:1, cloud:!!save.cloud, id: save.net.id, secret: save.net.secret, name: save.net.name, ...onlineIcon() }));
   ws.onmessage = (e) => { if(net.ws!==ws)return; net.heard=performance.now();let m; try { m = JSON.parse(e.data); } catch (er) { return; } netOn(m); };
   ws.onerror = () => { if (!net.open && net.onMsg) net.onMsg({ t: 'error', msg: 'サーバーにつながりません。電波を確かめて、もう一度' }); };
   ws.onclose = event => {
@@ -3388,6 +3435,7 @@ function netOn(m) {
     }
     return;
   }
+  if(m.t==='cupPrize'){rememberAwards(m);toast(tr('全国の王冠を獲得！','National crown unlocked!'));return}
   if(m.t==='cupStatus'){
     net.cup=m.cup;
     if(m.cup.done&&!$('finalReady')&&$('again')&&net.endMsg?.cup&&net.endMsg.round!==2&&net.endMsg.winner){
@@ -4535,6 +4583,15 @@ function useSignature(s){
   if(s.base.rank>=2&&!lessMotion.matches){const fx=document.createElement('div');fx.className='pencil-burst';fx.style.setProperty('--ink',s.base.rank>=4?'#55edda':'#ffce59');document.body.append(fx);setTimeout(()=>fx.remove(),730)}
   document.body.append(el);setTimeout(()=>el.remove(),1500);
 }
+function paperStars(host,count){
+  if(lessMotion.matches)return;
+  for(let j=0;j<count;j++){
+    const s=document.createElement('span'),a=2*Math.PI*j/count;
+    s.ariaHidden='true';s.className='res-glint';s.textContent=j%2?'✦':'★';
+    s.style.setProperty('--x',Math.round(Math.cos(a)*112)+'px');s.style.setProperty('--y',Math.round(Math.sin(a)*86)+'px');
+    host.append(s);setTimeout(()=>s.remove(),900);
+  }
+}
 function highlightRoll(out,before,charged){
   const hp=sides.map(x=>x.hp),foe=1-turn;
   const flip=before[turn]<before[foe]&&hp[turn]>hp[foe];
@@ -4544,8 +4601,9 @@ function highlightRoll(out,before,charged){
   if(!pop.classList.contains('on')||popAt<performance.now())return;
   const tag=document.createElement('strong');
   tag.className='finishing-tag';
-  tag.textContent=[big?tr('必殺技','Special'):'',flip?tr('逆転','Comeback'):'',final?tr('決着！','Finish!'):''].filter(Boolean).join(' · ');
+  tag.textContent=[out.face==='crit'?tr('会心！','Critical!'):big?tr('必殺技','Special'):'',flip?tr('逆転','Comeback'):'',final?tr('決着！','Finish!'):''].filter(Boolean).join(' · ');
   pop.prepend(tag);
+  if(big||flip)paperStars(pop,flip&&final?14:8);
   if(lessMotion.matches)return;
   const burst=document.createElement('div');burst.className='pencil-burst';
   burst.style.setProperty('--ink',flip?'#51e0ca':final?'#ff9a69':'#ffdc64');
@@ -4639,15 +4697,15 @@ function hideSheet() { $('sheet').classList.add('hidden'); }
 const TIPS = ['奥の金色の帯「ギリギリ」で止まると2倍！', '「とがらす」で次のこうげきが +15', '「さく」を使うと机から落ちない', '相手が転がしている間に「ふーっ」「ドン」で邪魔できる', 'えんぴつを変えてみよう。ミスの少ないえんぴつは安定する'];
 // Portrait recipes contain only palette and part indices. Never interpolate names or uploaded markup.
 const portraitParts=[
-  ['髪型',['ショート','ツイン','横分け','ロング','スポーツ','リーゼント','帽子','ボブ']],
+  ['髪型',['ショート','ツイン','横分け','ロング','スポーツ','リーゼント','帽子','ボブ','ふわふわ']],
   ['髪の色',['#484054','#a55f46','#694737','#80609a','#477990','#e3a04f','#b05462','#78625a']],
   ['肌の色',['#ffe2c4','#ffce9e','#edaa76','#c78250','#965537','#673d31']],
-  ['表情',['にっこり','わくわく','真剣','ウインク','にこにこ','強気']],
+  ['表情',['にっこり','わくわく','真剣','ウインク','にこにこ','強気','しょんぼり']],
   ['小物',['なし','丸めがね','サングラス','星ピン','ヘッドホン','ばんそうこう']],
-  ['服',['パーカー','えりシャツ','ジャージ','学ラン','セーラー','スカジャン','探偵コート','星のマント']],
+  ['服',['パーカー','えりシャツ','ジャージ','学ラン','セーラー','スカジャン','探偵コート','星のマント','雪のマフラー']],
   ['服の色',['#4b89cf','#e26659','#449979','#946ab6','#f2a442','#445375','#dc7999','#45a5ac']],
   ['背景',['#ffda88','#9bdaf2','#aee0bc','#d2bafa','#ffb7a4','#fbe4b3','#97ded8','#ffbed5']],
-  ['フレーム',['なし','ほしぞら','さくら','クローバー','ラムネ','にじ','おつきさま','おうかん','新芽','金メダル','いなずま','流れ星']]
+  ['フレーム',['なし','ほしぞら','さくら','クローバー','ラムネ','にじ','おつきさま','おうかん','新芽','金メダル','いなずま','流れ星','黄金の翼','全国の王冠']]
 ];
 const rivalPortraits=new Map([
   ['ソウタ',[0,0,1,1,5,0,1,0]],['ユイ',[1,1,0,3,3,1,6,2]],
@@ -4692,7 +4750,8 @@ function portrait(recipe,mood,headOnly=false){
      mirror(path('M46 122L61 115 80 141V150L36 126Z','#2c5476',seam)+path('M46 124L78 144','none','#ffedcd',2.5)+path('M80 141Q48 115 58 149L80 144 72 160H80Z','#dd5047',seam,1.5)),
      mirror(path('M18 163Q15 134 48 124L40 163Z','#fff5d7',seam)+path('M54 117L80 139V165','none','#ffcd61',6)+path('M51 119L78 140','none',seam,2))+path('M105 134L107 140 114 140 109 144 111 151 105 147 99 151 101 144 96 140 103 140Z','#ffda67',seam,1.6),
      mirror(path('M41 126L59 113 80 155 49 143 56 134Z','#e8b679',seam)+oval(66,154,3,3,seam))+path('M59 115L80 128 101 115 80 150Z','#b33d40',seam)+path('M65 126L91 131','none','#ffda7e',3),
-     mirror(path('M80 145Q53 144 33 110L64 117 80 129Z','#583778',seam)+path('M80 144L25 163','none','#ffdf89',4))+path('M80 126L85 136 97 137 88 145 91 157 80 151 69 157 72 145 63 137 75 136Z','#ffd55f',seam,2)][outfit];
+     mirror(path('M80 145Q53 144 33 110L64 117 80 129Z','#583778',seam)+path('M80 144L25 163','none','#ffdf89',4))+path('M80 126L85 136 97 137 88 145 91 157 80 151 69 157 72 145 63 137 75 136Z','#ffd55f',seam,2),
+     path('M40 118Q80 145 120 118L123 137Q80 161 37 137Z','#a3e1e9',seam)+path('M94 143L106 139L117 162H100Z','#a3e1e9',seam)+path('M49 131L57 135M78 139L87 139M105 134L113 131','none','#fff',4)][outfit];
   const fringe=[
     'M32 82Q24 74 25 55Q13 55 23 42Q27 36 33 33C24 20 35 21 46 23Q54 8 74 13C81 2 94 10 94 14Q122 8 117 27Q139 32 132 51Q143 62 127 82Q122 90 119 75Q117 59 107 49Q105 63 88 61Q83 60 88 49Q82 60 64 61Q56 61 62 50Q48 61 42 60Q40 88 32 82Z',
     'M31 83C14 52 30 21 57 16Q76 9 91 16C130 12 143 55 127 83Q119 89 117 69L111 47Q93 64 77 59Q73 57 80 48Q55 66 43 58Q43 87 31 83Z',
@@ -4702,6 +4761,7 @@ function portrait(recipe,mood,headOnly=false){
     'M32 81Q17 56 31 41C15 15 49 10 68 14C114 0 145 16 136 39Q132 50 127 54Q135 72 125 84Q118 84 114 54C94 65 62 61 48 50Q41 57 41 74Q39 86 32 81Z',
     'M32 81C9 22 55 19 80 18C133 16 141 54 127 82Q118 86 114 55Q93 66 84 59Q81 57 86 52Q66 64 45 60Q40 86 32 81Z',
     'M26 85C15 37 38 13 74 13C121 9 141 37 134 87Q131 109 118 107Q112 106 116 64Q93 64 77 42Q72 56 44 63Q49 105 39 107Q26 106 26 85Z'
+    ,'M33 83Q13 78 24 62C8 54 15 33 32 34Q29 14 52 20C60 2 75 8 82 15C97 2 116 15 114 25C133 19 144 36 134 49Q152 65 126 83L116 54Q100 65 86 49Q79 65 60 55Q42 70 40 56Z'
   ][style];
   const head=mirror(path('M38 74C19 62 16 93 39 94Z',peach,cheek)+path('M29 80Q33 78 35 85','none',cheek,1.7))+
     path('M33 69Q33 25 80 26Q127 25 127 69C131 107 111 121 81 122C46 122 29 105 33 69Z',peach,cheek,2.3)+
@@ -4730,7 +4790,7 @@ function portrait(recipe,mood,headOnly=false){
   ][acc];
   function border(n){
     if(!n)return '';
-    const [base,line]=[[],['#8eabd9','#4966a0'],['#ffacbc','#d8718b'],['#89cf95','#409574'],['#79cee8','#438cc0'],['#ffb583','#e28e7d'],['#b5a1e0','#8362ba'],['#ffd465','#c48536'],['#94e9c5','#28816d'],['#f6b340','#9f522a'],['#ae99fa','#513d99'],['#57dcd3','#184477']][n];
+    const [base,line]=[[],['#8eabd9','#4966a0'],['#ffacbc','#d8718b'],['#89cf95','#409574'],['#79cee8','#438cc0'],['#ffb583','#e28e7d'],['#b5a1e0','#8362ba'],['#ffd465','#c48536'],['#94e9c5','#28816d'],['#f6b340','#9f522a'],['#ae99fa','#513d99'],['#57dcd3','#184477'],['#ffe479','#a85817'],['#d9b4ff','#592685']][n];
     const ring=(r,w,col)=>'<circle cx="80" cy="80" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>';
     const repeat=(count,part)=>Array.from({length:count},(_,i)=>at(0,0,1,part,i*360/count)).join('');
     const onRim=(a,part)=>'<g transform="rotate('+a+' 80 80)">'+part+'</g>';
@@ -4746,7 +4806,7 @@ function portrait(recipe,mood,headOnly=false){
     const sun=star('#ffe891','#bb7b39');
     const medal=path('M-6 3L-8 15L0 10L8 15L6 3Z','#dc5644','#9c4538',1.5)+oval(0,-2,10,10,'#fff1a3')+at(0,-2,.6,sun);
     const bolt=path('M3 -15L-11 2L-2 1L-6 15L12 -5L3 -4L8 -15Z','#ffe86a','#61409f',1.9);
-    const badge=[null,sun,repeat(5,petal)+oval(0,0,4,4,'#ffc348'),repeat(4,leaf)+oval(0,0,3,3,'#fff6a5'),bubble,cloud,moon,crown,at(-1,6,1,leaf,-28)+at(1,6,.85,leaf,38),medal,bolt,path('M-27 -4L-6 -8L-3 5L-21 10L-11 2Z','#fff3c3','#346d95',1.5)+star('#ffd75c','#99500c')][n];
+    const badge=[null,sun,repeat(5,petal)+oval(0,0,4,4,'#ffc348'),repeat(4,leaf)+oval(0,0,3,3,'#fff6a5'),bubble,cloud,moon,crown,at(-1,6,1,leaf,-28)+at(1,6,.85,leaf,38),medal,bolt,path('M-27 -4L-6 -8L-3 5L-21 10L-11 2Z','#fff3c3','#346d95',1.5)+star('#ffd75c','#99500c'),mirror(path('M0 1L-15 -9Q-12 8 0 9Z','#fff6bf','#ab6019',1.5))+at(0,0,.75,sun),crown][n];
     return rim+at(34,35,n===5?.83:1,badge,-22)+at(125,125,n===5?.88:1.1,n===6||n===7?sun:badge,17)+
       at(105,143,.68,n===4?bubble:glint)+at(51,19,.64,n===4?bubble:glint)+at(137,50,.7,glint)+at(19,104,.56,glint);
   }
@@ -4811,8 +4871,8 @@ function avatarEditor(){
       }else{
         const img=document.createElement('img');img.src=portrait(option);img.alt='';b.append(img,part);
       }
-      if(group===5&&j>=4&&!save.closet.includes(j)){b.disabled=true;b.append(tr('・ショップ',' · Shop'))}
-      if(group===8&&j>=8&&!(save.awardId===save.net.id&&save.earned?.[j-8])){b.disabled=true;b.title=j===11?'シーズンでレート戦を3回':goals[j-8];b.append('・未達成')}
+      if(group===5&&j>=4&&j<8&&!save.closet.includes(j)){b.disabled=true;b.append(tr('・ショップ',' · Shop'))}
+      if(group===8&&j>=8&&!(save.awardId===save.net.id&&save.earned?.[j-8])){b.disabled=true;b.title=j===13?tr('週末の全国杯で優勝','Win Nationals'):j===12?tr('ゴールド以上で勝利','Win at Gold or above'):j===11?'シーズンでレート戦を3回':goals[j-8];b.append(' · '+b.title)}
       b.onclick=()=>{draft[group]=j;refresh();};
       opts.append(b);
     });
@@ -4943,9 +5003,12 @@ function practiceDesk(free=false,pid){
   const game=E.createMatch([pencil,pencil],123,0,-1),player=game.sides[0],target=game.sides[1];
   target.hp=target.max=50;
   let step=free?1:0,busy=false,drag=null;
+  let demoSeen=false;
+  act.holdHint=power=>{msg.textContent=tr('はじく強さ ','Power ')+Math.round(power/.6)+'%'};
+  act.releasePractice=power=>flick(power);
   if(!free&&save.firstLesson&&[1,2].includes(save.lessonStep)){
     step=save.lessonStep;
-    if(step===2){player.chips=2;target.hp=target.max=30}
+    if(step===2){player.chips=2;target.hp=target.max=110}
   }
   $('back').onclick=$('practiceExit').onclick=menu;
   $('practiceFree').onclick=()=>practiceDesk(true);
@@ -5004,7 +5067,7 @@ function practiceDesk(free=false,pid){
     drawPencil(pencil,y(body?.y??P.START_Y),body?.th||0,1,1,0,0,g,180);
   }
   function health(){
-    $('targetHP').hidden=step===0;
+    $('targetHP').hidden=step===0||step===3;
     $('targetHP').querySelector('b').textContent='練習相手の HP　'+target.hp+' / '+target.max;
     $('targetHP').querySelector('i').style.width=100*target.hp/target.max+'%';
   }
@@ -5018,8 +5081,8 @@ function practiceDesk(free=false,pid){
       '相手のHPを先に0にしたら勝ち！ 本番は相手の番にも「ふーっ」「ドン」でじゃまできるよ。'
     ][step];
     msg.textContent=['指で上にシュッ！ ボタンでも練習できます。','少し勢いをつけて、もう一度！','けずりカス　2こ → 0こ','練習完了！'][step];
-    if(step<2)msg.textContent=inputType==='pad'?tr('左スティックを上に倒して戻そう。決定でお手本。','Push the left stick up and release. Confirm for a demo.'):tr('机の鉛筆を上にはじこう！ 下のボタンでお手本。','Flick up on the desk. Tap below for a demo.');
-    act.textContent=['はじいてみる','お手本の強さではじく','とがらす ＋15','ライバルと勝負'][step];
+    if(step<2)msg.textContent=inputType==='pad'?tr('左スティックを上へ。決定を長押しして離しても投げられるよ。','Flick up or hold Confirm and release.'):tr('机の鉛筆を上にはじこう！ 下のボタンでお手本。','Flick up on the desk. Tap below for a demo.');
+    act.textContent=[tr('お手本を見る','Watch demo'),tr('お手本の強さではじく','Try suggested power'),'とがらす ＋15','ライバルと勝負'][step];
     if(save.firstLesson&&step===3)act.textContent=tr('ソウタと初勝負！','Play Sota!');
     if(save.firstLesson&&step<3){save.lessonStep=step;store()}
     $('practiceExit').textContent=step===3?'メニューへ':'練習をやめる';
@@ -5027,7 +5090,9 @@ function practiceDesk(free=false,pid){
     if(inputType==='pad')act.focus();
   }
   function next(){
-    step++;show();
+    step++;
+    if(step===2)target.hp=target.max=110;
+    show();
   }
   function action(){
     if(free)return flick(act.getPower());
@@ -5041,11 +5106,14 @@ function practiceDesk(free=false,pid){
       E.skill(game,0,'sharpen');msg.textContent='こうげき ＋15！ あと一度はじいてみよう。';
       act.textContent='とがらせた鉛筆をはじく';knock(.4);return;
     }
+    if(save.firstLesson&&!step&&demoSeen){
+      msg.textContent=tr('上にはじくか、長押しして離そう！','Flick up or hold and release.');return;
+    }
     const demo=P.aim(E.STAGE,'ok',6);
     msg.textContent=tr('お手本の力　','Demo power ')+Math.round(demo/.6)+'%';
-    flick(demo);
+    flick(demo,true);
   }
-  function flick(w){
+  function flick(w,demo=false){
     if(busy||step>=3||!board.isConnected||act.onclick!==action)return;
     if(step===2&&!player.sharpen){msg.textContent='先に「とがらす」を押してみよう！';return}
     if(!w){msg.textContent='もう少し速く、上にはじいてね。';return}
@@ -5064,6 +5132,11 @@ function practiceDesk(free=false,pid){
         shots.push({result,face,power:Math.round(w/.6)});if(shots.length>50)shots.shift();
         paintReport();if(inputType==='pad')act.focus();return;
       }
+      if(save.firstLesson&&!step&&demo){
+        demoSeen=true;draw();act.textContent=tr('長押しして離す','Hold and release');
+        msg.textContent=tr('今度は自分で！ 机を上にはじこう。','Your turn! Flick up on the desk.');
+        if(inputType==='pad')act.focus();return;
+      }
       if(step&&result!=='ok'&&result!=='bonus'){
         msg.textContent=result==='fall'?'机から落ちたよ。少し弱くしよう。':'とどかず！ もう少し強くはじこう。';draw();
         const good=P.aim(E.STAGE,'ok',6);
@@ -5078,7 +5151,7 @@ function practiceDesk(free=false,pid){
         E.resolve(game,result,body.th,body.y);health();
         msg.textContent=(result==='bonus'?'金色で2倍！ ':'')+(hp-target.hp)+'ダメージ！ 残りHP '+target.hp;
       }
-      if(step===1&&target.hp===0){target.hp=target.max=30;msg.textContent+='　次は別の練習相手だよ。'}
+      if(step===1){msg.textContent+='　次は別の練習相手だよ。'}
       act.onclick=next;act.textContent=step===2?'練習を終える':'次へ';
       if(step===2){save.learned=true;store();fanfare()}else tone(760,.18,'triangle',.1);
       if(inputType==='pad')act.focus();
@@ -5093,9 +5166,23 @@ function practiceDesk(free=false,pid){
     if(d.w!==innerWidth||d.h!==innerHeight||d.y-e.clientY<12)return;
     flick(BattleInput.flick((d.y-e.clientY)/Math.max(20,performance.now()-d.at)/FLICK_REF));
   };
-  act.canStick=()=>step<2&&act.onclick===action;
+  if(!free){
+    let press;
+    act.addEventListener('pointerdown',e=>{
+      if(e.isPrimary&&!busy&&act.canStick()&&demoSeen&&!step){
+        act.setPointerCapture(e.pointerId);press={id:e.pointerId,time:performance.now()};
+        const meter=()=>{if(press&&act.isConnected){act.holdHint(BattleInput.charge(performance.now()-press.time));requestAnimationFrame(meter)}};
+        meter();
+      }
+    });
+    act.onpointercancel=act.onlostpointercapture=()=>{press=null};
+    act.onpointerup=e=>{if(press?.id===e.pointerId){const ms=performance.now()-press.time;press=null;if(ms>=100)flick(BattleInput.charge(ms))}};
+    act.onkeydown=e=>{if([' ','Enter'].includes(e.key)&&demoSeen&&!step&&act.canStick()){e.preventDefault();if(!e.repeat)act.keyAt=performance.now()}};
+    act.onkeyup=e=>{if([' ','Enter'].includes(e.key)&&act.keyAt){e.preventDefault();flick(BattleInput.charge(performance.now()-act.keyAt));act.keyAt=0}};
+  }
+  act.canStick=()=>!free&&(step<2||step===2&&player.sharpen)&&act.onclick===action;
   if(!free)act.practiceStick=peak=>{
-    if(!busy&&step<2&&act.onclick===action){flick(BattleInput.stick(peak));return true}
+    if(!busy&&act.canStick()){flick(BattleInput.stick(peak));return true}
     return false;
   };
   if(free)freeDesk();else show();
@@ -6096,19 +6183,47 @@ const harborRivals=harborNames.map((name,i)=>{
   return {...rv,name,pencil:D.RIVALS[(i+2)%6].pencil,greed:.25+i*.09,harbor:true};
 });
 const chapterSix=()=>laterChapter(6);
+const chapterSeven=()=>laterChapter(7),nightTitle=tr('星見小と消えた星座','The missing stars');
+const nightStories=en?[
+ ['A blank sky','The projector starts, but the dome stays dark.','Win back the first star!','A pinhole lets a ray through.'],
+ ['Tracing paper','A faded chart turns up under the desk.','Watch where the ruler ends.','Two dots form a line.'],
+ ['The long hallway','Light leaks from a door at the far end.','Keep your flick steady.','A third star shines through the glass.'],
+ ['Telescope duty','The telescope points to a dark patch.','Aim for the gold band.','A fourth spark fills the gap.'],
+ ['Before the bell','Only one corner of the chart remains dark.','Can you turn my attack around?','Five stars light the ceiling.'],
+ ['Opening night','The whole school is waiting under the dome.','One last flick for the show!','The sixth star lights up. A shadow moves behind the projector.'],
+ ['A seventh light','A silhouette takes a seat at the empty desk.','Can you beat the keeper of the night?','A seventh star spells out your victory.']
+]:[
+ ['まっくらな星空','投影機のスイッチを入れても、天井はまっくら。','最初の星を取りもどそう！','小さな穴から光がひとすじ差しこんだ。'],
+ ['トレーシングペーパー','机の下から、色あせた星図が出てきた。','定規の切れ目をよく見てね。','ふたつの星が線でつながった。'],
+ ['夜のろうか','ろうかのつきあたり、ドアのすきまに光が見える。','力を入れすぎないのがコツさ。','ガラスに三つ目の星が映った。'],
+ ['望遠鏡の当番','望遠鏡の先には、星がひとつ足りない。','金色の帯をねらってみて！','四つ目の星がすきまにおさまった。'],
+ ['チャイムの前に','星図のすみっこに、まだ暗い場所がある。','ぼくの攻撃をはね返せるかな？','五つの星が天井に浮かんだ。'],
+ ['星空の上映会','全校のみんながドームで待っている。','最後のひと振りで空をともそう！','六つの星がそろった。投影機のうしろで何かが動く。'],
+ ['七つ目の光','だれもいない机に、黒い影がすわった。','夜空の番人に勝てるかな？','七つ目の星が輝いた。空いっぱいにきみの勝利が映る。']
+];
+const nightRivals=(en?['Suzu','Rui','Akari','Subaru','Towa','Hoshi','Eclipse']:['スズ','ルイ','アカリ','スバル','トワ','ホシ','月食の番人']).map((name,i)=>{
+  rivalPortraits.set(name,[i===6?8:(i+3)%8,3,i%5,i%6,3,7,i%8,3,6]);
+  return {...D.RIVALS[Math.min(i,5)],name,pencil:i===2?'tsubame':D.RIVALS[(i+3)%6].pencil,greed:.28+i*.08};
+});
 const compass={...D.PENCILS[0],name:tr('金のコンパス','Golden Compass'),id:'goldcompass',hp:110,color:'#d89516',style:35,rank:4,goldBand:true,note:tr('伝説・第6章クリア記念','Legend · Chapter 6'),faces:[['atk',30],['guard',0],['drain',20],['atk',20],['crit',45],['miss',0]]};
 function termEvent(){
   const date=new Date(Date.now()+32400000),mo=date.getUTCMonth(),i=mo===11||mo<2?3:mo<5?0:mo<8?1:2;
-  return {id:date.toISOString().slice(0,7),i,title:(en?['Spring relay','Summer voyage','School festival','Winter bells']:['春の運動会','夏休みの船旅','秋の文化祭','冬のクリスマス会'])[i],tiles:['132101','220131','203113','323010'][i]};
+  return {id:date.toISOString().slice(0,7),i,title:(es?['Juegos de primavera','Viaje de verano','Festival escolar','Campanas de invierno']:en?['Spring relay','Summer voyage','School festival','Winter bells']:['春の運動会','夏休みの船旅','秋の文化祭','冬のクリスマス会'])[i],tiles:['132101','220131','203113','323010'][i]};
 }
 function seasonPage(){
   const box=campusPage(tr('季節の挑戦','Seasonal challenge')),e=termEvent();
   box.innerHTML='<div class="chalk">'+cupIcon+'<div><small>'+e.id+' JST</small><strong>'+e.title+'</strong></div></div><article class="chapter-paper">'+tileStrip(e.tiles)+'<p>'+tr('季節の机で勝つと、今月の限定キャップ飾りと教室の記念旗を獲得！','Win on the seasonal desk for a monthly cap decoration and a pennant.')+'</p></article><button class="btn" id="seasonGo">'+(save.season===e.id?tr('達成済み・再挑戦','Cleared · Replay'):tr('挑戦する','Play'))+'</button>';
   if(save.season===e.id)box.querySelector('.chapter-paper p').textContent=tr('今月の記念旗は獲得ずみ。もう一度遊んでメダルを集めよう！','Pennant earned. Replay for medals!');
   else if(save.months&(1<<Number(e.id.slice(-2))))box.querySelector('.chapter-paper p').textContent=tr('今月の飾りは持っているよ。勝って教室に記念旗を飾ろう！','You own the monthly decoration. Win a pennant for your classroom!');
+  const challenge=document.createElement('article');challenge.className='chapter-paper';
+  const earned=save.seasonExtra===e.id;
+  challenge.innerHTML='<b>'+tr('放課後の特別戦','After-school challenge')+'</b><p>'+[tr('運動会のアンカー','Relay anchor'),tr('夏休みの船長','Summer captain'),tr('文化祭の実行委員長','Festival chair'),tr('雪の校庭の番人','Snow guardian')][e.i]+' · HP 150</p><button class="btn sub" id="seasonExtra">'+(earned?tr('★ 達成済み','★ Cleared'):tr('教室の記念星に挑戦','Win a class star'))+'</button>';
+  box.append(challenge);
+  $('seasonExtra').onclick=()=>{campusPick('season',e.i,{...nightRivals[e.i],special:{...byId(nightRivals[e.i].pencil),hp:150},stage:D.tileDesk([...e.tiles].reverse().join(''))});campusRun.event=e.id;campusRun.extra=true};
   $('seasonGo').onclick=()=>{campusPick('season',e.i,{...harborRivals[e.i],stage:D.tileDesk(e.tiles)});campusRun.event=e.id};
 }
 function laterData(four){
+  if(four===7)return {title:nightTitle,stories:nightStories,desks:['223001','013021','300122','131032','211321','231303','321321'],open:save.chapter6===6,progress:save.chapter7};
   if(four===6)return {title:harborTitle,stories:harborStories,desks:['011302','310223','032222','201232','311202','231312'],open:save.chapter5===6,progress:save.chapter6};
   if(four===5)return {title:skyTitle,stories:skyStories,desks:['013102','222103','313110','320121','130232','322311'],open:save.chapter4===6,progress:save.chapter5};
   return four?{title:libraryTitle,stories:libraryStories,desks:['102201','310121','222130','312021','201321','130312'],open:save.chapter3===6,progress:save.chapter4}:
@@ -6120,20 +6235,20 @@ function laterChapter(four){
   const {title:relayTitle,stories:relayStories,progress}=laterData(four);
   if(!laterData(four).open)return campusHome();
   const box=campusPage(relayTitle);
-  box.innerHTML=`<div class="chalk">${campusIcon}<div><small>${four===6?tr('第6章','Chapter 6'):four===5?tr('第5章','Chapter 5'):four?tr('第4章','Chapter 4'):tr('第3章','Chapter 3')} · ${progress}/6</small><strong>${relayTitle}</strong></div></div>
-  <div class="chapter-list">${relayStories.map(([title],i)=>`<button data-relay="${i}" ${i>progress?'disabled':''}><span class="kid">${i>progress?'？':faceOf((four===6?harborRivals:D.RIVALS)[i].name)}</span><span><small>${i+1} / 6</small>${title}</span><b>${i<progress?'✓':i===progress?'›':'…'}</b></button>`).join('')}</div>`;
+  box.innerHTML=`<div class="chalk">${campusIcon}<div><small>${four===7?tr('第7章','Chapter 7'):four===6?tr('第6章','Chapter 6'):four===5?tr('第5章','Chapter 5'):four?tr('第4章','Chapter 4'):tr('第3章','Chapter 3')} · ${Math.min(progress,6)}/6</small><strong>${relayTitle}</strong></div></div>
+  <div class="chapter-list">${relayStories.slice(0,four===7&&progress>=6?7:6).map(([title],i)=>`<button data-relay="${i}" ${i>progress?'disabled':''}><span class="kid">${i>progress?'？':faceOf((four===7?nightRivals:four===6?harborRivals:D.RIVALS)[i].name)}</span><span><small>${i===6?tr('隠しボス','Secret boss'):(i+1)+' / 6'}</small>${title}</span><b>${i<progress?'✓':i===progress?'›':'…'}</b></button>`).join('')}</div>`;
   for(const b of box.querySelectorAll('[data-relay]'))b.onclick=()=>relayPage(+b.dataset.relay,four);
 }
 function relayPage(i,four=false){
   const {title:relayTitle,stories:relayStories,desks:relayDesks,progress}=laterData(four);
   if(!laterData(four).open||i>progress||!relayStories[i])return campusHome();
-  const [title,scene,line,after]=relayStories[i],rv=(four===6?harborRivals:D.RIVALS)[i];
-  const box=campusPage(relayTitle,four===6?chapterSix:four===5?chapterFive:four?chapterFour:chapterThree,four?'library':'menu');
-  box.innerHTML=`<div class="chalk">${campusIcon}<div><small>${four===6?tr('第6章','Chapter 6'):four===5?tr('第5章','Chapter 5'):four?tr('第4章','Chapter 4'):tr('第3章','Chapter 3')} · ${i+1}/6</small><strong>${title}</strong></div></div>
+  const [title,scene,line,after]=relayStories[i],rv=(four===7?nightRivals:four===6?harborRivals:D.RIVALS)[i];
+  const box=campusPage(relayTitle,four===7?chapterSeven:four===6?chapterSix:four===5?chapterFive:four?chapterFour:chapterThree,four?'library':'menu');
+  box.innerHTML=`<div class="chalk">${campusIcon}<div><small>${four===7?tr('第7章','Chapter 7'):four===6?tr('第6章','Chapter 6'):four===5?tr('第5章','Chapter 5'):four?tr('第4章','Chapter 4'):tr('第3章','Chapter 3')} · ${i===6?tr('隠しボス','Secret boss'):(i+1)+' / 6'}</small><strong>${title}</strong></div></div>
     <article class="chapter-paper"><p>${scene}</p><div class="speaker">${faceOf(rv.name)}<div><b>${rv.name}</b>${line}</div></div>
     ${tileStrip(relayDesks[i])}${i<progress?'<p>'+after+'</p>':''}</article>
     <button class="btn" id="storyPlay">${tr('えんぴつを選んで勝負！','Choose your pencil')}</button>`;
-  $('storyPlay').onclick=()=>campusPick(four===6?'harbor':four===5?'sky':four?'library':'relay',i,{...rv,stage:D.tileDesk(relayDesks[i]),skill:rv.skill*.8,special:{...byId(rv.pencil),hp:(four===6?135:four===5?130:four?120:110)+5*i}});
+  $('storyPlay').onclick=()=>campusPick(four===7?'night':four===6?'harbor':four===5?'sky':four?'library':'relay',i,{...rv,stage:D.tileDesk(relayDesks[i]),skill:rv.skill*.8,special:{...byId(rv.pencil),hp:(four===7?[115,125,130,140,145,150,160][i]:(four===6?135:four===5?130:four?120:110)+5*i)}});
 }
 const echoDesks=['100010','020310','102120','220013','033010','231032'];
 function echoPage(i){
@@ -6191,30 +6306,33 @@ function raidPage(){
 function afterSchoolResult(kind,index,win){
   const flagAlready=kind==='season'&&save.season===campusRun.event,hasMonth=kind==='season'&&(save.months&(1<<Number(campusRun.event.slice(-2))));
   if(kind==='survival')return survivalResult(index,win);
-  const gain=win?40:10,match=bid,season=kind==='season',four=kind==='harbor'?6:kind==='sky'?5:kind==='library',relay=four||kind==='relay',story=kind==='echo'||relay;
+  const gain=win?40:10,match=bid,season=kind==='season',four=kind==='night'?7:kind==='harbor'?6:kind==='sky'?5:kind==='library',relay=four||kind==='relay',story=kind==='echo'||relay;
   logMove('campus',kind,index,win);save.medals+=gain;
   if(win){
     if(season){save.season=campusRun.event;save.months|=1<<Number(save.season.slice(-2))}
+    else if(four===7)save.chapter7=Math.max(save.chapter7,index+1);
     else if(four===6)save.chapter6=Math.max(save.chapter6,index+1);
     else if(four===5)save.chapter5=Math.max(save.chapter5,index+1);
     else if(four)save.chapter4=Math.max(save.chapter4,index+1);
     else if(relay)save.chapter3=Math.max(save.chapter3,index+1);
     else if(story)save.chapter2=Math.max(save.chapter2,index+1);
+    if(season&&campusRun.extra)save.seasonExtra=campusRun.event;
     fanfare();
   }
   store();
   setTimeout(()=>{
     if(match!==bid)return;
-    const back=season?seasonPage:four===6?chapterSix:four===5?chapterFive:four?chapterFour:relay?chapterThree:story?chapterTwo:()=>studio(index);
-    const box=campusPage(season?termEvent().title:four===6?harborTitle:four===5?skyTitle:four?libraryTitle:relay?relayTitle:story?chapterTitle:tr('自分の机','My desk'),back,win?'win':'lose');
+    const back=season?seasonPage:four===7?chapterSeven:four===6?chapterSix:four===5?chapterFive:four?chapterFour:relay?chapterThree:story?chapterTwo:()=>studio(index);
+    const box=campusPage(season?termEvent().title:four===7?nightTitle:four===6?harborTitle:four===5?skyTitle:four?libraryTitle:relay?relayTitle:story?chapterTitle:tr('自分の机','My desk'),back,win?'win':'lose');
     const next=story&&win&&index<5;
     box.innerHTML=`<div class="chalk"><span class="net-icon">${faceOf('あなた',false,win?'happy':'sad')}</span><div><strong>${win?tr('かち！','Victory!'):tr('まけ…','Defeat')}</strong><i class="coin"></i> +${gain}</div></div>
-      ${win&&story?'<article class="chapter-paper">'+(four===6?harborStories:four===5?skyStories:four?libraryStories:relay?relayStories:echoStories)[index][3]+'</article>':''}
+      ${win&&story?'<article class="chapter-paper">'+(four===7?nightStories:four===6?harborStories:four===5?skyStories:four?libraryStories:relay?relayStories:echoStories)[index][3]+'</article>':''}
       ${season&&win?'<article class="chapter-paper">'+(flagAlready?tr('再挑戦成功！','Cleared again!'):hasMonth?tr('記念旗を獲得！ 教室に飾ったよ。','Pennant earned!'):tr('限定飾りと記念旗を獲得！「自分の教室」で確認しよう。','Monthly decoration and pennant earned!'))+'</article>':''}
       <button class="btn" id="again">${next?tr('次の話へ','Next episode'):tr('もどる','Back')}</button>`;
     $('again').onclick=next?()=>relay?relayPage(index+1,four):echoPage(index+1):back;
     if(!relay&&story&&win&&index===5){$('again').textContent=tr('第3章へ','Play Chapter 3');$('again').onclick=chapterThree}
     if(relay&&!four&&win&&index===5){$('again').textContent=tr('第4章へ','Play Chapter 4');$('again').onclick=chapterFour}
+    if(four===6&&win&&index===5){$('again').textContent=tr('第7章へ','Play Chapter 7');$('again').onclick=chapterSeven}
     if(four===5&&win&&index===5){$('again').textContent=tr('第6章へ','Play Chapter 6');$('again').onclick=chapterSix}
     if(four===true&&win&&index===5){$('again').textContent=tr('第5章へ','Play Chapter 5');$('again').onclick=chapterFive}
   },1100);
@@ -6421,51 +6539,79 @@ function teamTotal(t){
   const red=t.score.filter(v=>v===0).length,blue=t.score.filter(v=>v===1).length;
   return teamName(0)+' '+red+' – '+blue+' '+teamName(1)+' · '+(t.score.includes(null)?tr('もう一方は対戦中','Other game in progress'):red===blue?tr('引き分け','Tie'):teamName(red>blue?0:1)+tr('の勝ち！',' wins!'));
 }
-function racePage(type='race'){
-  const squad=type==='raid4',boss=squad||type==='boss',fan=type==='fan',show=fan||type==='show';
-  const again=()=>racePage(type);
+function circleMenu(privateRoom){
+  const box=clubPage(privateRoom?tr('仲間の部屋','Private room'):tr('夜のフクロウ','Night Owl'));
+  const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+  box.innerHTML=`<section class="club-box circle-settings">
+    <strong>${privateRoom?tr('仲間だけで対戦','Play with friends'):tr('4人で校庭の夜を守ろう','Guard the schoolyard')}</strong>
+    ${privateRoom?`<p>${tr('参加者は同じ番号と種目を選んでね。番号を知っている人は対戦中の名前と得点を観戦できます。','Use the same code and event. Anyone with this code can watch names and scores during play.')}</p>
+    <label>${tr('部屋の番号','Room code')}<input id="circleCode" autocomplete="off" inputmode="numeric" maxlength="6" value="${code}"></label>
+    <label>${tr('種目','Event')}<select id="circleMode"><option value="4">${tr('4人レース','Race · 4')}</option><option value="3">${tr('3人レース','Race · 3')}</option><option value="2">${tr('2人レース','Race · 2')}</option><option value="owl">${tr('夜のフクロウ・4人','Night Owl · 4')}</option><option value="raid4">${tr('黒板ドラゴン・4人','Dragon · 4')}</option><option value="boss">${tr('黒板ドラゴン・2人','Dragon · 2')}</option></select></label>`:''}
+    <div id="owlRules"><p>${tr('全員で3投ずつ。2投目は夜風で−10（最低5）、3投目は40以上なら光の羽で＋20！','Three throws each. Round 2 headwind: −10 (min 5). Round 3: +20 on 40 or higher.')}</p>
+    <label>${tr('難易度','Difficulty')}<select id="owlLevel">${[tr('やさしい','Easy'),tr('ふつう','Normal'),tr('むずかしい','Hard')].map((v,i)=>'<option value="'+i+'" '+(i===1?'selected':'')+'>'+v+' · HP '+[300,390,480][i]+'</option>').join('')}</select></label></div>
+    <button class="btn" id="enterCircle">${privateRoom?tr('この部屋で遊ぶ','Join room'):tr('この難易度で遊ぶ','Choose level')}</button>
+    ${privateRoom?'<button class="btn sub" id="watchCircle">'+tr('観戦する','Spectate')+'</button>':''}</section>`;
+  const mode=$('circleMode');
+  if(mode){mode.onchange=()=>$('owlRules').hidden=mode.value!=='owl';mode.onchange();$('circleCode').onfocus=e=>e.target.select()}
+  function go(watch){
+    const code=$('circleCode')?.value||'',kind=mode?.value||'owl';
+    if(privateRoom&&!/^\d{6}$/.test(code))return toast(tr('6けたの番号を入れてね','Enter six digits'));
+    racePage(watch?'fan':Number(kind)?'sprint':kind,{code,level:+$('owlLevel').value,size:Number(kind)||4,watch});
+  }
+  $('enterCircle').onclick=()=>go(false);
+  if(privateRoom)$('watchCircle').onclick=()=>go(true);
+}
+function racePage(type='race',opts=null){
+  const owl=type==='owl',squad=type==='raid4',boss=owl||squad||type==='boss',fan=type==='fan',show=fan&&!opts||type==='show';
+  const again=()=>racePage(type,opts);
   mode='online';
-  const box=clubPage(squad?tr('4人協力・黒板ドラゴン','Dragon squad'):boss?tr('ふたりで黒板ドラゴン','Chalk Dragon duo'):show?tr('公開・応援カップ','Cheer Cup'):tr('4人同時・出目レース','Four-player race'));
+  const box=clubPage(opts?.code?tr('仲間の部屋 ','Private room ')+opts.code:owl?tr('夜のフクロウ','Night Owl'):squad?tr('4人協力・黒板ドラゴン','Dragon squad'):boss?tr('ふたりで黒板ドラゴン','Chalk Dragon duo'):show?tr('公開・応援カップ','Cheer Cup'):tr('4人同時・出目レース','Four-player race'));
   playScene('race');
   box.innerHTML=`<section class="club-box race">
     <b id="raceState" role="status">${tr('みんなで同時にはじこう','Flick together')}</b>
-    <small>${squad?tr('4人で3投ずつ、合計420点で勝利！ 残り280以下で次の投球が−5、140以下で＋10。','Four players, three throws each. Reach 420! At 280 HP each hit loses 5. At 140 it gains 10.'):boss?tr('2人で3回ずつはじこう。合計210点でドラゴンをたおせ！','Team up for 210 damage in three rounds.'):show?tr('公開大会・名前と得点を観戦者に表示。応援は1人1票、勝敗には影響しないよ。','Public names and scores. Spectators vote once without affecting scores.'):tr('全員10〜60の同じ鉛筆。3回の合計で勝負！ 各回30秒、時間切れは0点。退出後も残った人で続行。レートは変わりません。','Identical 10–60 pencils. Best total of three wins! 30s each, timeout scores zero. Play continues after a withdrawal.')}</small>
+    <small>${owl?tr('2投目は−10、3投目は40以上で＋20','Round 2: −10. Round 3: +20 for 40 or higher'):opts?.watch?tr('進行中の試合を観戦','Watch a match in progress'):squad?tr('4人で3投ずつ、合計420点で勝利！ 残り280以下で次の投球が−5、140以下で＋10。','Four players, three throws each. Reach 420! At 280 HP each hit loses 5. At 140 it gains 10.'):boss?tr('2人で3回ずつはじこう。合計210点でドラゴンをたおせ！','Team up for 210 damage in three rounds.'):show?tr('公開大会・名前と得点を観戦者に表示。応援は1人1票、勝敗には影響しないよ。','Public names and scores. Spectators vote once without affecting scores.'):tr('全員10〜60の同じ鉛筆。3回の合計で勝負！ 各回30秒、時間切れは0点。退出後も残った人で続行。レートは変わりません。','Identical 10–60 pencils. Best total of three wins! 30s each, timeout scores zero. Play continues after a withdrawal.')}</small>
     <div class="race-grid"></div>
     <label>${tr('はじく強さ','Power')} <output>50%</output><input type="range" min="1" max="60" value="30" id="racePower"></label>
-    <button class="btn" id="racePlay">${fan?tr('観戦する','Watch'):boss?tr('仲間をさがす','Find partner'):tr('4人集める','Join race')}</button></section>`;
+    <button class="btn" id="racePlay">${fan?tr('観戦する','Watch'):boss?tr('仲間をさがす','Find partner'):opts?tr('部屋に参加する','Join room'):tr('4人集める','Join race')}</button></section>`;
   const btn=$('racePlay'),power=$('racePower'),msg=$('raceState'),grid=box.querySelector('.race-grid');
   let current,offset=0,sent=false,active=false,anim=0;
-  let tries=0,retryTimer;
+  if(opts){
+    const title=owl?tr('夜のフクロウ','Night Owl'):squad||type==='boss'?tr('黒板ドラゴン','Chalk Dragon'):fan?tr('観戦する','Spectate'):tr('出目レース','Pencil race');
+    const size=type==='boss'?2:opts.size;
+    grid.innerHTML='<div class="race-intro"><b>'+title+(owl?' · HP '+[300,390,480][opts.level]:'')+'</b><small></small></div>';
+    grid.querySelector('small').textContent=fan?tr('試合開始後に観戦できます','Watch once play starts'):tr('参加する人数 ','Players ')+size+tr('人 · 1人3投',' · 3 throws each');
+  }
+  let tries=0,retryTimer,paintTimer;
   if(fan)power.closest('label').hidden=true;
   const meter=document.createElement('div');meter.className='dragon-meter';grid.before(meter);
   function retry(){
-    if(!active||!box.isConnected||net.raceRetry)return;
-    if(tries++>=6){active=false;btn.disabled=false;btn.onclick=again;msg.textContent=tr('再接続できませんでした','Could not reconnect');return}
-    btn.disabled=true;cancelAnimationFrame(anim);net.raceRetry=true;
+    if(!active||!box.isConnected||retryTimer)return;
+    if(tries++>=6){active=false;net.raceRetry=false;btn.disabled=false;btn.textContent=tr('もう一度','Retry');btn.onclick=again;msg.textContent=tr('再接続できませんでした','Could not reconnect');return}
+    btn.disabled=true;cancelAnimationFrame(anim);clearTimeout(paintTimer);net.raceRetry=current.id;
     msg.textContent=tr('試合にもどっています…','Reconnecting…');
     retryTimer=setTimeout(()=>{
-      net.raceRetry=false;
+      retryTimer=null;
       if(box.isConnected&&active)netConnect(()=>{if(box.isConnected&&active)netSend({t:'raceResume',id:current.id})});
     },Math.min(3000,tries*600));
   }
   const pens=[0,1,2,3].map(i=>({...D.PENCILS[i],faces:[10,20,30,40,50,60].map(n=>['atk',n])}));
   power.oninput=()=>box.querySelector('output').textContent=Math.round(power.value/.6)+'%';
-  $('back').onclick=()=>{clearTimeout(retryTimer);net.raceRetry=false;if(active)netSend({t:'cancel'});net.onMsg=null;online()};
+  $('back').onclick=()=>{clearTimeout(retryTimer);clearTimeout(paintTimer);cancelAnimationFrame(anim);net.raceRetry=false;if(active)netSend({t:'cancel'});active=false;net.onMsg=null;opts?circleMenu(!!opts.code):online()};
   const now=()=>Date.now()+offset;
   function launch(w){
-    if(!current?.round||sent||current.done||now()<current.start||now()>current.deadline)return;
-    sent=true;btn.disabled=true;knock(.4);
+    if(!active||net.raceRetry||!net.open||!current?.round||sent||current.done||now()<current.start||now()>=current.deadline)return;
+    sent=true;btn.disabled=true;btn.textContent=tr('送信中…','Sending…');knock(.4);
     netSend({t:'raceThrow',id:current.id,round:current.round,w});
   }
   function join(){
     active=true;btn.disabled=true;msg.textContent=tr('参加中…','Joining…');
-    netConnect(()=>{if(box.isConnected)netSend({t:fan?'audience':'race',type})});
+    netConnect(()=>{if(box.isConnected)netSend(opts?{t:fan?'circleWatch':'circle',type,...opts}:{t:fan?'audience':'race',type})});
   }
   btn.onclick=join;
   function paint(){
     if(!box.isConnected||!active)return;
     const m=current,t=now();
-    const status=!m.round?tr('参加者 ','Players ')+m.names.length+'/'+(boss&&!squad?2:4):m.round+'/3 · '+(t<m.start?tr('開始まで ','Starting in ')+Math.ceil((m.start-t)/1000):tr('残り ','Time ')+Math.max(0,Math.ceil((m.deadline-t)/1000)))+'s';
+    const status=!m.round?tr('参加者 ','Players ')+m.names.length+'/'+(m.size||(type==='boss'?2:4)):m.round+'/3 · '+(t<m.start?tr('開始まで ','Starting in ')+Math.ceil((m.start-t)/1000):tr('残り ','Time ')+Math.max(0,Math.ceil((m.deadline-t)/1000)))+'s';
     if(msg.textContent!==status)msg.textContent=status;
     if(m.round){
       btn.disabled=fan||sent||t<m.start||t>=m.deadline;
@@ -6475,7 +6621,8 @@ function racePage(type='race'){
         if(l.launch&&!cv.body){cv.body=E.openingBody(l,pens[i].faces);cv.ticks=0}
         if(cv.stop&&cv.drawn)return;
         const b=cv.body;
-        if(b)while(!cv.stop&&cv.ticks<Math.min(28800,(t-l.launch.time)*E.OPENING_SPEED/(1000*P.H))){
+        const ticks=!l.launch?0:l.score!=null?28800:Math.min(28800,Math.floor((t-l.launch.time)*E.OPENING_SPEED/(1000*P.H)));
+        if(b)while(!cv.stop&&cv.ticks<ticks){
           cv.stop=P.tick(b,E.STAGE);cv.ticks++;
         }
         g.setTransform(1,0,0,1,0,0);g.fillStyle='#efc386';g.fillRect(0,0,360,192);
@@ -6484,52 +6631,94 @@ function racePage(type='race'){
         cv.drawn=true;
       });
     }
-    if(!m.round||!m.lanes.some(x=>x.launch&&x.score==null))setTimeout(()=>{if(current===m&&active&&box.isConnected)anim=requestAnimationFrame(paint)},200);
-    else anim=requestAnimationFrame(paint);
+    if(!m.round)return;
+    if(m.lanes.some(x=>x.launch&&x.score==null))anim=requestAnimationFrame(paint);
+    else if(t<m.deadline){
+      const left=(t<m.start?m.start:m.deadline)-t;
+      paintTimer=setTimeout(()=>{if(current===m&&active&&box.isConnected)anim=requestAnimationFrame(paint)},left%1000||1000);
+    }
   }
   net.onMsg=m=>{
     if(!box.isConnected)return;
     if(active&&!fan&&current?.round&&!current.done&&m.t==='closed')return retry();
     if(m.t==='error'&&net.ws?.readyState===3&&active&&current?.round&&!fan)return;
     if(['error','closed'].includes(m.t)){
-      active=false;cancelAnimationFrame(anim);msg.textContent=m.msg||tr('接続が切れました','Disconnected');
+      active=false;net.raceRetry=false;clearTimeout(retryTimer);clearTimeout(paintTimer);cancelAnimationFrame(anim);msg.textContent=m.msg||tr('接続が切れました','Disconnected');
       btn.textContent=tr('もう一度','Retry');btn.disabled=false;btn.onclick=again;return;
     }
     if(m.t!=='raceBoard')return;
-    cancelAnimationFrame(anim);
+    cancelAnimationFrame(anim);clearTimeout(paintTimer);
+    const rebuild=!m.round||m.done||current?.id!==m.id||current?.round!==m.round||current?.seat!==m.seat||!!net.raceRetry;
+    if(rebuild)sent=false;
+    net.raceRetry=false;
     if(current?.round!==m.round){sent=false;tone(784,.16,'triangle',.08,1046)}
     offset=m.now-Date.now();current=m;
     tries=0;
     const remaining=Math.max(0,m.target-m.scores.reduce((a,b)=>a+b,0));
-    if(boss)meter.innerHTML='<b>🐉 '+(squad?['','Ⅰ ','Ⅱ −5 ','Ⅲ +10 '][m.phase]:'')+tr('黒板ドラゴン','Chalk Dragon')+'　HP '+remaining+' / '+m.target+'</b><progress max="'+m.target+'" value="'+remaining+'"></progress>';
+    if(boss||m.target)meter.innerHTML='<b>'+(m.type==='owl'?'🦉 '+tr('夜のフクロウ','Night Owl')+['','',' −10',' 40↑ +20'][m.round||1]:'🐉 '+(squad?['','Ⅰ ','Ⅱ −5 ','Ⅲ +10 '][m.phase]:'')+tr('黒板ドラゴン','Chalk Dragon'))+' <span style="white-space:nowrap">HP '+remaining+' / '+m.target+'</span></b><progress max="'+m.target+'" value="'+remaining+'"></progress>';
     const alive=m.scores.filter((_,i)=>!m.left?.[i]),top=Math.max(...alive);
-    if(m.round&&!fan)sent=!!m.lanes[m.seat].launch||m.lanes[m.seat].score!==null;
-    grid.innerHTML=m.names.map((name,i)=>`<div class="${i===m.seat?'mine':''}"><b translate="no">${i===m.seat?'★ ':''}${m.left?.[i]?tr('退出','Left'):esc(name)}${m.away?.[i]?' …':''}</b>
+    if(m.round&&!fan)sent=sent||!!m.lanes[m.seat].launch||m.lanes[m.seat].score!==null;
+    // Keep pointer capture and physics state while other lanes change.
+    if(rebuild)grid.innerHTML=m.names.map((_,i)=>`<div class="${i===m.seat?'mine':''}"><b translate="no"></b>
       ${m.round?'<canvas width="360" height="192"></canvas>':''}
-      <small>${m.left?.[i]?'—':m.done&&!boss?'#'+(1+alive.filter(s=>s>m.scores[i]).length):m.lanes?.[i]?.score!=null?'+'+m.lanes[i].score:'…'}　${m.scores[i]} pt</small>${show?'<button class="club-chip" data-cheer="'+i+'" '+(m.left?.[i]||!fan||m.done||m.voted?'disabled':'')+'>♥ '+m.cheers[i]+'</button>':''}</div>`).join('');
-    for(const b of grid.querySelectorAll('[data-cheer]:enabled'))b.onclick=()=>netSend({t:'applause',id:m.id,seat:+b.dataset.cheer});
+      <small></small>${show?'<button class="club-chip" data-cheer="'+i+'"></button>':''}</div>`).join('');
+    m.names.forEach((name,i)=>{
+      const row=grid.children[i],label=row.querySelector('b'),points=row.querySelector('small');
+      const title=(i===m.seat?'★ ':'')+(m.left?.[i]?tr('退出','Left'):name)+(m.away?.[i]?' …':'');
+      const value=m.left?.[i]?'—':m.done&&!m.target?'#'+(1+alive.filter(s=>s>m.scores[i]).length):m.lanes?.[i]?.score!=null?'+'+m.lanes[i].score:'…';
+      const text=value+'　'+m.scores[i]+' pt';
+      if(label.textContent!==title)label.textContent=title;
+      if(points.textContent!==text)points.textContent=text;
+      if(show){
+        const cheer=row.querySelector('[data-cheer]');
+        cheer.disabled=!!(m.left?.[i]||!fan||m.done||m.voted);
+        cheer.textContent='♥ '+m.cheers[i];
+        if(rebuild)cheer.onclick=()=>netSend({t:'applause',id:m.id,seat:i});
+      }
+    });
     if(m.done){
       active=false;power.closest('label').hidden=true;
-      box.querySelector('section>small').textContent=boss?tr('合計ダメージ','Combined damage')+' '+m.scores.reduce((a,b)=>a+b,0):show&&Math.max(...m.cheers)?tr('応援賞 ♥ ','Crowd favorite ♥ ')+m.names.filter((_,i)=>m.cheers[i]===Math.max(...m.cheers)).join(' · '):tr('3投の合計 · 最終順位','Three throws · Final standings');
+      $('sheet').scrollTop=0;
+      box.querySelector('section>small').textContent=m.target?tr('合計ダメージ','Combined damage')+' '+m.scores.reduce((a,b)=>a+b,0):show&&Math.max(...m.cheers)?tr('応援賞 ♥ ','Crowd favorite ♥ ')+m.names.filter((_,i)=>m.cheers[i]===Math.max(...m.cheers)).join(' · '):tr('3投の合計 · 最終順位','Three throws · Final standings');
       grid.querySelectorAll('canvas').forEach((cv,i)=>{
         const g=cv.getContext('2d');g.fillStyle='#efc386';g.fillRect(0,0,360,192);
         const lane=m.lanes[i],faces=pens[i].faces;
-        if(!lane.launch||!lane.score){cv.hidden=true;return}
+        if(!lane.launch||!lane.score){cv.hidden=true;
+          const note=document.createElement('div');note.className='away-note';
+          note.textContent=m.left?.[i]?tr('途中退出','Left match'):tr('時間切れ','Time up');cv.after(note);return}
         // The dragon changes damage, but the pencil still shows its original face.
         const stopped=E.rollOut(E.openingBody(lane,faces),E.STAGE,[],()=>{});
         const angle=P.sOf(faces.length);
         drawPencil(pens[i],95,Math.round(stopped.th/angle)*angle,1,1,0,0,g,180);
       });
-      msg.textContent=boss?(remaining?tr('あと少し！','Try again!'):tr('討伐成功！','Boss defeated!')):tr('優勝　','Winner · ')+m.names.filter((_,i)=>!m.left?.[i]&&m.scores[i]===top).join(' · ');
+      msg.textContent=m.target?(remaining?tr('あと少し！','Try again!'):tr('討伐成功！','Boss defeated!')):tr('優勝　','Winner · ')+m.names.filter((_,i)=>!m.left?.[i]&&m.scores[i]===top).join(' · ');
       btn.textContent=tr('もう一度','Again');btn.disabled=false;btn.onclick=again;
-      if(boss?!remaining:m.scores[m.seat]===top)fanfare();return;
+      if(!fan&&(m.target?!remaining:m.scores[m.seat]===top))fanfare();return;
     }
-    if(fan){btn.textContent=tr('♥ で応援しよう','Tap ♥ to cheer');btn.disabled=true;paint();return}
+    if(fan){btn.textContent=opts?tr('観戦中','Watching'):tr('♥ で応援しよう','Tap ♥ to cheer');btn.disabled=true;paint();return}
     if(m.round){
-      btn.textContent=tr('はじく！','Flick!');btn.onclick=()=>launch(+power.value);
-      const mine=grid.querySelector('.mine canvas');let start;
-      mine.onpointerdown=e=>{start=e.clientY;mine.setPointerCapture(e.pointerId)};
-      mine.onpointerup=e=>{if(start-e.clientY>4)launch(Math.min(60,Math.round((start-e.clientY)*60/mine.clientHeight)))};
+      const own=m.lanes[m.seat],waiting=m.lanes.filter(l=>l.score==null&&!l.launch).length;
+      if(!sent)btn.textContent=tr('はじく！','Flick!');
+      else if(!own.launch&&own.score==null)btn.textContent=tr('送信中…','Sending…');
+      else if(own.score==null)btn.textContent=tr('転がっています','Rolling…');
+      else if(waiting)btn.textContent=tr('投球待ち あと'+waiting+'人','Waiting for '+waiting+' to flick');
+      else if(m.lanes.some(l=>l.score==null))btn.textContent=tr('ほかの鉛筆が転がっています','Other pencils rolling…');
+      else btn.textContent=tr('全員の得点が確定！','Scores confirmed!');
+      btn.onclick=()=>launch(+power.value);
+      if(rebuild){
+        const mine=grid.querySelector('.mine canvas');
+        let drag;
+        mine.onpointerdown=e=>{
+          if(btn.disabled||drag)return;
+          drag={y:e.clientY,id:e.pointerId};mine.setPointerCapture(e.pointerId);
+        };
+        mine.onpointercancel=mine.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+        mine.onpointerup=e=>{
+          if(drag?.id!==e.pointerId)return;
+          const dy=drag.y-e.clientY;drag=null;
+          if(dy>4)launch(Math.min(60,Math.max(1,Math.round(dy*60/mine.clientHeight))));
+        };
+      }
     }
     paint();
   };
@@ -6543,6 +6732,11 @@ function openCup(back=online){
       ${r.top.map(p=>'<div class="club-line '+(p.me?'my-school':'')+'"><b>#'+p.rank+'</b><span translate="no">'+esc(p.name)+'</span><b>'+p.points+' pt</b></div>').join('')||tr('今週の最初の1勝を目指そう！','Get the first win!')}</article>
       <button class="btn" id="openRanked">${tr('レート戦に参加','Play ranked')}</button>`;
     $('openRanked').onclick=()=>{mode='online';net.seek={t:'queue'};pick(0,[])};
+    const invitation=document.createElement('article');invitation.className='club-box';
+    invitation.innerHTML='<b>'+tr('週末の全国杯','Weekend Nationals')+'</b><p>'+tr('毎週金〜日曜（日本時間）。4人の勝ち抜き戦で2勝すると「全国の王冠」フレーム！ 引き分けは後攻が勝ち。','Fri–Sun JST. Win a four-player bracket to earn the national crown. Ties go to the second player.')+'</p><button class="btn sub" id="nationalEntry">'+tr('全国杯へ','Enter Nationals')+'</button>';
+    box.append(invitation);
+    $('nationalEntry').disabled=!net.me?.national;
+    $('nationalEntry').onclick=()=>{mode='online';net.seek={t:'cup',national:true};pick(0,[])};
   },()=>openCup(back));
 }
 function teamPage(){
@@ -6571,6 +6765,7 @@ function campusHome(){
       <button id="libraryHome" ${save.chapter3<6?'disabled':''}><b>Ⅳ</b><span>${tr('第4章','Chapter 4')}<small>${save.chapter3<6?tr('第3章クリアで開放','Finish Ch. 3'):libraryTitle}</small></span></button>
       <button id="skyHome" ${save.chapter4<6?'disabled':''}><b>Ⅴ</b><span>${tr('第5章','Chapter 5')}<small>${save.chapter4<6?tr('第4章クリアで開放','Finish Ch. 4'):skyTitle}</small></span></button>
       <button id="harborHome" ${save.chapter5<6?'disabled':''}><b>Ⅵ</b><span>${tr('第6章','Chapter 6')}<small>${save.chapter5<6?tr('第5章クリアで開放','Finish Ch. 5'):harborTitle}</small></span></button>
+      <button id="nightHome" ${save.chapter6<6?'disabled':''}><b>Ⅶ</b><span>${tr('第7章','Chapter 7')}<small>${save.chapter6<6?tr('第6章クリアで開放','Finish Ch. 6'):nightTitle}</small></span></button>
       <button id="seasonHome"><b>⚑</b><span>${tr('季節の挑戦','Seasonal')}<small>${termEvent().title}</small></span></button>
       <button id="roomHome"><b>♜</b><span>${tr('自分の教室','My classroom')}<small>${tr('記録・模様替え','Trophies & decor')}</small></span></button>
       <button id="supplyHome"><b>✎</b><span>${tr('文房具店','Stationery')}<small>${tr('キャップ合成','Cap crafting')}</small></span></button>
@@ -6594,6 +6789,7 @@ function campusHome(){
   $('libraryHome').onclick=chapterFour;$('cupSolo').onclick=()=>openCup(campusHome);
   $('skyHome').onclick=chapterFive;$('survive').onclick=()=>survival(0);
   $('harborHome').onclick=chapterSix;$('seasonHome').onclick=seasonPage;
+  $('nightHome').onclick=chapterSeven;
   $('roomHome').onclick=()=>classroom(campusHome);$('supplyHome').onclick=()=>supplies(campusHome);
   $('shopHome').onclick=()=>shopPage();$('raidHome').onclick=raidPage;$('schoolHome').onclick=()=>schoolPage();
   $('festivalHome').onclick=()=>festivalPage(campusHome);
@@ -6630,6 +6826,7 @@ function campusBack(){
   const r=campusRun;
   if(r.kind==='survival')return campusHome();
   if(r.kind==='harbor')return relayPage(r.index,6);
+  if(r.kind==='night')return relayPage(r.index,7);
   if(r.kind==='season')return seasonPage();
   if(r.kind==='sky')return relayPage(r.index,5);
   if(r.kind==='studio')return studio(r.index);
@@ -6861,7 +7058,8 @@ function xpSpark(id){
 function newsPage(back=menu){
   const box=clubPage('お知らせ');$('back').onclick=back;
   save.newsRead=APP_VERSION;store();
-  box.innerHTML=`<article class="chalk">${campusIcon}<div><small>${tr('アップデート','Update')} v${APP_VERSION}</small><strong>${tr('潮風小に挑戦！','Sea Breeze School')}</strong></div></article>
+  box.innerHTML=`<article class="chalk">${campusIcon}<div><small>${tr('アップデート','Update')} v${APP_VERSION}</small><strong>${tr('星見小に挑戦！','The missing stars')}</strong></div></article>
+    <article class="club-box"><b>${tr('第7章','Chapter 7')} · ${nightTitle}</b><p>${tr('潮風小をクリアして、消えた星座の謎を解こう。','Finish Sea Breeze School and uncover the mystery behind the stars.')}</p></article>
     <article class="club-box"><b>${tr('第6章と伝説の鉛筆','Chapter 6 & the legendary pencil')}</b><p>${tr('第5章をクリアしたら潮風小へ。6人のライバルに勝って「金のコンパス」を手に入れよう！','Finish Chapter 5, then beat six new rivals to earn the Golden Compass!')}</p><button id="newsSchool" class="club-chip main">${tr('放課後の学校へ','Visit school')}</button></article>
     <article class="club-box"><b>${tr('4人でボスに挑戦','Four-player co-op')}</b><p>${tr('ボスは合計点で強さが変わるよ。仲間と3回ずつ投げて、420点をめざそう！','Work together to score 420 in three rounds. The boss changes with your score!')}</p><button id="newsOnline" class="club-chip main">${tr('オンライン対戦へ','Play online')}</button></article>
     <article class="club-box"><b>${tr('新しい文房具店','Stationery shop')}</b><p>${tr('ダブったキャップの素材を3個集めると、鉛筆の飾りが作れるよ。','Combine three duplicate parts for a pencil decoration.')}</p><button id="newsShop" class="club-chip main">${tr('文房具店へ','Visit shop')}</button></article>
@@ -6887,8 +7085,8 @@ function rankGuide(){
   const box=clubPage('ランクとレート'),m=net.me;
   const i=RULES.rankOf(m.rating),next=RULES.ranks[i+1];
   box.innerHTML=`<div class="club-box">${rankSeal(m.rating)}<h3>レート ${m.rating}</h3>
-    <p>${next?next[0]+'まで あと '+(next[1]-m.rating):'最高ランクに到達！'}</p>
-    <small>通算レートで決まります。境目をこえると昇格、下回ると降格。シーズンが変わってもランクは続きます。</small></div>
+    <p>${next?next[0]+'まで あと '+(next[1]-m.rating):'最高ランクに到達！'}</p>${i?'<small>'+tr('降格保護','Shield')+' · '+(m.safeTier&(1<<i)?tr('使用済み','Used'):tr('有効','Ready'))+'</small>':''}
+    <small>${tr('次のランクまであと16以内で最後まで戦って勝てば昇格。各ランクで初めて完走負けで境目を下回る時は降格を1回防ぎます。ゴールド以上で勝つと限定フレーム！','Within 16 points, a completed win secures promotion. One shield per tier on a completed loss. Win at Gold or above to unlock a frame.')}</small></div>
     <div class="club-box">${RULES.ranks.map((r,n)=>'<div class="club-line">'+rankSeal(r[1])+'<span>'+r[1]+' 〜</span><b>'+(n===i?'いまここ':'')+'</b></div>').join('')}</div>`;
 }
 function matchReport(box,r){
@@ -6949,7 +7147,7 @@ function nextCup(){
 function cupResult(el,m){
   const final=m.round===2,won=m.winner,c=net.cup||m.cup;
   const b=el.querySelector('#again');
-  el.querySelector('h1').textContent=won?(final?'優勝！':'決勝進出！'):final?'準優勝！':'準決勝 終了';
+  el.querySelector('h1').textContent=won?(final?c.national?tr('全国杯 優勝！','National champion!'):'優勝！':'決勝進出！'):final?'準優勝！':'準決勝 終了';
   if(!final)c.winners[m.round]=won?c.slot:(c.slot^1);
   else {c.done=true;c.champion=won?c.slot:c.winners.find(x=>x!==c.slot)}
   b.parentElement.insertAdjacentHTML('beforebegin',bracket(c));
@@ -7075,7 +7273,7 @@ async function rewardsPage(selected='day'){
           if(save.cloud!==c||staleTab||save.net.id!==ticket.id)throw Error('tab');
           const next={...save,pendingGift:null,medals:c?r.medals:save.medals+r.amount};
           if(c)next.cloud={rev:r.rev,at:r.at,dirty:false};
-          if(r.star){next.earned=[...(save.earned||[false,false,false]).slice(0,3),true];next.awardId=save.net.id}
+          if(r.star){next.earned=[...(save.earned||[false,false,false]).slice(0,3),true,...(save.earned||[]).slice(4)];next.awardId=save.net.id}
           persistCloud(next);fanfare();toast('メダル ＋'+r.amount+'！');
           if(box.isConnected)rewardsPage(selected);
         }catch(e){
@@ -7161,7 +7359,7 @@ function replayMovie(box,cv,info,restart,refresh){
     if(url)URL.revokeObjectURL(url);
     url=null;links.replaceChildren();
     btn.textContent=tr('動画をつくる','Create video');
-    status.textContent=tr('最初から無音で録画します。画面を開いたままにしてね。','Records from the start without sound. Keep this screen open.');
+    status.textContent=tr('最初から等速・無音で録画します。画面を開いたままにしてね。','Records at normal speed without sound. Keep this screen open.');
   }
   function cancel(){
     const r=recorder;recorder=null;
@@ -7213,7 +7411,11 @@ function replayMovie(box,cv,info,restart,refresh){
     }catch(e){stream?.getTracks().forEach(t=>t.stop());fail()}
   };
   return {
-    update(ready){btn.disabled=!ready;return !!recorder},
+    update(ready){
+      btn.disabled=!ready;
+      for(const button of box.querySelectorAll('[data-rate]'))button.disabled=!!recorder;
+      return !!recorder;
+    },
     tick(done){if(recorder?.state==='recording'){paint();if(done)recorder.stop()}},
     dispose:cancel
   };
@@ -7237,7 +7439,7 @@ function theater(peer,replay){
   let rate=1,tape=null;
   if(!live){
     const bar=document.createElement('div');bar.className='v21-tools';
-    for(const n of [.25,.5,1]){
+    for(const n of [.25,.5,1,1.5,2]){
       const b=document.createElement('button');b.textContent=n+'×';b.dataset.rate=n;b.setAttribute('aria-pressed',n===1);
       b.onclick=()=>{rate=n;for(const opt of bar.querySelectorAll('[data-rate]'))opt.setAttribute('aria-pressed',b===opt)};bar.append(b);
     }
@@ -7326,7 +7528,7 @@ function theater(peer,replay){
   let last=performance.now();
   function animate(now){
     if(!cv.isConnected){movie?.dispose();return}
-    const dt=Math.min(60,now-last)*rate;last=now;
+    const dt=Math.min(60,now-last)*(seek.disabled?1:rate);last=now;
     const f=frames[index];
     if(!paused&&f){
       if(!settled){
@@ -7657,6 +7859,7 @@ function online() {
     <div class="club-split"><button class="btn" id="onRace">${tr('4人同時レース','4-player race')}</button><button class="btn sub" id="onOpen">${tr('全国大会・個人','National Open')}</button></div>
     <div class="club-split"><button class="btn" id="onDragon">${tr('2人協力ボス','Duo boss')}</button><button class="btn sub" id="onFair">${tr('部活・人気投票','Clubs & voting')}</button></div>
     <button class="btn sub" id="onSquad">${tr('4人協力・黒板ドラゴン','Dragon squad · 4 players')}</button>
+    <div class="club-split"><button class="btn" id="onOwl" disabled>${tr('4人協力・夜のフクロウ','Night Owl · 4')}</button><button class="btn sub" id="onCircle" disabled>${tr('仲間の部屋','Private room')}</button></div>
     <div class="club-split"><button class="btn" id="onShow">${tr('応援カップ','Cheer Cup')}</button><button class="btn sub" id="onFans">${tr('観戦・応援','Watch & cheer')}</button></div>
     <button class="btn sub" id="onR" disabled><i class="bk" style="background:#5a6270">${ART.menu('key')}</i>あいことばで友だちと対戦</button>
     <div class="club-split"><button class="btn sub" id="onFriends" disabled>フレンド</button><button class="btn sub" id="onStats" disabled>戦績・実績</button></div>
@@ -7678,6 +7881,7 @@ function online() {
   $('onRace').onclick=()=>racePage();$('onOpen').onclick=()=>openCup();
   $('onDragon').onclick=()=>racePage('boss');$('onShow').onclick=()=>racePage('show');$('onFans').onclick=()=>racePage('fan');
   $('onSquad').onclick=()=>racePage('raid4');
+  $('onOwl').onclick=()=>circleMenu(false);$('onCircle').onclick=()=>circleMenu(true);
   $('onFair').onclick=fairPage;
   if(net.cup)$('onCup').textContent=net.cup.done?'大会の結果':'決勝に進む';
   $('onGifts').onclick=rewardsPage;
@@ -7692,6 +7896,9 @@ function online() {
     $('onFestival').disabled=$('onFriends').disabled=$('onStats').disabled=$('onGifts').disabled=false;
     $('onCup').disabled=$('onTier').disabled=false;
     $('onTeam').disabled=$('onSchool').disabled=false;
+    $('onOwl').disabled=$('onCircle').disabled=!net.me?.rules22;
+    const target=RULES.ranks[RULES.rankOf(net.me.rating)+1];
+    if(target&&target[1]-net.me.rating<=16)$('onQ').querySelector('small').textContent=tr('昇格戦 · あと ','Promotion · ')+(target[1]-net.me.rating)+' pt';
     clubCall('rewards',{version:19}).then(r=>{if(card.isConnected&&r.gifts.some(g=>g.done>=g.goal&&!g.claimed))$('onGifts').classList.add('has-reward')}).catch(()=>{});
     clubCall('friends').then(r=>{if(card.isConnected&&r.people.some(p=>p.invite||p.status==='received'))$('onFriends').textContent='フレンド ●'}).catch(()=>{});
     if(inputType==='pad')el.querySelector('#onQ').focus();
@@ -7750,7 +7957,7 @@ function onlineSeek(ps) {
     <div class="list"><button class="btn sub" id="cancel">やめる</button></div>`);
   el.classList.add('match-wait');
   const friend=net.seek?.t==='friend';
-  if(net.seek?.t==='cup'){el.querySelector('h2').textContent='放課後カップ';$('wmsg').textContent='大会にエントリー中…'}
+  if(net.seek?.t==='cup'){el.querySelector('h2').textContent=net.seek.national?tr('全国杯','Nationals'):'放課後カップ';$('wmsg').textContent='大会にエントリー中…'}
   if(net.seek?.t==='team'){el.querySelector('h2').textContent='2 vs 2　'+net.seek.code;$('wmsg').textContent=tr('参加中…','Joining…')}
   if(net.seek?.t==='raid'){el.querySelector('h2').textContent=bossNames[net.seek.which];$('wmsg').textContent=tr('ボスの机を準備中…','Preparing raid…')}
   if(friend){el.querySelector('h2').textContent=net.seek.invite?'招待に参加中':'フレンドを招待中';$('wmsg').textContent='接続しています…'}
@@ -7920,6 +8127,7 @@ function onlineSheet(win) {
   else if(m?.raid)rate=tr('今週の協力ボス','Weekly raid')+' · '+bossNames[m.raid.which];
   else if(m?.team)rate=teamName(m.team.slot)+tr(' ・ 個人戦の結果',' · Your result');
   else if(m?.rated)rate=rankSeal(m.rating,m.delta)+' '+rate;
+  if(m?.defended)rate+=' · '+tr('降格を防いだ！','Shield used!');
   const why = m && m.reason && m.reason !== 'done' ? `<p>${onlineReason(m)}</p>` : '';
   const title = win === null ? 'ひきわけ' : win ? 'かち！' : 'まけ…';
   const el = overlay(`<h1 class="res ${win ? 'win' : 'lose'}"><span class="net-icon">${faceOf('あなた',false,win===null?'focus':win?'happy':'sad')}</span> ${title}</h1><p class="res-opponent">${mt.opp ? netIcon(mt.opp) + 'vs ' + esc(mt.opp.name) + (mt.bot ? '（れんしゅう相手）' : '') : ''}</p>${why}<p class="medalGet">${rate}</p><p class="medalGet"><i class="coin"></i> ${m?.noReward?tr('短時間の途中終了が続いたため報酬なし','Repeat forfeits · no reward'):m?.reason==='invalid'||m?.raid&&m.reason!=='done'?tr('未完了・報酬なし','No reward'):m?.settled?'受け取り済み':m?'メダル +'+(win?40:10):'報酬を確認中'}（いま ${save.medals}）</p>
@@ -8236,7 +8444,7 @@ function whoMenu(p, back) {
   el.querySelector('#back').onclick = () => { net.onMsg = null; back(); };
 }
 // ---------- せってい ----------
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
 // Device linking is separate from the six-character private match code.
 function cloudDate(at){
@@ -8542,8 +8750,10 @@ function mergePlan(remote,rebase){
   merged.chapter4=Math.max(here.chapter4,there.chapter4);
   merged.chapter5=Math.max(here.chapter5,there.chapter5);
   merged.chapter6=Math.max(here.chapter6,there.chapter6);merged.runBest=Math.max(here.runBest,there.runBest);
+  merged.chapter7=Math.max(here.chapter7||0,there.chapter7||0);
   merged.months=here.months|there.months;
   for(const k of ['roomStyle','monthCap','penStyle','goldBand','legs','shoes','forms','ornament','showcase','season'])merged[k]=choose(home[k],here[k],there[k],k);
+  merged.seasonExtra=here.seasonExtra>there.seasonExtra?here.seasonExtra:there.seasonExtra;
   merged.parts=there.parts;merged.decor=there.decor;
   merged.bossStars=here.bossStars|there.bossStars;
   merged.bossClear=Math.max(here.bossClear,there.bossClear);
@@ -8750,7 +8960,7 @@ function classroom(back=settings,selected=''){
   [tr('なし','None'),...capNames].forEach((name,i)=>{if(!i||save.months&(1<<i))buttons(row,name,monthColors[i-1]||'#988470',i===monthCap(),()=>save.monthCap=i)});
   const list=exhibitPens(),p=list.find(x=>x.id===save.showcase)||list[0];
   const stand=document.createElement('section');stand.className='v21-stage';
-  const awards=[save.chapter===6&&tr('♛ 第1章','♛ Ch.1'),save.chapter6===6&&tr('★ 潮風小','★ Harbor'),save.runBest>0&&tr('♜ 連勝 ','♜ Streak ')+save.runBest,save.season&&'⚑ '+save.season].filter(Boolean);
+  const awards=[save.seasonExtra===termEvent().id&&tr('★ 今月の特別戦','★ Monthly challenge'),save.chapter7===7&&tr("✦ 夜空の番人","✦ Stargazer"),save.chapter===6&&tr('♛ 第1章','♛ Ch.1'),save.chapter6===6&&tr('★ 潮風小','★ Harbor'),save.runBest>0&&tr('♜ 連勝 ','♜ Streak ')+save.runBest,save.season&&'⚑ '+save.season].filter(Boolean);
   stand.innerHTML='<strong>'+faceOf('あなた',false,'happy')+' '+esc(myName())+tr('の教室',' · Classroom')+'</strong><div class="v21-awards">'+(awards.length?awards.map(t=>'<span>'+t+'</span>').join(''):tr('勝ち抜きで初勝利して飾ろう！','Win a survival match for your first trophy!'))+'</div>';
   if(p){stand.append(pencilThumb(dressed(p)));const name=document.createElement('strong');name.textContent=p.name;stand.append(name)}
   const shelf=document.createElement('article');shelf.className='v21-card';shelf.innerHTML='<b>'+tr('展示する鉛筆','Display pencil')+'</b>';
@@ -9161,6 +9371,7 @@ function showGot(el, { c, dup }) {
   g.style.setProperty('--rc', ['#7ab8e8', '#7ab8e8', '#c48af0', '#ffcf3a'][c.rarity]);
   el.classList.add('gwin' + c.rarity);
   el.querySelector('#gres').appendChild(g);
+  if(c.rarity>=2)paperStars(g.querySelector('.gbig')||g,c.rarity===3?16:8);
 }
 
 function book() {
@@ -9967,7 +10178,7 @@ function playerCard(){
   let legs=save.legs??5,shoes=save.shoes??1;
   const best=[...save.owned,...(save.custom||[]).map(p=>p.id)].sort((a,b)=>xpOf(b).uses-xpOf(a).uses)[0];
   box.innerHTML=`<article class="club-box uniform"><div id="fullView"></div><div><b translate="no">${esc(myName())}</b>
-    <p>${tr('相棒','Partner')} · <span translate="no">${esc(playerPen(best)?.name||'')}</span></p><small>${xpOf(best).uses} ${tr('戦','games')} · ${tr('物語','Story')} ${save.chapter+save.chapter2+save.chapter3+save.chapter4+save.chapter5+save.chapter6}/36</small></div>
+    <p>${tr('相棒','Partner')} · <span translate="no">${esc(playerPen(best)?.name||'')}</span></p><small>${xpOf(best).uses} ${tr('戦','games')} · ${tr('物語','Story')} ${save.chapter+save.chapter2+save.chapter3+save.chapter4+save.chapter5+save.chapter6+Math.min(6,save.chapter7)}/42</small></div>
     <button class="club-chip" id="headEdit">${tr('顔と上着を変える','Face & top')}</button></article>
     <article class="club-box"><small>${tr('ボトムと靴はこの端末のプロフィールに表示します。','Bottoms and shoes appear on this local profile.')}</small>
     ${[tr('ボトム','Bottoms'),tr('くつ','Shoes')].map((s,i)=>'<b>'+s+'</b><div class="uniform-colors">'+portraitParts[6][1].map((c,j)=>'<button aria-label="'+s+' '+(j+1)+'" data-part="'+i+'" data-shade="'+j+'" style="background:'+c+'"></button>').join('')+'</div>').join('')}</article>
@@ -10024,6 +10235,12 @@ function editPencil(orig,recipe) {
     <div class="faces" id="mkFaces"></div>
     <p class="rule">${AI('bulb', '#ffe066')}強い面ほど ●（ポイント）を使う。ミスの面を入れると ● がふえる</p>
     <button class="btn sub mkauto" id="mkAuto"><i class="bk" style="background:#5a6270">${ART.menu('dice')}</i>おまかせで 面をきめる</button>
+    <section id="mkCompare" class="mk-compare">
+      <strong>${tr('構成をくらべる','Compare builds')}</strong><div id="mkMetrics" aria-live="polite"></div>
+      <small>${tr('各面が同じ確率で出るときの目安。すいとりは半分回復。補正・キャップ効果を除く。','Equal odds per face. Drain heals half. Excludes modifiers and caps.')}</small>
+      <div class="v21-tools">${[tr('攻撃','Attack'),tr('バランス','Balanced'),tr('回復','Recovery')].map((label,i)=>'<button type="button" data-build="'+i+'">'+label+'</button>').join('')}</div>
+      <button type="button" class="club-chip" id="undoBuild" disabled>${tr('面を元に戻す','Undo faces')}</button>
+    </section>
     </div><div class="shape-column"><p class="capttl">えんぴつの形</p>
     <div class="shapes" id="mkShape"></div>
     <fieldset class="mk-hp" aria-describedby="mkHpHelp">
@@ -10078,6 +10295,33 @@ function editPencil(orig,recipe) {
   };
   mk.go = goStep;
   el.querySelectorAll('.mktabs button').forEach((b) => { b.onclick = () => goStep(+b.dataset.t); });
+  const baseFaces=p.faces.map(f=>f.slice());
+  let undoFaces;
+  const baseHeal=faces=>faces.reduce((s,[k,n])=>s+(k==='heal'?n:k==='drain'?Math.ceil(n/2):0),0);
+  const mean=faces=>faces.reduce((sum,[k,v])=>sum+(['atk','crit','drain'].includes(k)?v:0),0)/faces.length;
+  $('undoBuild').onclick=()=>{if(undoFaces){p.faces=undoFaces;undoFaces=null;paint()}};
+  for(const button of el.querySelectorAll('[data-build]'))button.onclick=()=>{
+    const strategy=+button.dataset.build;
+    const options=RULES.FACE_OPTS.filter(([k])=>!RULES.isTrigger(k));
+    const trigger=RULES.capOf(p.cap).trigger;
+    const rng=E.mulberry32(827+strategy);
+    let best=null,score=-Infinity;
+    for(let i=0;i<1800;i++){
+      let faces=p.faces.map((_,j)=>trigger&&j===0?[trigger,0]:options[Math.floor(rng()*options.length)].slice(0,2));
+      // Include a high-impact template even when random draws seldom meet the miss requirement.
+      if(strategy===0&&i<256){
+        faces=[...(trigger?[[trigger,0]]:[]),['crit',60],['miss',0],['miss',0]];
+        for(let num=i;faces.length<p.faces.length;num=Math.floor(num/4))faces.push(['atk',10*(1+num%4)]);
+      }
+      if(!RULES.check(faces,p.cap,p.hp).ok)continue;
+      const heal=baseHeal(faces);
+      const burst=Math.max(0,...faces.map(([k,v])=>['atk','crit','drain'].includes(k)?v:0));
+      const value=mean(faces)*faces.length+heal*[0,.5,1.1][strategy]-RULES.missOf(faces)*[1,14,6][strategy]+(strategy===0?burst*1.15:0);
+      if(value>score){score=value;best=faces}
+    }
+    if(!best)return toast(tr('条件に合う面がありません','No match'));
+    undoFaces=p.faces;p.faces=best;paint();
+  };
   el.querySelector('#mkAuto').onclick = () => {
     const pool = RULES.FACE_OPTS.filter((o) => !RULES.isTrigger(o[0]));
     const keep = p.faces.map((f) => RULES.isTrigger(f[0]));
@@ -10255,7 +10499,7 @@ function editPencil(orig,recipe) {
       const ic = b.querySelector('.ic'); if (c.id === 'none') { ic.innerHTML = ART.mark('none', '#fff'); ic.style.background = '#9a8f84'; } else { ic.innerHTML = ART.cap(c.id, c.color); ic.classList.add('capart'); }
       b.querySelector('b').textContent = c.name;
       if (c.trigger) b.querySelector('small').replaceWith(capLine(c)); else b.querySelector('small').textContent = 'なにも付けない';
-      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (c.cost ? `<small>● ${c.cost} ポイント</small>` : '');
+      b.querySelector('.cost').innerHTML = ((p.cap || 'none') === c.id ? `<b class="capon">${AI('check', '#3aa565')}つけている</b>` : '<span class="capoff">つける</span>') + (['jet','erase'].includes(c.id)?'<small>'+tr('枠 ＋1','Budget +1')+'</small>':c.cost ? `<small>● ${c.cost} ポイント</small>` : '');
       b.setAttribute('aria-pressed', String((p.cap || 'none') === c.id));
       if (!hasCap(c.id)) continue;   // ガチャで手に入れるまで使えない（下にまとめて出す）
       if (c.id === 'gear' && p.cap === 'gear') {   // 選べるつるぎ・たての一覧
@@ -10284,6 +10528,13 @@ function editPencil(orig,recipe) {
       cx.appendChild(lk);
     }
     const ck = RULES.check(p.faces, p.cap, p.hp);
+    const peak=Math.max(0,...p.faces.map(([k,v])=>['atk','crit','drain'].includes(k)?v:0));
+    const recovery=baseHeal(p.faces)/p.faces.length;
+    $('mkMetrics').textContent=tr('平均攻撃 ','Damage per face')+' '+mean(baseFaces).toFixed(1)+' → '+mean(p.faces).toFixed(1)+' · '+tr('最大 ','Max ')+peak+' · '+tr('平均回復 ','Avg. heal ')+recovery.toFixed(1)+' · '+tr('ミス ','Miss ')+Math.round(100*RULES.missOf(p.faces)/p.faces.length)+'%';
+    const summary=$('mkMetrics');
+    const labels=summary.textContent.split(' · ');
+    summary.replaceChildren(...labels.map((s,i)=>{const span=document.createElement('span');span.textContent=(i?' · ':'')+s;span.style.display='inline-block';return span}));
+    $('undoBuild').disabled=!undoFaces||undoFaces.length!==p.faces.length||RULES.capOf(p.cap).trigger!==undoFaces.find(f=>RULES.isTrigger(f[0]))?.[0];
     const pe = el.querySelector('#mkPts');
     const nm = RULES.missOf(p.faces);
     const left = ck.budget - ck.points;
@@ -10413,15 +10664,17 @@ const holds = new Map(), padStates = new Map();
 function padText(field){
   const box=document.createElement('dialog');
   box.className='pad-text';
-  const code=field.id==='friendCode'||field.id==='code'||field.id==='linkCode';
-  box.setAttribute('aria-label',field.id==='friendCode'?'フレンドコードを入力':field.id==='linkCode'?'引き継ぎコードを入力':code?'あいことばを入力':'名前を入力');
+  const numeric=['circleCode','teamCode'].includes(field.id);
+  const code=numeric||field.id==='friendCode'||field.id==='code'||field.id==='linkCode';
+  box.setAttribute('aria-label',numeric?tr('6けたの部屋番号','Six-digit room number'):field.id==='friendCode'?'フレンドコードを入力':field.id==='linkCode'?'引き継ぎコードを入力':code?'あいことばを入力':'名前を入力');
   box.innerHTML='<div class="text-display"><output></output><small></small></div><div class="letters"></div><div class="edit-tools"><button>文字を切替</button><button>１文字消す</button><button>完了</button></div>';
   const [change,erase,done]=box.querySelectorAll('.edit-tools button'), keys=box.querySelector('.letters');
   const pages=['あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよわをらりるれろんー！？☆',
     'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉっゃゅょー','ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
   pages.splice(2,0,...pages.slice(0,2).map(str=>Array.from(str,c=>c==='ー'?c:String.fromCharCode(c.charCodeAt(0)+96)).join('')));
   if(en&&!code)pages.unshift('abcdefghijklmnopqrstuvwxyz0123456789');
-  let page=code?pages.length-1:0, value=field.value;
+  if(numeric)pages.push('0123456789');
+  let page=code?pages.length-1:0, value=field.value,overwrite=numeric;
   const show=()=>{
     box.querySelector('output').textContent=value||'…';
     box.querySelector('small').textContent=value.length+' / '+(field.id==='linkCode'?28:field.maxLength);
@@ -10430,13 +10683,13 @@ function padText(field){
     keys.replaceChildren();
     for(const c of pages[page]){
       const key=document.createElement('button');key.textContent=c;
-      key.onclick=()=>{ if(value.length<(field.id==='linkCode'?28:field.maxLength)){value+=c;show();} };
+      key.onclick=()=>{ if(overwrite){overwrite=false;value=''}if(value.length<(field.id==='linkCode'?28:field.maxLength)){value+=c;show();} };
       keys.append(key);
     }
   }
   change.hidden=code;
   change.onclick=()=>{page=(page+1)%pages.length;render();keys.firstChild.focus();};
-  erase.onclick=()=>{value=Array.from(value).slice(0,-1).join('');show();};
+  erase.onclick=()=>{overwrite=false;value=Array.from(value).slice(0,-1).join('');show();};
   done.onclick=()=>{
     field.value=value;
     for(const name of ['input','change'])field.dispatchEvent(new Event(name,{bubbles:true}));
@@ -10569,10 +10822,18 @@ function navigateBoard(action) {
     else panel.querySelector('#resume, #cancel, #back, #mkBack, #no')?.click();
     return;
   }
-  const options = [...panel.querySelectorAll('button:not(:disabled),summary,input:not(:disabled),[role=button],a[href]')]
+  const options = [...panel.querySelectorAll('button:not(:disabled),summary,input:not(:disabled),select:not(:disabled),[role=button],a[href]')]
     .filter(el=>el.getClientRects().length && !el.classList.contains('hidden') && !el.closest('.dview') && getComputedStyle(el).visibility!=='hidden');
   if (!options.length) return;
   const pos=options.indexOf(document.activeElement), old=options[pos];
+  if(old?.tagName==='SELECT'&&['left','right','ok'].includes(action)&&inputType==='pad'){
+    const choices=Array.from(old.options).filter(o=>!o.disabled);
+    if(!choices.length)return;
+    const i=choices.indexOf(old.options[old.selectedIndex]);
+    old.selectedIndex=choices[(i+(action==='left'?-1:1)+choices.length)%choices.length].index;
+    for(const key of ['input','change'])old.dispatchEvent(new Event(key,{bubbles:true}));
+    return;
+  }
   if (action==='ok' && old) {
     if(old.type==='text' && inputType==='pad')padText(old);
     else old.click();
@@ -10687,6 +10948,14 @@ function pollPads() {
     if (!boardVisible()) {
       const lesson=$('practiceAction');
       if(lesson?.practiceStick&&lesson.canStick?.()&&document.activeElement===lesson&&!lesson.disabled){
+        if(pressed(ok)||prev.holdLesson===lesson){
+          const since=prev.holdLesson===lesson?prev.pressAt:performance.now();
+          const power=BattleInput.charge(performance.now()-since);
+          if(down[ok]){Object.assign(padStates.get(pad.index),{holdLesson:lesson,pressAt:since});lesson.holdHint(power)}
+          else if(performance.now()-since<150)lesson.click();
+          else lesson.releasePractice(power);
+          continue;
+        }
         const peak=Math.max(prev.lessonPeak||0,axis);
         if(peak>=.32){
           if(axis>=.2){padStates.get(pad.index).lessonPeak=peak;continue}
