@@ -1838,6 +1838,92 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
   #mkCompare .v21-tools{margin-bottom:2px}
   .sheet.solid.maker-controls:has(#mkPrev) .shape-column{align-self:start}
 }
+
+/* Player rank and progress. Keep the play buttons in their existing order. */
+.sheet button.pr-locked[data-unlock]{
+  background:#efebe2!important;color:#615848!important;border:1px dashed #a9a08d!important;
+  box-shadow:0 3px 0 #b7ad9c!important;opacity:1!important;cursor:help;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
+  line-height:1.25;text-align:center;min-width:0;padding:8px 4px;text-shadow:none
+}
+.sheet button.pr-locked[data-unlock]::after,.pr-path .pending small::before{
+  content:attr(data-unlock);display:inline-block;box-sizing:border-box;position:static;transform:none;
+  background:#635846 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18'%3E%3Cpath d='M4 8V6a4 4 0 0 1 8 0v2' fill='none' stroke='%23ffe196' stroke-width='2.3'/%3E%3Crect x='1' y='7' width='14' height='10' rx='2.5' fill='%23ffe196'/%3E%3Cpath d='M8 11v2.5' stroke='%23635846' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 7px center/12px 14px;
+  color:#fff9e7;font-size:11px;font-weight:900;padding:2px 8px 2px 23px;border-radius:15px;
+  line-height:1.36;white-space:nowrap;width:auto;height:auto;letter-spacing:0
+}
+.pr-path .pending small::before{content:"";width:18px;height:18px;background-position:center;padding:0;vertical-align:-4px;margin-right:5px}
+.sheet .pr-locked :is(small,.bk,.mi,.net-icon),.sheet .pr-locked>svg,.sheet .pr-locked>b{display:none!important}
+.sheet.menu .tile.pr-locked .mi,.sheet.menu .tile.pr-locked>svg{display:grid!important;filter:grayscale(1);opacity:.66}
+.sheet.menu .first-games #mCampus.pr-locked{gap:4px;padding:5px 2px}
+.sheet.menu .first-games #mCampus.pr-locked span{text-align:center}
+.sheet.menu .mbooks .btn.pr-locked{gap:2px;padding-block:4px;flex-basis:0}
+.sheet .pr-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:4px 0 8px}
+.sheet .pr-shelf .pr-locked{margin:0;font-size:14px;min-height:66px}
+.sheet .pr-shelf .pr-locked>span{text-align:center}
+.sheet .pr-shelf-title{font-size:14px;color:#67543e;text-align:center;margin:8px 0 0}
+.sheet .club-split:empty{display:none}
+.sheet .club-split:has(>button:only-child){grid-template-columns:1fr}
+@media(max-height:580px),(max-width:360px){
+  .sheet.menu .tile.pr-locked .mi,.sheet.menu .tile.pr-locked>svg{display:none!important}
+  .sheet.menu button.pr-locked[data-unlock]::after{font-size:10px;padding-block:1px}
+  .sheet.menu .mbooks .btn.pr-locked{padding-block:2px}
+}
+@media(min-width:900px) and (orientation:landscape){.sheet .pr-shelf{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sheet.menu .tpen.mini{display:none}
+.sheet .pr-card{width:100%;grid-column:1/-1;display:flex;align-items:center;gap:11px;padding:9px 14px;background:linear-gradient(115deg,#245c50,#18463e);border:2px solid #386f61;box-shadow:0 3px 0 #11382e;color:#fff9e9;border-radius:15px;text-align:left;line-height:1.35;min-width:0;font-weight:900}
+button.pr-card{cursor:pointer}
+button.pr-card:active{transform:translateY(2px);box-shadow:none}
+.sheet .pr-card .pr-star{display:grid;place-items:center;background:#ffce50;color:#82501a;border:2px solid #ffe991;box-shadow:0 2px #b47929,inset 0 0 0 2px #e99f2d;border-radius:50%;font-size:23px;width:39px;height:39px;flex:none;line-height:1}
+.pr-copy{min-width:0;flex:1;display:grid;gap:4px}
+.pr-line{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:clamp(14px,4vw,19px)}
+.sheet .pr-card .pr-line small{display:inline;font-size:12px;color:#ffe08a;white-space:nowrap}
+.pr-bar{display:flex;gap:4px}
+.pr-bar i{height:6px;background:#102f2a;box-shadow:0 1px #ffffff3d;flex:1;border-radius:10px}
+.pr-bar i.earned{background:#ffce50}
+.pr-note{font-size:clamp(11px,3.2vw,14px);color:#f6f5e6}
+.pr-card>b{color:#ffdb71;font-size:24px}
+.sheet.menu .first-games #mRival.pr-first{gap:4px;font-size:clamp(13px,3.8vw,18px);padding:7px 2px}
+.pr-first img{width:clamp(31px,10vw,44px);height:auto}
+.sheet.menu .first-games .pr-first small{display:block;font-size:11px}
+.sheet .pr-path>div{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dashed #d4bfa4;font-size:15px}
+.sheet .pr-path>div:last-child{border-bottom:none}
+.pr-path b{padding:6px 9px;border-radius:8px;white-space:nowrap;background:#e8dfcf;color:#735b42}
+.pr-path .open b{background:#216151;color:white}.pr-path .next b{background:#ffd253;color:#583714}
+.sheet .pr-path .open small{color:#22674b}.sheet .pr-path .next small{color:#a1481b}
+.sheet .pr-result{border-radius:12px;padding:7px 12px;background:#e0f4e4;color:#155540;text-align:center;line-height:1.45;font-size:15px;font-weight:900;box-shadow:0 2px 0 #19624955}
+.sheet .pr-result.up{background:#ffe997;color:#704012;box-shadow:0 2px #d4a342}
+.sheet .pr-result small{display:block;font-size:12px;color:inherit;font-weight:800}
+@media(max-width:360px),(max-height:580px){
+ .sheet .pr-card{padding:6px 8px;gap:7px}
+ .sheet .pr-card .pr-star{width:31px;height:31px;font-size:18px}
+ .pr-copy{gap:3px}.pr-line{font-size:14px}.pr-note{font-size:11px}
+ .sheet .pr-card .pr-line small{font-size:11px}.sheet .pr-result{font-size:13px;padding:5px}
+ .sheet.menu .first-games{gap:7px}.pr-first img{width:30px;height:30px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .sheet.menu .first-games #mRival.pr-first{padding:3px;font-size:15px}
+ .sheet.menu .first-games .pr-first small{display:none}
+ .sheet.menu .pr-card .pr-star{display:none}.sheet.menu .pr-card{padding:4px 9px}
+ .sheet.menu .pr-bar{display:none}
+ .sheet.menu .pr-copy{display:flex;align-items:center;gap:10px}
+ .sheet.menu .pr-note{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+ .sheet.menu .pr-line{flex:none}
+ .sheet.menu .pr-card>b{font-size:17px}
+}
+@media(max-height:660px) and (orientation:portrait){
+  .sheet.menu{gap:8px;padding-bottom:calc(9px + var(--sb))}
+  .sheet.menu .mlogo{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto 5px}
+  .sheet.menu .mlogo b{font-size:32px;margin-top:0}
+  .sheet.menu .mlogo small{font-size:14px}
+  .sheet.menu .mgrid{gap:8px}
+  .sheet.menu .tile{min-height:62px;padding-block:5px}
+  .sheet.menu .first-games :is(#mRival,#mCampus){padding-block:7px}
+  .sheet.menu .first-games :is(#mRival,#mCampus) small{display:none}
+  .sheet.menu .first-games #mRival.pr-first small{display:block;font-size:10px}
+}
+.sheet section.pr-card>b{display:none}
+.sheet .pr-path>div{font-size:14px;gap:9px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -1856,7 +1942,7 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
   <div class="tpen"><span class="er"></span><span class="fe"></span><span class="bd"><span class="rl"><span>こうげき 30</span><span>かいしん 45</span><span>かいふく 20</span><span>ミス</span><span>こうげき 20</span><span>もういっかい</span></span></span><span class="tp"></span></div>
   <p class="tag">はじいて、転がして、出た面で戦う！</p>
   <div class="go">タップしてスタート</div>
-  <div class="ver">ver 2.2</div></div>
+  <div class="ver">ver 2.3</div></div>
 
 
 <script>
@@ -2043,7 +2129,45 @@ body[data-room="2"] #campus .chalk{background:linear-gradient(110deg,#24305a,#45
     const week=Math.floor((now-anchor)/span);
     return {id:week+10000,which:((week%6)+6)%6,end:new Date(anchor+(week+1)*span-1+32400000).toISOString().slice(0,10)};
   }
-  const api = { PENCILS, START, RIVALS, schoolProgress,extras,tileDesk,bossWeek,outfitPrices };
+  // Player progress is independent of rating, rewards and individual pencil mastery.
+  // Give each new set of activities one more match to explore than the last.
+  const milestones=Object.freeze([0,1,3,6,10]);
+  const rankInterval=5;
+  const newCareer=()=>({games:0,legacy:false,recent:[]});
+  function career(raw){
+    // Existing saves predate the match counter. Preserve access without inventing past games.
+    if(raw==null)return {...newCareer(),legacy:true};
+    const games=Number.isSafeInteger(raw.games)&&raw.games>0?Math.min(99999999,raw.games):0;
+    const ids=Array.isArray(raw.recent)?raw.recent.filter(x=>typeof x==='string'&&/^[a-z0-9_-]{1,64}$/i.test(x)):[];
+    return {games,legacy:raw.legacy===true,recent:games?[...new Set(ids)].slice(-Math.min(games,32)):[]};
+  }
+  function playerRank(raw){
+    const {games,legacy}=career(raw);
+    const last=milestones[milestones.length-1],points=games+(legacy?last:0);
+    const extra=Math.max(0,Math.floor((points-last)/rankInterval));
+    const rank=milestones.filter(n=>points>=n).length+extra;
+    const from=milestones[rank-1]??last+extra*rankInterval,to=milestones[rank]??from+rankInterval;
+    return {games,legacy,rank,progress:points-from,need:to-from,left:to-points};
+  }
+  function finishGame(raw,id){
+    const s=career(raw);
+    if(!id||s.recent.includes(id))return s;
+    return career({...s,games:s.games+1,recent:[...s.recent,id]});
+  }
+  // Use a shared base only during explicit two-device conflict reconciliation.
+  function mergeCareer(a,b,base){
+    a=career(a);b=career(b);
+    const recent=[...new Set([...a.recent,...b.recent])];
+    let games=Math.max(a.games,b.games);
+    if(base){
+      const prior=career(base);
+      const unique=recent.filter(id=>!prior.recent.includes(id)).length;
+      games=Math.max(games,prior.games+unique);
+    }
+    return career({games,legacy:a.legacy||b.legacy,recent});
+  }
+  const api = { PENCILS, START, RIVALS, schoolProgress,extras,tileDesk,bossWeek,outfitPrices,
+    milestones,newCareer,career,playerRank,finishGame,mergeCareer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DATA = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -3070,7 +3194,7 @@ const label = ([k, v]) => en ? englishFace(k,v) : ({ atk: 'こうげき ' + v, c
 const $ = (id) => document.getElementById(id);
 
 // ---------- 記録（この端末だけ） ----------
-let save = { owned: D.START.slice(), beaten: [] };
+let save = { owned: D.START.slice(), beaten: [], career:D.newCareer() };
 const saveKey='enpitsu-battle-v2', mirrorKey=saveKey+'-recovery';
 let recovered=false,writeFailed=false;
 let lastStored=null;
@@ -3099,6 +3223,7 @@ function clearDevice(){
   localStorage.removeItem(saveKey+'-previous');
   lastStored=null;
 }
+save.career=D.career(save.career);
 (save.custom || []).forEach((x) => { if (x.name === 'じぶんのえんぴつ') x.name = 'つくったえんぴつ'; });
 const AI = (id, color) => `<i class="ai">${ART.mark(id, color)}</i>`;
 const PDOT = (i) => `<i class="pdot p${i}">${i + 1}P</i>`;
@@ -3185,7 +3310,7 @@ function pencilPrefs(s){
   });
   const mastery=Object.fromEntries([...allowed].filter(id=>Number.isSafeInteger(s.mastery?.[id])&&s.mastery[id]>0).map(id=>[id,Math.min(999999,s.mastery[id])]));
   const pity=Number.isInteger(s.pity)&&s.pity>=0&&s.pity<20?s.pity:0;
-  return {favorites,kits,mastery,pity,...D.schoolProgress(s),...D.extras(s)};
+  return {favorites,kits,mastery,pity,career:D.career(s.career),...D.schoolProgress(s),...D.extras(s)};
 }
 function pencilChoice(p,row){
   const pair=document.createElement('div'),b=document.createElement('button');
@@ -6330,6 +6455,7 @@ function afterSchoolResult(kind,index,win){
       ${season&&win?'<article class="chapter-paper">'+(flagAlready?tr('再挑戦成功！','Cleared again!'):hasMonth?tr('記念旗を獲得！ 教室に飾ったよ。','Pennant earned!'):tr('限定飾りと記念旗を獲得！「自分の教室」で確認しよう。','Monthly decoration and pennant earned!'))+'</article>':''}
       <button class="btn" id="again">${next?tr('次の話へ','Next episode'):tr('もどる','Back')}</button>`;
     $('again').onclick=next?()=>relay?relayPage(index+1,four):echoPage(index+1):back;
+    showRankResult($('again'));
     if(!relay&&story&&win&&index===5){$('again').textContent=tr('第3章へ','Play Chapter 3');$('again').onclick=chapterThree}
     if(relay&&!four&&win&&index===5){$('again').textContent=tr('第4章へ','Play Chapter 4');$('again').onclick=chapterFour}
     if(four===6&&win&&index===5){$('again').textContent=tr('第7章へ','Play Chapter 7');$('again').onclick=chapterSeven}
@@ -6552,11 +6678,17 @@ function circleMenu(privateRoom){
     <button class="btn" id="enterCircle">${privateRoom?tr('この部屋で遊ぶ','Join room'):tr('この難易度で遊ぶ','Choose level')}</button>
     ${privateRoom?'<button class="btn sub" id="watchCircle">'+tr('観戦する','Spectate')+'</button>':''}</section>`;
   const mode=$('circleMode');
+  const joinOnly=privateRoom&&playRank().rank<4;
+  if(joinOnly){
+    $('circleCode').value='';$('circleCode').placeholder=tr('友だちの6けたの番号','6-digit friend code');
+    box.querySelector('strong').textContent=tr('友だちの部屋に参加','Join a friend');
+    box.querySelector('p').textContent=tr('友だちと同じ番号と種目を選んでね。ランク4から自分でも部屋を作れるよ。','Use the same code and event. Create your own room at rank 4.');
+  }
   if(mode){mode.onchange=()=>$('owlRules').hidden=mode.value!=='owl';mode.onchange();$('circleCode').onfocus=e=>e.target.select()}
   function go(watch){
     const code=$('circleCode')?.value||'',kind=mode?.value||'owl';
     if(privateRoom&&!/^\d{6}$/.test(code))return toast(tr('6けたの番号を入れてね','Enter six digits'));
-    racePage(watch?'fan':Number(kind)?'sprint':kind,{code,level:+$('owlLevel').value,size:Number(kind)||4,watch});
+    racePage(watch?'fan':Number(kind)?'sprint':kind,{code,level:+$('owlLevel').value,size:Number(kind)||4,watch,joinOnly});
   }
   $('enterCircle').onclick=()=>go(false);
   if(privateRoom)$('watchCircle').onclick=()=>go(true);
@@ -6678,6 +6810,10 @@ function racePage(type='race',opts=null){
     });
     if(m.done){
       active=false;power.closest('label').hidden=true;
+      // Cumulative score survives reconnection, including a missed final throw.
+      if(!fan&&m.seat>=0&&m.scores[m.seat]>0&&!m.left?.[m.seat]&&countGame(m.id)){
+        store();showRankResult(btn,m.id);
+      }
       $('sheet').scrollTop=0;
       box.querySelector('section>small').textContent=m.target?tr('合計ダメージ','Combined damage')+' '+m.scores.reduce((a,b)=>a+b,0):show&&Math.max(...m.cheers)?tr('応援賞 ♥ ','Crowd favorite ♥ ')+m.names.filter((_,i)=>m.cheers[i]===Math.max(...m.cheers)).join(' · '):tr('3投の合計 · 最終順位','Three throws · Final standings');
       grid.querySelectorAll('canvas').forEach((cv,i)=>{
@@ -6793,6 +6929,10 @@ function campusHome(){
   $('roomHome').onclick=()=>classroom(campusHome);$('supplyHome').onclick=()=>supplies(campusHome);
   $('shopHome').onclick=()=>shopPage();$('raidHome').onclick=raidPage;$('schoolHome').onclick=()=>schoolPage();
   $('festivalHome').onclick=()=>festivalPage(campusHome);
+  applyRank(box);
+  if(playRank().rank<5){
+    box.querySelector('.chapter-list').after(box.querySelector('.activities'));
+  }
 }
 function storyPage(i){
   const [place,title,scene,line,after]=stories[i],rv=D.RIVALS[i];
@@ -6820,6 +6960,7 @@ function survivalResult(index,win){
     const box=campusPage(tr('勝ち抜き','Survival'),campusHome,win?'win':'lose');
     box.innerHTML='<div class="chalk">'+cupIcon+'<div><strong>'+n+tr('連勝',' wins')+'</strong>'+tr('最高記録 ','Best ')+save.runBest+'</div></div><button class="btn" id="again">'+(win?tr('次の相手へ','Next rival'):tr('最初から','Retry'))+'</button>';
     $('again').onclick=()=>survival(win?n:0);
+    showRankResult($('again'));
   },1000);
 }
 function campusBack(){
@@ -6918,6 +7059,7 @@ function campusResult(win){
       <button class="btn sub" id="campusExit">メニューへ</button>`;
     $('again').onclick=()=>{if(!story)return cupPage();if(!win)return campusPick(kind,index,rival);if(last)return campusHome();storyPage(index+1)};
     $('campusExit').onclick=menu;
+    showRankResult($('again'));
     if(win)confetti($('sheet'));
   },1000);
 }
@@ -7070,6 +7212,7 @@ function newsPage(back=menu){
   $('newsOnline').onclick=online;$('newsEvent').onclick=()=>festivalPage(()=>newsPage(back));
   $('newsSchool').onclick=campusHome;$('newsShop').onclick=()=>supplies(()=>newsPage(back));
   $('newsGacha').onclick=()=>gacha();$('newsPractice').onclick=()=>practiceDesk(true);
+  applyRank(box);
   const note=$('maintenance');
   fetch(API+'/api/notices',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?.(6000)})
     .then(r=>r.ok?r.json():Promise.reject()).then(v=>{note.textContent=v.maintenance||'現在、予定はありません。'})
@@ -7082,7 +7225,7 @@ function rankSeal(rating,delta=0){
   return `<span class="rank-seal ${i>old?"rank-up":i<old?"rank-down":""}" style="--ink:${color}"><i>★</i>${tag}${name}</span>`;
 }
 function rankGuide(){
-  const box=clubPage('ランクとレート'),m=net.me;
+  const box=clubPage(tr('対戦レートのランク','Competitive tiers')),m=net.me;
   const i=RULES.rankOf(m.rating),next=RULES.ranks[i+1];
   box.innerHTML=`<div class="club-box">${rankSeal(m.rating)}<h3>レート ${m.rating}</h3>
     <p>${next?next[0]+'まで あと '+(next[1]-m.rating):'最高ランクに到達！'}</p>${i?'<small>'+tr('降格保護','Shield')+' · '+(m.safeTier&(1<<i)?tr('使用済み','Used'):tr('有効','Ready'))+'</small>':''}
@@ -7158,6 +7301,104 @@ function cupResult(el,m){
   }else net.cup=null;
 }
 
+// Progression unlocks menu choices. Existing chapter, inventory and rating rules still apply.
+const playRank=()=>D.playerRank(save.career);
+const unlockLabels=[
+  ['練習・ソウタ戦・友だちと遊ぶ','Practice, Sota & friends'],
+  ['ライバル・物語・えんぴつずかん','Rivals, stories & collection'],
+  ['えんぴつ作成・ガチャ・キャップ図鑑','Builder, gacha & caps'],
+  ['協力ボス・レース・イベントなど','Co-op, races & events'],
+  ['レート戦・大会・ランキングなど','Ranked games, cups & more']
+];
+const rankName=rank=>tr('プレイヤーランク ','Player rank ')+rank;
+const rankLeft=r=>tr('あと'+r.left+'試合',r.left+' more '+(r.left===1?'match':'matches'));
+const rankGoal=r=>r.rank===2?tr('えんぴつ作成・ガチャなど','Builder, gacha & caps'):
+  r.rank<5?tr(...unlockLabels[r.rank]):rankName(r.rank+1);
+function rankCard(r){
+  return '<span class="pr-star">★</span><span class="pr-copy"><span class="pr-line"><b>'+rankName(r.rank)+'</b><small>'+rankLeft(r)+'</small></span>'+
+    '<span class="pr-bar" aria-hidden="true">'+Array.from({length:r.need},(_,i)=>'<i class="'+(i<r.progress?'earned':'')+'"></i>').join('')+'</span>'+
+    '<span class="pr-note">'+tr('次は ','Next · ')+rankGoal(r)+'</span></span><b aria-hidden="true">›</b>';
+}
+function showPlayerRank(){
+  const r=playRank();
+  const box=clubPage(tr('プレイヤーランク','Player rank'));
+  $('back').onclick=menu;
+  box.innerHTML='<section class="pr-card">'+rankCard(r)+'</section>'+
+    '<article class="club-box pr-rules"><b>'+(r.legacy?tr('更新後の試合数　','Matches since update · '):tr('通算試合数　','Completed matches · '))+r.games+'</b>'+
+    '<p>'+tr('勝っても負けても、最後まで遊ぶと1試合。レートは対戦の強さを表す別の数字だよ。','Every completed match counts, win or lose. Your competitive rating is separate.')+'</p>'+
+    (r.legacy?'<p>'+tr('以前の記録がある人はランク5からスタート！','Returning players start at rank 5.')+'</p>':'')+'</article>'+
+    '<section class="club-box pr-path">'+unlockLabels.map((words,i)=>{
+      const open=i<r.rank;
+      return '<div class="'+(open?'open':i===r.rank?'pending next':'pending')+'"><b>'+tr('ランク ','Rank ')+(i+1)+'</b><span>'+tr(...words)+'<small>'+
+        (open?tr('✓ 開放済み','✓ Unlocked'):tr('通算'+D.milestones[i]+'試合で開放','Unlock at '+D.milestones[i]+' matches'))+'</small></span></div>';
+    }).join('')+'</section><p class="gnote">'+tr('ランク5からは5試合ごとにアップ。練習・観戦・途中退出は数えません。物語や大会にはそれぞれの条件があります。','After rank 5, level up every 5 matches. Practice, spectating and quitting do not count. Story and event requirements still apply.')+'</p>';
+}
+const rankMenus=[
+  [],
+  [],
+  ['mCampus','mBook','newsSchool'],
+  ['mMake','mGacha','mCaps','newsGacha'],
+  ['onDragon','onSquad','onOwl','onRace','onShow','onFans','onFair','onFriends','seasonHome','raidHome'],
+  ['onQ','onCup','onTier','onTeam','onSchool','onOpen','onStats','onRank','rk','roomHome','supplyHome','survive','cupSolo','schoolHome','deskHome','shopHome','cupHome','sShop','sClass','newsShop','craftFromGacha','onFestival','festivalHome','newsEvent']
+];
+function applyRank(el){
+  const {rank,games}=playRank();
+  const locked=[];
+  for(let i=rank+1;i<rankMenus.length;i++)for(const key of rankMenus[i]){
+    const node=el.querySelector('#'+key);
+    if(!node||(key==='onCup'&&net.cup&&!net.cup.done))continue;
+    const label=tr('ランク '+i,'Rank '+i),left=D.milestones[i-1]-games;
+    const hint=tr('あと'+left+'試合で'+label+'に上がると開放！',label+' · Unlock in '+left+' more '+(left===1?'match':'matches'));
+    node.classList.add('pr-locked');
+    node.dataset.unlock=label;
+    node.disabled=false;
+    node.setAttribute('aria-description',tr('ロック中。','Locked. ')+hint);
+    // The button explains the requirement, even after the network installs its own handlers.
+    node.addEventListener('click',ev=>{
+      ev.preventDefault();ev.stopImmediatePropagation();
+      toast(hint);$('toast').setAttribute('role','status');
+    },true);
+    locked.push(node);
+  }
+  if(locked.length&&el.querySelector('#onMe')){
+    const title=document.createElement('h3'),shelf=document.createElement('div');
+    title.className='pr-shelf-title';title.textContent=tr('ロック中 · 押すと開放条件を確認','Locked · Select to see requirements');
+    shelf.className='pr-shelf';shelf.append(...locked);
+    el.querySelector('.social-options').before(title,shelf);
+    if(rank<4)el.querySelector('.list').prepend($('onR'),$('onCircle'));
+  }
+}
+function addRankHome(el){
+  const r=playRank(),card=document.createElement('button');
+  card.id='mPlayRank';card.className='pr-card';card.innerHTML=rankCard(r);card.onclick=showPlayerRank;
+  el.querySelector('.first-games').prepend(card);
+  applyRank(el);
+  if(r.rank<5)$('mCampus').querySelector('small').textContent=r.rank===4?tr('物語・イベント','Story & events'):tr('物語を進める','Play the story');
+  if(r.rank===4)$('mOnline').querySelector('small').textContent=tr('協力ボス・レース','Co-op & races');
+  if(r.rank===1){
+    const b=$('mRival');b.classList.add('pr-first');
+    b.innerHTML=faceOf('ソウタ')+'<span>'+tr('ソウタと初勝負！','Play Sota!')+'<small>'+tr('負けてもランクアップ','Rank up even if you lose')+'</small></span>';
+  }
+  if(r.rank<4)$('mOnline').innerHTML='<span class="mi" style="--mc:#2f6fd0">'+ART.menu('key')+'</span>'+tr('友だちと遊ぶ','Play with friends')+'<small>'+tr('部屋番号・あいことば','Room code or password')+'</small>';
+}
+let localGameId,rankResult;
+function countGame(id){
+  const prev=playRank();
+  save.career=D.finishGame(save.career,id);
+  const r=playRank();
+  if(r.games===prev.games)return false;
+  rankResult={id,r,up:r.rank>prev.rank};
+  return true;
+}
+function showRankResult(anchor,id=localGameId){
+  if(!anchor||!id||id!==rankResult?.id||$('playResult'))return;
+  const {r,up}=rankResult;
+  const node=document.createElement('div');node.id='playResult';node.className='pr-result'+(up?' up':'');
+  node.setAttribute('role','status');
+  node.innerHTML='<b>'+(up?'★ ':'')+rankName(r.rank)+(up?tr(' にアップ！',' · Level up!'):'')+'</b><small>'+
+    (up&&r.rank<=5?tr(...unlockLabels[r.rank-1])+tr(' を開放！',' unlocked!'):rankLeft(r)+tr('でランク',' to rank ')+(r.rank+1))+'</small>';
+  anchor.before(node);
+}
 function menu() {
   campusRun=null;
   playScene('menu');
@@ -7194,6 +7435,7 @@ function menu() {
   el.querySelector('#mGacha').onclick = () => { audio(); gacha(); };
   el.querySelector('#mOnline').onclick = () => { audio(); online(); };
   el.querySelector('#mSet').onclick = () => { audio(); settings(); };
+  addRankHome(el);
   net.onMsg = null;
 }
 
@@ -7869,6 +8111,11 @@ function online() {
     <small>両方が観戦を許可すると、お互いのフレンドが対戦を見られるよ。スタンプは対戦中の ☺ から。</small></div>
     <button class="btn sub" id="back">もどる</button></div>
     <p class="gnote onote"><b>とちゅうでやめると 負けになるよ</b><span>勝つとメダル +40・負けても +10</span><span>相手がいないときは CPU と対戦</span></p>`);
+  applyRank(el);
+  if(playRank().rank<5){
+    const note=el.querySelector('.onote');
+    note.textContent=playRank().rank<4?tr('友だちと遊んでもランクが上がるよ。ランク4で協力ボス、5でレート戦！','Play with friends. Co-op opens at rank 4 and ranked play at 5.'):tr('ランク5からレート戦と大会が開くよ。','Ranked matches and cups open at rank 5.');
+  }
   const nm = el.querySelector('#onName'); nm.value = save.net.name || '';
   nm.onchange = () => {
     const v = nm.value.trim().slice(0, 8);
@@ -7876,6 +8123,7 @@ function online() {
     save.net.name = v; store(); if(save.cloud)autoPush();else netSend({ t: 'name', name: save.net.name });
   };
   $('onTier').onclick=rankGuide;
+  $('onTier').textContent=tr('レートのランク表','Competitive tiers');
   $('onCup').onclick=()=>net.cup?.done?nextCup():cupPageOnline();
   $('onTeam').onclick=teamPage;$('onSchool').onclick=()=>schoolPage(online);
   $('onRace').onclick=()=>racePage();$('onOpen').onclick=()=>openCup();
@@ -7896,12 +8144,13 @@ function online() {
     $('onFestival').disabled=$('onFriends').disabled=$('onStats').disabled=$('onGifts').disabled=false;
     $('onCup').disabled=$('onTier').disabled=false;
     $('onTeam').disabled=$('onSchool').disabled=false;
-    $('onOwl').disabled=$('onCircle').disabled=!net.me?.rules22;
+    $('onCircle').disabled=!net.me?.rules22;
+    $('onOwl').disabled=!net.me?.rules22&&!$('onOwl').classList.contains('pr-locked');
     const target=RULES.ranks[RULES.rankOf(net.me.rating)+1];
     if(target&&target[1]-net.me.rating<=16)$('onQ').querySelector('small').textContent=tr('昇格戦 · あと ','Promotion · ')+(target[1]-net.me.rating)+' pt';
     clubCall('rewards',{version:19}).then(r=>{if(card.isConnected&&r.gifts.some(g=>g.done>=g.goal&&!g.claimed))$('onGifts').classList.add('has-reward')}).catch(()=>{});
     clubCall('friends').then(r=>{if(card.isConnected&&r.people.some(p=>p.invite||p.status==='received'))$('onFriends').textContent='フレンド ●'}).catch(()=>{});
-    if(inputType==='pad')el.querySelector('#onQ').focus();
+    if(inputType==='pad')el.querySelector('#onQ:not(.pr-locked),#onDragon:not(.pr-locked),#onR').focus();
   };
   net.onMsg = (m) => {
     if (!card.isConnected) return;
@@ -8178,6 +8427,8 @@ function onlineSheet(win) {
     }).catch(()=>{});
   }
   el.querySelector('#rk').onclick = ranking;
+  applyRank(el);
+  if(m?.reason==='done')showRankResult(el.querySelector('#again').parentElement,m.match);
   el.querySelector('#back').onclick = menu;
   if(m?.reason==='done'&&m.used)el.querySelector('#again').parentElement.insertAdjacentHTML('beforebegin',xpTag(m.used,true));
   if(m?.cup){if(!net.cup)net.cup=m.cup;cupResult(el,m)}
@@ -8203,6 +8454,7 @@ function payOnline(win) {
   if(net.endMsg){save.net.live=0;delete save.net.liveId}
   if(net.paid||!net.endMsg){store();return}
   if(net.endMsg.noReward||net.endMsg.reason==='invalid'){net.paid=true;store();return}
+  if(net.endMsg.reason==='done')countGame(net.endMsg.match);
   if(net.endMsg.raid){
     if(net.endMsg.reason!=='done'){net.paid=true;store();return}
     if(net.endMsg.winner)save.bossStars|=1<<net.endMsg.raid.which;
@@ -8444,7 +8696,7 @@ function whoMenu(p, back) {
   el.querySelector('#back').onclick = () => { net.onMsg = null; back(); };
 }
 // ---------- せってい ----------
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 const SITE = 'https://shogokoko3.github.io/enpitsu-battle/';
 // Device linking is separate from the six-character private match code.
 function cloudDate(at){
@@ -8742,7 +8994,7 @@ function mergePlan(remote,rebase){
     if(same(r,b)||same(l,r))return l;
     conflicts.push(label);return l;
   };
-  const merged={...remote};
+  const merged={...remote,career:D.mergeCareer(local.career,remote.career,base.career)};
   merged.chapter=Math.max(local.chapter||0,remote.chapter||0);
   const home=D.extras(base),here=D.extras(local),there=D.extras(remote);
   merged.chapter2=Math.max(here.chapter2,there.chapter2);
@@ -9007,6 +9259,7 @@ function settings() {
     </div><p class="gnote">えんぴつバトル　版 ${APP_VERSION}</p><button class="btn sub" id="back">もどる</button>`);
   bindSoundControls(el);
   $('sClass').onclick=()=>classroom();
+  applyRank(el);
   $('sArrivals').onclick=()=>{save.arrivals=save.arrivals===false;$('sArrivals').querySelector('b').textContent=save.arrivals?'ON':'OFF';store()};
   $('sHow').onclick=practiceDesk;
   $('sNews').onclick=()=>newsPage(settings);
@@ -9252,6 +9505,7 @@ function gacha(result) {
   el.querySelector('#odds').onclick = () => gachaOdds(result);
   el.querySelector('#gpeekw').onclick = capBook;
   $('craftFromGacha').onclick=()=>supplies(()=>gacha());
+  applyRank(el);
   el.querySelector('#gknob').onclick = () => { const b = el.querySelector('#spin'); if (!b.disabled) b.click(); };
   const pk = el.querySelector('#gpeek');
   for (const c of all) { const i = document.createElement('span'); i.className = 'ic' + (hasCap(c.id) ? '' : ' no'); i.innerHTML = hasCap(c.id) ? ART.cap(c.id, c.color) : ART.sil(c.rarity); pk.appendChild(i); }
@@ -9389,6 +9643,10 @@ function book() {
 }
 
 function rivals() {
+  if(playRank().rank===1){
+    mode='rival';lap=1;rival=D.RIVALS[0];campusRun=null;
+    return start([dressed(D.PENCILS[0])]);
+  }
   playScene('menu');
   mode = 'rival';
   if (!lap2Open()) lap = 1;
@@ -9541,6 +9799,8 @@ function pick(who, chosen) {
 let twoSel = [], toggleTwo = () => {};
 
 function start(chosen) {
+  localGameId=mode==='online'?null:requestToken();
+  rankResult=null;
   playScene('opening');
   removeDuel();
   opening = null;
@@ -9873,6 +10133,8 @@ function startBattle(first) {
 
 function end() {
   if (mode === 'online') return onlineLocalEnd();
+  if(state==='end')return;
+  countGame(localGameId);
   playVoice(mode==='two'||(sides[1].hp<=0&&sides[0].hp>0)?'win':'lose');
   playScene(null);
   state = 'end'; hud(); $('quit').classList.add('hidden');
@@ -9891,6 +10153,7 @@ function end() {
       const el = overlay(`<h1 class="res win">${sides[w].name}の勝ち！</h1><div class="rescard"><p>${sides[0].base.name} 対 ${sides[1].base.name}</p><p class="mgain"><i class="coin"></i> +10<small>いま ${save.medals}</small></p></div>
         <div class="list"><button class="btn" id="again">もういちど</button><button class="btn sub" id="back">メニュー</button></div>`);
       confetti(el);
+      showRankResult(el.querySelector('#again').parentElement);
       el.querySelector('#again').onclick = () => start([sides[0].base, sides[1].base]);
       el.querySelector('#back').onclick = menu;
     }, 1300);
@@ -9926,6 +10189,7 @@ function end() {
       tone(1046, 0.3, 'square', 0.08, 0, 0.2);
     }
     el.classList.add(win ? 'reswin' : 'reslose');
+    showRankResult(el.querySelector('#again').parentElement);
     if (win) { confetti(el); setTimeout(() => el.isConnected && confetti(el), 700); }
     if (opened) {
       const g = document.createElement('div'); g.className = 'get';
@@ -10192,6 +10456,8 @@ function playerCard(){
     }
   }
   draw();$('headEdit').onclick=avatarEditor;
+  const playerBadge=document.createElement('button');playerBadge.className='pr-card';
+  playerBadge.innerHTML=rankCard(playRank());playerBadge.onclick=showPlayerRank;box.prepend(playerBadge);
   $('saveBody').onclick=()=>{save.legs=legs;save.shoes=shoes;store();settings()};
 }
 function makerList() {
